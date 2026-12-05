@@ -1,0 +1,36 @@
+@if (Items.Count == 0)
+{
+    <p class="pequeno atenuado"><Icono Nombre="check" Tam="14" /> Sin criterios no cumplidos.</p>
+}
+else
+{
+    <div class="tabla-contenedor">
+        <table class="tabla">
+            <caption>Criterios no cumplidos (@Items.Count)</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Criterio</th>
+                    <th scope="col">Nivel</th>
+                    <th scope="col">Observación</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Items)
+                {
+                    <tr>
+                        <th scope="row" style="font-weight: 400">
+                            <code>@i.CriterioId</code> <span style="font-weight: 600">@i.CriterioNombre</span>
+                            <div class="pequeno atenuado">Función: @i.FuncionNombre (@i.FuncionId)</div>
+                        </th>
+                        <td><span class="chip chip-nivel">@i.Nivel</span></td>
+                        <td>@Formato.Texto(i.Observacion)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public List<IncumplimientoDto> Items { get; set; } = new();
+}

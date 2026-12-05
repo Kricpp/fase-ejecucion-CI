@@ -1,0 +1,1094 @@
+[
+  {
+    "id": "1.1.1",
+    "nombre_es": "Contenido no textual",
+    "nombre_en": "Non-text Content",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Las imágenes, íconos y botones gráficos tienen un texto alternativo que explica su función o contenido?",
+    "como_verificar": "Con lector de pantalla, recorra la función: cada imagen o ícono debe anunciar qué hace o qué muestra.",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.2.1",
+    "nombre_es": "Solo audio y solo video (pregrabado)",
+    "nombre_en": "Audio-only and Video-only (Prerecorded)",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "AuditivaHabla"
+    ],
+    "pregunta": "¿El audio pregrabado tiene transcripción y el video sin sonido tiene una alternativa en texto o audio que transmite lo mismo?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.2.2",
+    "nombre_es": "Subtítulos (pregrabado)",
+    "nombre_en": "Captions (Prerecorded)",
+    "nivel": "A",
+    "perfiles": [
+      "AuditivaHabla"
+    ],
+    "pregunta": "¿Los subtítulos de los videos pregrabados incluyen todo el diálogo y los sonidos importantes?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.2.3",
+    "nombre_es": "Audiodescripción o alternativa de medios (pregrabado)",
+    "nombre_en": "Audio Description or Media Alternative (Prerecorded)",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "AuditivaHabla"
+    ],
+    "pregunta": "¿Los videos pregrabados tienen audiodescripción o una alternativa que describe lo que se ve?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.2.4",
+    "nombre_es": "Subtítulos (en vivo)",
+    "nombre_en": "Captions (Live)",
+    "nivel": "AA",
+    "perfiles": [
+      "AuditivaHabla"
+    ],
+    "pregunta": "¿Los subtítulos de las transmisiones en vivo aparecen en todo el audio?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.2.5",
+    "nombre_es": "Audiodescripción (pregrabado)",
+    "nombre_en": "Audio Description (Prerecorded)",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual"
+    ],
+    "pregunta": "¿Los videos pregrabados tienen audiodescripción de la información que solo se ve en pantalla?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.2.6",
+    "nombre_es": "Lengua de señas (pregrabado)",
+    "nombre_en": "Sign Language (Prerecorded)",
+    "nivel": "AAA",
+    "perfiles": [
+      "AuditivaHabla"
+    ],
+    "pregunta": "¿El contenido pregrabado importante con audio tiene interpretación en lengua de señas?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.2.7",
+    "nombre_es": "Audiodescripción extendida (pregrabado)",
+    "nombre_en": "Extended Audio Description (Prerecorded)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual"
+    ],
+    "pregunta": "¿Cuando no hay pausas suficientes en el video, existe una audiodescripción extendida?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.2.8",
+    "nombre_es": "Alternativa de medios (pregrabado)",
+    "nombre_en": "Media Alternative (Prerecorded)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "AuditivaHabla"
+    ],
+    "pregunta": "¿Existe una alternativa completa en texto o audio para el video pregrabado?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.2.9",
+    "nombre_es": "Solo audio (en vivo)",
+    "nombre_en": "Audio-only (Live)",
+    "nivel": "AAA",
+    "perfiles": [
+      "AuditivaHabla"
+    ],
+    "pregunta": "¿El audio en vivo tiene una alternativa que transmite la misma información?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.3.1",
+    "nombre_es": "Información y relaciones",
+    "nombre_en": "Info and Relationships",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los títulos, listas, tablas y campos de formulario se ven organizados, con su relación clara (por ejemplo, la etiqueta junto a su campo)?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.3.2",
+    "nombre_es": "Secuencia significativa",
+    "nombre_en": "Meaningful Sequence",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "Si se lee el contenido en el orden en que aparece, ¿tiene sentido?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.3.3",
+    "nombre_es": "Características sensoriales",
+    "nombre_en": "Sensory Characteristics",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Las instrucciones se entienden sin depender solo del color, la forma, la posición o el sonido?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.3.4",
+    "nombre_es": "Orientación",
+    "nombre_en": "Orientation",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿La función se ve y se usa bien tanto en posición vertical como horizontal?",
+    "como_verificar": "1) Abra la función en un teléfono o tableta, o use el modo responsivo del navegador. 2) Gire a horizontal y luego a vertical. 3) Revise que nada quede cortado u oculto. Si solo funciona en una orientación y eso no es esencial, marque No Cumple.",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.3.5",
+    "nombre_es": "Identificar el propósito de entrada",
+    "nombre_en": "Identify Input Purpose",
+    "nivel": "AA",
+    "perfiles": [
+      "Fisica",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los campos de datos personales (nombre, correo, teléfono) indican qué información piden y permiten autocompletarse?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.3.6",
+    "nombre_es": "Identificar el propósito",
+    "nombre_en": "Identify Purpose",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Se entiende la función de los íconos y de las secciones de la página?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.1",
+    "nombre_es": "Uso del color",
+    "nombre_en": "Use of Color",
+    "nivel": "A",
+    "perfiles": [
+      "Visual"
+    ],
+    "pregunta": "¿Los errores, estados y datos se distinguen sin depender solo del color?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.2",
+    "nombre_es": "Control de audio",
+    "nombre_en": "Audio Control",
+    "nivel": "A",
+    "perfiles": [
+      "AuditivaHabla",
+      "Cognitiva"
+    ],
+    "pregunta": "Si el audio se reproduce solo, ¿puede pausarlo o bajar su volumen?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.3",
+    "nombre_es": "Contraste (mínimo)",
+    "nombre_en": "Contrast (Minimum)",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual"
+    ],
+    "pregunta": "¿El texto tiene un contraste de al menos 4,5 a 1 frente a su fondo?",
+    "como_verificar": "Mida el contraste de un texto normal con un analizador (por ejemplo, Colour Contrast Analyser). El texto grande necesita 3 a 1.",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.4",
+    "nombre_es": "Redimensionar texto",
+    "nombre_en": "Resize Text",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual"
+    ],
+    "pregunta": "¿Al aumentar el texto al 200 % en el navegador, se lee todo el contenido sin que se corte o desaparezca alguna función?",
+    "como_verificar": "Aumente el texto al 200 % (Ctrl + '+' o ajuste de texto del navegador) y revise la función completa.",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.5",
+    "nombre_es": "Imágenes de texto",
+    "nombre_en": "Images of Text",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual"
+    ],
+    "pregunta": "¿El texto está escrito como texto y no como imagen, salvo logotipos o casos necesarios?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.6",
+    "nombre_es": "Contraste (mejorado)",
+    "nombre_en": "Contrast (Enhanced)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual"
+    ],
+    "pregunta": "¿El texto tiene un contraste de al menos 7 a 1 frente a su fondo?",
+    "como_verificar": "Mida el contraste con un analizador de color. El texto grande necesita 4,5 a 1.",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.7",
+    "nombre_es": "Audio de fondo bajo o nulo",
+    "nombre_en": "Low or No Background Audio",
+    "nivel": "AAA",
+    "perfiles": [
+      "AuditivaHabla",
+      "Cognitiva"
+    ],
+    "pregunta": "¿La voz del audio se entiende sin música ni ruido de fondo que compitan con ella?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.8",
+    "nombre_es": "Presentación visual",
+    "nombre_en": "Visual Presentation",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿La página ofrece controles para cambiar el color del texto y del fondo, el ancho de línea y el interlineado?",
+    "como_verificar": "Busque en la página una opción de preferencias de texto o de visualización. Por lo general el propio sistema debe ofrecerla; el zoom del navegador no la reemplaza. Si no existe, marque No Cumple.",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.9",
+    "nombre_es": "Imágenes de texto (sin excepción)",
+    "nombre_en": "Images of Text (No Exception)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual"
+    ],
+    "pregunta": "¿Se evita el texto dentro de imágenes cuando podría ser texto real (salvo logotipos o decoración)?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.10",
+    "nombre_es": "Reflujo",
+    "nombre_en": "Reflow",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿Con el zoom al 400 %, el contenido se acomoda en una sola columna sin necesidad de desplazarse hacia los lados?",
+    "como_verificar": "Aplique zoom al 400 % en una pantalla de 1280 px de ancho (equivale a 320 px). Revise si aparece barra horizontal o contenido cortado. Las tablas o mapas pueden ser la excepción; anótelo.",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.11",
+    "nombre_es": "Contraste de elementos no textuales",
+    "nombre_en": "Non-text Contrast",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los botones, campos, íconos y bordes importantes tienen un contraste de al menos 3 a 1 frente a los colores vecinos?",
+    "como_verificar": "Mida el contraste de botones, campos e íconos frente a su fondo con un analizador de color.",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.12",
+    "nombre_es": "Espaciado del texto",
+    "nombre_en": "Text Spacing",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Al aumentar el espaciado del texto, la función sigue visible sin cortarse ni superponerse?",
+    "como_verificar": "Aplique: interlineado 1,5; espacio después de párrafo 2 veces el tamaño; espacio entre letras 0,12 veces; espacio entre palabras 0,16 veces (con un marcador o extensión de espaciado). Revise que no haya texto cortado o superpuesto.",
+    "recomendacion": ""
+  },
+  {
+    "id": "1.4.13",
+    "nombre_es": "Contenido al pasar el puntero o al enfocar",
+    "nombre_en": "Content on Hover or Focus",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Fisica",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los menús o mensajes que aparecen al pasar el puntero o al enfocar se pueden cerrar sin mover el foco y siguen visibles mientras se usan?",
+    "como_verificar": "Pase el puntero sobre el elemento que aparece y presione Esc: debe cerrarse, y seguir visible al mover el puntero sobre él.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.1.1",
+    "nombre_es": "Teclado",
+    "nombre_en": "Keyboard",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿Puede usar toda la función solo con el teclado, sin mouse ni pantalla táctil?",
+    "como_verificar": "Pasos: 1) No use el mouse. 2) Presione Tab para llegar a cada botón, campo y enlace. 3) Active cada control con Enter o Espacio. 4) Complete la tarea (por ejemplo, iniciar sesión). Si en algún paso no puede llegar o activar algo, marque No Cumple.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.1.2",
+    "nombre_es": "Sin trampa de teclado",
+    "nombre_en": "No Keyboard Trap",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿Puede salir de cualquier campo, menú o ventana usando solo el teclado (Tab o Esc)?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.1.3",
+    "nombre_es": "Teclado (sin excepción)",
+    "nombre_en": "Keyboard (No Exception)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿Todas las funciones pueden usarse con el teclado, sin excepciones?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.1.4",
+    "nombre_es": "Atajos de teclas de caracteres",
+    "nombre_en": "Character Key Shortcuts",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "Si una tecla de una sola letra o número (por ejemplo, 2 u 8) ejecuta una acción en toda la página, ¿puede desactivarla o cambiarla?",
+    "como_verificar": "Con ningún campo enfocado, presione 2 y 8 y observe si algo se mueve. Si solo actúan dentro de un control que tiene el foco (por ejemplo, una lista), marque Cumple. Si no hacen nada, marque No aplica.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.2.1",
+    "nombre_es": "Tiempo ajustable",
+    "nombre_en": "Timing Adjustable",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Fisica",
+      "Cognitiva"
+    ],
+    "pregunta": "Si la función tiene límite de tiempo (por ejemplo, un formulario que vence o una sesión que expira), ¿puede desactivarlo, ajustarlo o extenderlo?",
+    "como_verificar": "Busque un contador o aviso de tiempo en la función. Si no existe, marque No aplica. Si existe, revise si puede extenderlo o ajustarlo.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.2.2",
+    "nombre_es": "Pausar, detener, ocultar",
+    "nombre_en": "Pause, Stop, Hide",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Fisica",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Puede pausar o detener el contenido que se mueve, cambia o se actualiza solo (carruseles, banners animados, listas que se refrescan solas)?",
+    "como_verificar": "Observe la función 5 segundos sin tocar nada. Si algo se mueve o se actualiza solo, debe haber un botón de pausa o de detener. Si nada se mueve, marque No aplica.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.2.3",
+    "nombre_es": "Sin tiempo",
+    "nombre_en": "No Timing",
+    "nivel": "AAA",
+    "perfiles": [
+      "Fisica",
+      "Cognitiva"
+    ],
+    "pregunta": "¿El tiempo no es una parte esencial de la actividad?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.2.4",
+    "nombre_es": "Interrupciones",
+    "nombre_en": "Interruptions",
+    "nivel": "AAA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿Puede posponer las interrupciones (avisos, ventanas emergentes), salvo las de emergencia?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.2.5",
+    "nombre_es": "Reautenticación",
+    "nombre_en": "Re-authenticating",
+    "nivel": "AAA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "Si la sesión vence y vuelve a iniciarla, ¿conserva lo que estaba haciendo?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.2.6",
+    "nombre_es": "Tiempos de espera",
+    "nombre_en": "Timeouts",
+    "nivel": "AAA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿La función le avisa antes de cerrar la sesión por inactividad, para que no pierda los datos que está ingresando?",
+    "como_verificar": "Deje la función sin tocar hasta que venza la sesión (o el tiempo que indique). Revise si aparece un aviso antes del cierre. Si no hay cierre por inactividad, marque No aplica.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.3.1",
+    "nombre_es": "Tres destellos o por debajo del umbral",
+    "nombre_en": "Three Flashes or Below Threshold",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Ninguna parte de la función parpadea más de tres veces por segundo?",
+    "como_verificar": "Observe la función; si hay destellos rápidos, márquelo como No cumple.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.3.2",
+    "nombre_es": "Tres destellos",
+    "nombre_en": "Three Flashes",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Ningún elemento de la función (texto, imagen, video, animación o indicador de carga) destella más de tres veces por segundo, sin excepciones por tamaño de área?",
+    "como_verificar": "Observe la función completa y cuente destellos en 1 segundo en cualquier zona de la pantalla, incluidos los indicadores de carga.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.3.3",
+    "nombre_es": "Animación por interacción",
+    "nombre_en": "Animation from Interactions",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Puede desactivar las animaciones que aparecen al hacer clic o desplazarse, si le molestan?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.1",
+    "nombre_es": "Evitar bloques",
+    "nombre_en": "Bypass Blocks",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿Puede saltar directamente al contenido principal (por ejemplo, con un enlace 'Saltar al contenido') sin recorrer todo el menú?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.2",
+    "nombre_es": "Página titulada",
+    "nombre_en": "Page Titled",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿La página tiene un título que describe su contenido y aparece en la pestaña del navegador?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.3",
+    "nombre_es": "Orden del foco",
+    "nombre_en": "Focus Order",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Fisica",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Al avanzar con Tab, el foco sigue un orden lógico (de arriba hacia abajo y de izquierda a derecha)?",
+    "como_verificar": "Recorra la función con Tab y anote el orden en que llega el foco a cada elemento.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.4",
+    "nombre_es": "Propósito del enlace (en contexto)",
+    "nombre_en": "Link Purpose (In Context)",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Se entiende el propósito de cada enlace por su texto o por el texto que lo rodea?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.5",
+    "nombre_es": "Múltiples formas de acceso",
+    "nombre_en": "Multiple Ways",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Puede llegar a la misma página por más de una vía (menú, buscador, mapa del sitio o enlaces)?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.6",
+    "nombre_es": "Encabezados y etiquetas",
+    "nombre_en": "Headings and Labels",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los encabezados y etiquetas describen claramente el contenido o el dato que acompañan?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.7",
+    "nombre_es": "Foco visible",
+    "nombre_en": "Focus Visible",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿El elemento que tiene el foco con el teclado se ve con un borde o una marca visible?",
+    "como_verificar": "Recorra con Tab y observe si el elemento enfocado tiene un borde o marca visible.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.8",
+    "nombre_es": "Ubicación",
+    "nombre_en": "Location",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Sabe en todo momento en qué parte del sitio se encuentra (por ejemplo, con migas de pan o un menú marcado)?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.9",
+    "nombre_es": "Propósito del enlace (solo el texto)",
+    "nombre_en": "Link Purpose (Link Only)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Se entiende cada enlace solo con su texto?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.10",
+    "nombre_es": "Encabezados de sección",
+    "nombre_en": "Section Headings",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los encabezados organizan el contenido en secciones claras?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.11",
+    "nombre_es": "Foco no oculto (mínimo)",
+    "nombre_en": "Focus Not Obscured (Minimum)",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿El elemento con foco queda visible, sin quedar tapado por un banner, menú fijo u otra ventana?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.12",
+    "nombre_es": "Foco no oculto (mejorado)",
+    "nombre_en": "Focus Not Obscured (Enhanced)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿Ningún elemento tapa, ni siquiera parcialmente, el elemento que tiene el foco?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.4.13",
+    "nombre_es": "Apariencia del foco",
+    "nombre_en": "Focus Appearance",
+    "nivel": "AAA",
+    "perfiles": [
+      "Visual",
+      "Fisica"
+    ],
+    "pregunta": "¿El indicador de foco (el borde que aparece cuando navega con Tab) tiene al menos 2 px de grosor y un contraste de 3 a 1 frente al elemento sin foco?",
+    "como_verificar": "Use Tab para enfocar un botón (el foco es el elemento que recibe lo que presiona). Compare el borde del elemento enfocado con el mismo elemento sin foco. Mida el grosor y el contraste.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.5.1",
+    "nombre_es": "Gestos del puntero",
+    "nombre_en": "Pointer Gestures",
+    "nivel": "A",
+    "perfiles": [
+      "Fisica"
+    ],
+    "pregunta": "¿Puede hacer todo con un solo toque o clic, sin gestos de varios dedos ni arrastres?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.5.2",
+    "nombre_es": "Cancelación del puntero",
+    "nombre_en": "Pointer Cancellation",
+    "nivel": "A",
+    "perfiles": [
+      "Fisica"
+    ],
+    "pregunta": "Si hace clic por error, ¿puede cancelar la acción antes de que se complete?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.5.3",
+    "nombre_es": "Etiqueta en el nombre",
+    "nombre_en": "Label in Name",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Fisica",
+      "AuditivaHabla"
+    ],
+    "pregunta": "¿El texto visible de cada botón o enlace está incluido en su nombre accesible (lo que anuncia el lector de pantalla)?",
+    "como_verificar": "Compare el texto visible del botón con lo que anuncia el lector de pantalla o el control por voz.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.5.4",
+    "nombre_es": "Activación por movimiento",
+    "nombre_en": "Motion Actuation",
+    "nivel": "A",
+    "perfiles": [
+      "Fisica"
+    ],
+    "pregunta": "¿Puede activar las funciones por movimiento del dispositivo también con un botón en pantalla?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.5.5",
+    "nombre_es": "Tamaño del objetivo (mejorado)",
+    "nombre_en": "Target Size (Enhanced)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Fisica"
+    ],
+    "pregunta": "¿Los botones y enlaces son lo bastante grandes (al menos 44 × 44 px) para tocarlos sin errores?",
+    "como_verificar": "Mida el área de los botones y enlaces con las herramientas de desarrollo del navegador.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.5.6",
+    "nombre_es": "Mecanismos de entrada simultáneos",
+    "nombre_en": "Concurrent Input Mechanisms",
+    "nivel": "AAA",
+    "perfiles": [
+      "Fisica",
+      "AuditivaHabla"
+    ],
+    "pregunta": "¿El sistema acepta cualquier tipo de entrada (teclado, mouse, táctil o voz) sin bloquear el que usted esté usando?",
+    "como_verificar": "Alterne mouse, teclado y, si hay, táctil o voz durante la función. Si el sistema deja de responder a alguno, marque No Cumple.",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.5.7",
+    "nombre_es": "Movimientos de arrastre",
+    "nombre_en": "Dragging Movements",
+    "nivel": "AA",
+    "perfiles": [
+      "Fisica"
+    ],
+    "pregunta": "¿Puede hacer todo lo que requiere arrastrar también con clics o toques simples (por ejemplo, con botones de subir y bajar)?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "2.5.8",
+    "nombre_es": "Tamaño del objetivo (mínimo)",
+    "nombre_en": "Target Size (Minimum)",
+    "nivel": "AA",
+    "perfiles": [
+      "Fisica"
+    ],
+    "pregunta": "¿Los botones y controles tienen al menos 24 × 24 px o están separados lo suficiente para tocarlos sin activar otro por error?",
+    "como_verificar": "Mida el área de los controles con las herramientas de desarrollo del navegador; si es menor de 24 px, revise la separación.",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.1.1",
+    "nombre_es": "Idioma de la página",
+    "nombre_en": "Language of Page",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "Con un lector de pantalla, ¿el contenido de la página se pronuncia en el idioma que indica la página?",
+    "como_verificar": "Lectores: NVDA (Windows, gratuito), VoiceOver (Mac, iPhone) o TalkBack (Android). Escuche la página. Si no puede usar un lector, revise el atributo lang de la etiqueta html con las herramientas de desarrollo del navegador.",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.1.2",
+    "nombre_es": "Idioma de las partes",
+    "nombre_en": "Language of Parts",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Las frases o palabras en otro idioma se pronuncian correctamente con un lector de pantalla?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.1.3",
+    "nombre_es": "Palabras inusuales",
+    "nombre_en": "Unusual Words",
+    "nivel": "AAA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿Las palabras poco comunes o de jerga tienen una definición disponible?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.1.4",
+    "nombre_es": "Abreviaturas",
+    "nombre_en": "Abbreviations",
+    "nivel": "AAA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿Las abreviaturas tienen disponible su forma completa?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.1.5",
+    "nombre_es": "Nivel de lectura",
+    "nombre_en": "Reading Level",
+    "nivel": "AAA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿El texto se entiende con facilidad o hay una versión más sencilla?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.1.6",
+    "nombre_es": "Pronunciación",
+    "nombre_en": "Pronunciation",
+    "nivel": "AAA",
+    "perfiles": [
+      "AuditivaHabla",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Las palabras cuya pronunciación cambia su sentido tienen apoyo para pronunciarlas?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.2.1",
+    "nombre_es": "Al recibir el foco",
+    "nombre_en": "On Focus",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Al recibir el foco un campo o botón, la página no cambia de forma inesperada (por ejemplo, no envía un formulario ni abre una ventana)?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.2.2",
+    "nombre_es": "Al cambiar la configuración",
+    "nombre_en": "On Input",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Al cambiar el valor de un campo o seleccionar una opción, la página no cambia de contexto sin avisarle antes?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.2.3",
+    "nombre_es": "Navegación coherente",
+    "nombre_en": "Consistent Navigation",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los menús y la navegación que se repiten están en el mismo orden en todas las páginas de la función?",
+    "como_verificar": "Visite al menos 3 páginas y compare el orden de los menús. Si la función tiene una sola página, marque No aplica.",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.2.4",
+    "nombre_es": "Identificación coherente",
+    "nombre_en": "Consistent Identification",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los elementos iguales tienen el mismo nombre en todas las páginas?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.2.5",
+    "nombre_es": "Cambio a petición",
+    "nombre_en": "Change on Request",
+    "nivel": "AAA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los cambios de página o de ventana ocurren solo cuando usted los pide?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.2.6",
+    "nombre_es": "Ayuda coherente",
+    "nombre_en": "Consistent Help",
+    "nivel": "A",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿La ayuda aparece en el mismo lugar en todas las páginas?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.3.1",
+    "nombre_es": "Identificación de errores",
+    "nombre_en": "Error Identification",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Cuando comete un error, el sistema le indica cuál es y en qué campo está?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.3.2",
+    "nombre_es": "Etiquetas o instrucciones",
+    "nombre_en": "Labels or Instructions",
+    "nivel": "A",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Cada campo tiene una etiqueta visible o instrucciones que le indican qué debe escribir?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.3.3",
+    "nombre_es": "Sugerencia de error",
+    "nombre_en": "Error Suggestion",
+    "nivel": "AA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿Cuando el sistema detecta un error, sugiere cómo corregirlo?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.3.4",
+    "nombre_es": "Prevención de errores (legal, financiero, datos)",
+    "nombre_en": "Error Prevention (Legal, Financial, Data)",
+    "nivel": "AA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿Puede revisar y confirmar antes de enviar datos legales, financieros o importantes?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.3.5",
+    "nombre_es": "Ayuda",
+    "nombre_en": "Help",
+    "nivel": "AAA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿Hay ayuda disponible en los campos o pasos difíciles (texto de ayuda, manual, preguntas frecuentes o asistente)?",
+    "como_verificar": "Revise si los campos complejos o los pasos importantes tienen algún tipo de ayuda visible o enlazada. Cualquiera de esas formas cuenta.",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.3.6",
+    "nombre_es": "Prevención de errores (todos)",
+    "nombre_en": "Error Prevention (All)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Cognitiva"
+    ],
+    "pregunta": "¿Puede revisar, corregir o revertir cualquier envío?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.3.7",
+    "nombre_es": "Entrada redundante",
+    "nombre_en": "Redundant Entry",
+    "nivel": "A",
+    "perfiles": [
+      "Fisica",
+      "Cognitiva"
+    ],
+    "pregunta": "¿El sistema evita pedirle dos veces la misma información?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.3.8",
+    "nombre_es": "Autenticación accesible (mínimo)",
+    "nombre_en": "Accessible Authentication (Minimum)",
+    "nivel": "AA",
+    "perfiles": [
+      "Fisica",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Puede iniciar sesión sin memorizar ni resolver pruebas (por ejemplo, con gestor de contraseñas o pegando la clave)?",
+    "como_verificar": "",
+    "recomendacion": ""
+  },
+  {
+    "id": "3.3.9",
+    "nombre_es": "Autenticación accesible (mejorado)",
+    "nombre_en": "Accessible Authentication (Enhanced)",
+    "nivel": "AAA",
+    "perfiles": [
+      "Fisica",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Puede iniciar sesión sin resolver ninguna prueba de memoria, transcripción de códigos o acertijos?",
+    "como_verificar": "Revise el paso de inicio de sesión. Si exige memorizar o transcribir algo sin ayuda (por ejemplo, un CAPTCHA o un código de un correo), marque No Cumple. Antes de cerrar la prueba, confirme las excepciones de WCAG 3.3.9 en su definición oficial.",
+    "recomendacion": ""
+  },
+  {
+    "id": "4.1.2",
+    "nombre_es": "Nombre, función, valor",
+    "nombre_en": "Name, Role, Value",
+    "nivel": "A",
+    "perfiles": [
+      "Visual"
+    ],
+    "pregunta": "¿Con lector de pantalla, cada botón, enlace y control personalizado anuncia su nombre y su estado (por ejemplo, 'abierto' o 'cerrado')?",
+    "como_verificar": "Use lector de pantalla y recorra cada control: debe anunciar nombre, función y estado.",
+    "recomendacion": ""
+  },
+  {
+    "id": "4.1.3",
+    "nombre_es": "Mensajes de estado",
+    "nombre_en": "Status Messages",
+    "nivel": "AA",
+    "perfiles": [
+      "Visual",
+      "Cognitiva"
+    ],
+    "pregunta": "¿Los mensajes de estado (como 'producto agregado' o 'cargando') se anuncian con lector de pantalla sin que usted tenga que moverse hasta ellos?",
+    "como_verificar": "",
+    "recomendacion": ""
+  }
+]

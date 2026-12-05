@@ -1,0 +1,119 @@
+@page "/catalogo"
+@inject AccesibilidadClient Api
+
+<PageTitle>Catálogo de criterios · Accesibilidad</PageTitle>
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 tabindex="-1">Catálogo de criterios</h1>
+        <p class="subtitulo">Criterios de éxito WCAG 2.2 y perfiles de discapacidad a los que aplican. Solo lectura.</p>
+    </div>
+</div>
+
+<div class="tarjeta barra-herramientas" role="search" aria-label="Filtrar criterios">
+    <div class="campo">
+        <label for="f-nivel">Nivel</label>
+        <select id="f-nivel" class="control" value="@_nivel" @onchange="e => FiltrarAsync(nivel: e.Value?.ToString())">
+            <option value="">Todos</option>
+            @foreach (var n in _niveles)
+            {
+                <option value="@n">@n</option>
+            }
+        </select>
+    </div>
+    <div class="campo">
+        <label for="f-perfil">Perfil</label>
+        <select id="f-perfil" class="control" value="@_perfil" @onchange="e => FiltrarAsync(perfil: e.Value?.ToString())">
+            <option value="">Todos</option>
+            @foreach (var p in _perfiles)
+            {
+                <option value="@p">@Formato.Perfil(p)</option>
+            }
+        </select>
+    </div>
+    <p class="pequeno atenuado mb-0" role="status" aria-live="polite">
+        @(_criterios is null ? "" : $"{_criterios.Count} criterios")
+    </p>
+</div>
+
+<BloqueProblema Problema="_problema" />
+
+@if (_cargando)
+{
+    <p role="status">Cargando…</p>
+}
+else if (_criterios is not null)
+{
+    <div class="tabla-contenedor alta">
+        <table class="tabla" style="min-width: 900px">
+            <caption>@_criterios.Count criterios</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Criterio</th>
+                    <th scope="col">Nivel</th>
+                    <th scope="col">Nombre y pregunta</th>
+                    <th scope="col">Cómo verificar</th>
+                    <th scope="col">Perfiles</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in _criterios)
+                {
+                    <tr>
+                        <th scope="row"><code>@c.Id</code></th>
+                        <td><span class="chip chip-nivel">@c.Nivel</span></td>
+                        <td class="pregunta">
+                            <div class="nombre">@c.NombreEs</div>
+                            <div class="texto">@c.Pregunta</div>
+                        </td>
+                        <td class="pequeno" style="max-width: 40ch">@Formato.Texto(c.ComoVerificar)</td>
+                        <td>
+                            <div class="chips">
+                                @foreach (var p in c.Perfiles)
+                                {
+                                    <span class="chip chip-perfil">@Formato.Perfil(p)</span>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<CriterioDto>? _criterios;
+    private List<string> _niveles = new();
+    private List<string> _perfiles = new();
+    private string _nivel = "", _perfil = "";
+    private bool _cargando = true;
+    private ProblemaApi? _problema;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarAsync();
+        if (_criterios is not null)
+        {
+            // Opciones de filtro tomadas del propio catálogo.
+            _niveles = _criterios.Select(c => c.Nivel).Distinct().OrderBy(n => n.Length).ToList();
+            _perfiles = _criterios.SelectMany(c => c.Perfiles).Distinct().ToList();
+        }
+    }
+
+    private async Task FiltrarAsync(string? nivel = null, string? perfil = null)
+    {
+        if (nivel is not null) _nivel = nivel;
+        if (perfil is not null) _perfil = perfil;
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        _cargando = true;
+        var r = await Api.ListarCriteriosAsync(_nivel, _perfil);
+        _problema = r.Problema;
+        _criterios = r.Valor;
+        _cargando = false;
+    }
+}

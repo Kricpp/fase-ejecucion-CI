@@ -1,0 +1,199 @@
+@implements IDisposable
+@inject AccesibilidadClient Api
+@inject IJSRuntime JS
+
+@*
+    Modal "Antes de comenzar" de la matriz de respuestas. Sigue el patrón de DialogoConfirmacion: <dialog> nativo con
+    showModal() (fondo inerte, Esc cierra, el foco vuelve al cerrar). Además atrapa Tab dentro del diálogo y abre con el
+    foco en "Aceptar". El tiempo estimado viene de GET /evaluaciones/{id}/tiempo-estimado; si falla, solo se omite la
+    tarjeta de tiempo.
+*@
+<dialog @ref="_dialogo" class="dialogo dialogo-antes" role="dialog" aria-modal="true"
+        aria-labelledby="@_idTitulo" aria-describedby="@_idDescripcion">
+    <div class="dialogo-cabecera">
+        <p class="migas-dialogo">ACCESIBILIDAD · @Codigo</p>
+        <button type="button" class="btn btn-fantasma btn-chico boton-cerrar" aria-label="Cerrar" @onclick="CerrarAsync">
+            <Icono Nombre="x" Tam="18" />
+        </button>
+    </div>
+
+    <h2 id="@_idTitulo">@Titulo</h2>
+    <p id="@_idDescripcion">@Descripcion</p>
+
+    <div class="caja-destacada">
+        <p class="pregunta-destacada">¿Quién debe realizar la evaluación?</p>
+        <p>Un usuario que conozca el sistema y pueda responder la ficha WCAG 2.2.</p>
+    </div>
+
+    <h3 class="titulo-pasos">Antes de comenzar</h3>
+    <ol class="pasos-dialogo">
+        <li>Revisa el alcance: los perfiles seleccionados y el nivel objetivo.</li>
+        <li>Para cada función del sistema, responde las preguntas de la ficha WCAG 2.2.</li>
+        <li>Al terminar, consulta los resultados por perfil y el índice general.</li>
+    </ol>
+
+    @if (_tiempo is { } t)
+    {
+        <div class="tarjeta-tiempo" data-tiempo-estimado>
+            <Icono Nombre="reloj" Tam="24" />
+            <div>
+                <p class="tiempo-principal">Tiempo estimado: @t.Texto</p>
+                <p class="pequeno">Según la prueba piloto de accesibilidad, noviembre de 2026.</p>
+                @if (t.Desglose.Count > 0)
+                {
+                    <details class="desglose-tiempo">
+                        <summary>Ver desglose por perfil</summary>
+                        <ul>
+                            @foreach (var d in t.Desglose)
+                            {
+                                <li>
+                                    <strong>@Formato.Perfil(d.Perfil)</strong>: @d.TextoTotal
+                                    <ul>
+                                        @for (var i = 0; i < d.Tramos.Count; i++)
+                                        {
+                                            var tramo = d.Tramos[i];
+                                            <li>Nivel @tramo.Nivel: @tramo.TextoIncremental@(i > 0 ? " más" : "")</li>
+                                        }
+                                    </ul>
+                                </li>
+                            }
+                        </ul>
+                    </details>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="dialogo-acciones">
+        <button type="button" class="btn btn-primario" autofocus @onclick="AceptarAsync">Aceptar</button>
+    </div>
+</dialog>
+
+@code {
+    public const string CodigoUac1 = "UAc-1-G";
+    public const string CodigoUac2 = "UAc-2-S";
+    public const string CodigoAmbas = "EVALUACIÓN WCAG 2.2";
+
+    [Parameter] public Guid EvaluacionId { get; set; }
+
+    /// <summary>
+    /// Evaluación abierta: decide la variante. UAc-1-G si tiene perfiles evaluados; UAc-2-S si tiene al menos un idioma
+    /// requerido; ambas (o sin datos) → "Evaluación WCAG 2.2".
+    /// </summary>
+    [Parameter] public EvaluacionDto? Evaluacion { get; set; }
+
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public EventCallback OnAceptar { get; set; }
+
+    private readonly string _idTitulo = "adc-t-" + Guid.NewGuid().ToString("N")[..8];
+    private readonly string _idDescripcion = "adc-d-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference _dialogo;
+    private DotNetObjectReference<AntesDeComenzarModal>? _ref;
+    private TiempoEstimadoDto? _tiempo;
+    private bool _abierto, _abrirPendiente, _cerrarPendiente;
+
+    private (bool Uac1, bool Uac2) Metricas
+    {
+        get
+        {
+            var uac1 = Evaluacion?.PerfilesEvaluados.Count > 0;
+            var uac2 = Evaluacion?.Idiomas.Any(i => i.Requerido) == true;
+            return uac1 || uac2 ? (uac1, uac2) : (true, true);
+        }
+    }
+
+    private string Codigo => Metricas switch
+    {
+        (true, false) => CodigoUac1,
+        (false, true) => CodigoUac2,
+        _ => CodigoAmbas,
+    };
+
+    private string Titulo => Metricas switch
+    {
+        (true, false) => "Accesibilidad para usuarios con discapacidades",
+        (false, true) => "Idiomas soportados",
+        _ => "Evaluación de accesibilidad WCAG 2.2",
+    };
+
+    private string Descripcion => Metricas is (false, true)
+        ? "Evalúa qué proporción de los idiomas necesarios está soportada."
+        : "Evalúa qué proporción de funciones puede usar con éxito una persona con una discapacidad específica.";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Visible && !_abierto && !_abrirPendiente)
+        {
+            _abrirPendiente = true; // se abre en OnAfterRenderAsync, sin esperar al tiempo estimado
+            _tiempo = null;
+            _tiempo = await CargarTiempoAsync();
+        }
+        else if (!Visible && (_abierto || _abrirPendiente))
+        {
+            _abrirPendiente = false;
+            _cerrarPendiente = _abierto;
+        }
+    }
+
+    /// <summary>Cualquier código distinto de 200 o una excepción ocultan solo la tarjeta de tiempo.</summary>
+    private async Task<TiempoEstimadoDto?> CargarTiempoAsync()
+    {
+        try
+        {
+            var r = await Api.ObtenerTiempoEstimadoAsync(EvaluacionId);
+            return r.Exito && r.CodigoEstado == 200 ? r.Valor : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_abrirPendiente && Visible)
+        {
+            _abrirPendiente = false;
+            _abierto = true;
+            _ref ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("interfazAcc.abrirDialogo", _dialogo, _ref);
+            await JS.InvokeVoidAsync("interfazAcc.atraparTab", _dialogo);
+        }
+        else if (_cerrarPendiente)
+        {
+            _cerrarPendiente = false;
+            _abierto = false;
+            await JS.InvokeVoidAsync("interfazAcc.cerrarDialogo", _dialogo, "externo");
+        }
+    }
+
+    /// <summary>"Aceptar": primero OnAceptar y luego VisibleChanged(false).</summary>
+    private async Task AceptarAsync()
+    {
+        await OnAceptar.InvokeAsync();
+        await CerrarConAsync("aceptar");
+    }
+
+    /// <summary>Botón X: cierra sin disparar OnAceptar.</summary>
+    private Task CerrarAsync() => CerrarConAsync("cerrar");
+
+    private async Task CerrarConAsync(string valor)
+    {
+        if (!_abierto && !_abrirPendiente) return;
+        _abierto = _abrirPendiente = false;
+        await JS.InvokeVoidAsync("interfazAcc.cerrarDialogo", _dialogo, valor);
+        await VisibleChanged.InvokeAsync(false);
+    }
+
+    /// <summary>Cierre desde el navegador (Esc). Los cierres por botón ya marcaron el diálogo como cerrado.</summary>
+    [JSInvokable]
+    public async Task AlCerrarDialogo(string valor)
+    {
+        if (!_abierto) return;
+        _abierto = false;
+        await VisibleChanged.InvokeAsync(false);
+    }
+
+    public void Dispose() => _ref?.Dispose();
+}

@@ -1,0 +1,139 @@
+@page "/evaluaciones/{Id:guid}/reporte"
+@inherits PaginaEvaluacion
+
+<PageTitle>Reporte · Accesibilidad</PageTitle>
+
+@if (Cargando)
+{
+    <p role="status">Cargando reporte…</p>
+}
+else if (ProblemaCarga is not null)
+{
+    <h1 tabindex="-1">Reporte</h1>
+    <BloqueProblema Problema="ProblemaCarga" />
+}
+else if (Evaluacion is { } ev)
+{
+    <EncabezadoEvaluacion Evaluacion="ev" Pendientes="Pendientes" Seccion="reporte">
+        <Acciones>
+            @if (Api.UrlReporteCsv(Id) is { } csv)
+            {
+                <a class="btn btn-secundario" href="@csv" target="_blank" rel="noopener">
+                    <Icono Nombre="descargar" Tam="16" /> Descargar CSV<span class="vh"> (se abre en una pestaña nueva)</span>
+                </a>
+            }
+            <button type="button" class="btn btn-secundario" @onclick="ConsultarAsync" disabled="@_consultando">Actualizar</button>
+        </Acciones>
+    </EncabezadoEvaluacion>
+
+    @if (_consultando)
+    {
+        <p role="status">Consultando a la API…</p>
+    }
+    else if (_respuesta is { TienePendientes: true })
+    {
+        <AvisoPendientes EvaluacionId="Id" Problema="_respuesta.Problema" />
+    }
+    else if (_respuesta is { Exito: false })
+    {
+        <BloqueProblema Problema="_respuesta.Problema" />
+    }
+    else if (_respuesta?.Valor is { } r)
+    {
+        var e = r.Evaluacion;
+        <section class="tarjeta" aria-labelledby="t-enc">
+            <h2 id="t-enc">Evaluación</h2>
+            <dl class="lista-datos">
+                <dt>Sistema</dt><dd>@e.Sistema</dd>
+                <dt>URL del ambiente</dt><dd>@Formato.Texto(e.UrlAmbiente)</dd>
+                <dt>Fecha</dt><dd>@Formato.FechaCorta(e.Fecha)</dd>
+                <dt>Evaluador</dt><dd>@Formato.Texto(e.Evaluador)</dd>
+                <dt>Documento de origen</dt><dd>@Formato.Texto(e.DocumentoOrigen)</dd>
+                <dt>Nivel objetivo</dt><dd>@e.NivelObjetivo</dd>
+                <dt>Perfiles evaluados</dt><dd>@Formato.Perfiles(e.PerfilesEvaluados)</dd>
+                <dt>Funciones evaluadas</dt><dd>@e.FuncionesEvaluadas</dd>
+                <dt>Funciones descartadas</dt><dd>@e.FuncionesDescartadas</dd>
+            </dl>
+        </section>
+
+        <div class="seccion">
+            <ResumenGlobal X21="r.X21" PerfilesSinDatos="r.PerfilesSinDatos" Idiomas="r.Idiomas"
+                           IndiceGeneralPorcentaje="r.IndiceGeneralPorcentaje" Avisos="r.Avisos" />
+        </div>
+
+        <section class="seccion" aria-labelledby="t-perfiles">
+            <h2 id="t-perfiles">Perfiles</h2>
+            <div class="tabla-contenedor">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th scope="col">Perfil</th>
+                            <th scope="col" class="num">A</th>
+                            <th scope="col" class="num">B</th>
+                            <th scope="col" class="num">X21</th>
+                            <th scope="col">Rango</th>
+                            <th scope="col">Umbral</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in r.Perfiles)
+                        {
+                            <tr>
+                                <th scope="row">@Formato.Perfil(p.Perfil)</th>
+                                <td class="num">@p.A</td>
+                                <td class="num">@p.B</td>
+                                <td class="num">@Formato.Numero(p.X21)</td>
+                                <td><ChipRango Rango="@p.Rango" Etiqueta="@p.RangoEtiqueta" ConPrefijo="false" /></td>
+                                <td>@Formato.Umbral(p.Umbral, p.AlcanzaUmbral)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        @foreach (var p in r.Perfiles)
+        {
+            var idT = $"det-{p.Perfil}";
+            <section class="seccion pila" aria-labelledby="@idT">
+                <h2 id="@idT">Detalle · @Formato.Perfil(p.Perfil)</h2>
+                <TablaNiveles Niveles="p.Niveles" />
+                <TablaIncumplimientos Items="p.NoCumple" />
+            </section>
+        }
+
+        <section class="seccion" aria-labelledby="t-pend">
+            <h2 id="t-pend">Pendientes abiertos del modelo</h2>
+            @if (r.PendientesAbiertos.Count == 0)
+            {
+                <p class="atenuado">No hay pendientes abiertos.</p>
+            }
+            else
+            {
+                <ul class="tarjeta pila" style="list-style: none; margin: 0">
+                    @foreach (var p in r.PendientesAbiertos)
+                    {
+                        <li class="fila" style="align-items: flex-start; flex-wrap: nowrap">
+                            <span class="chip chip-aviso"><Icono Nombre="reloj" Tam="12" /> @p.Codigo</span>
+                            <span>@p.Descripcion</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+}
+
+@code {
+    private RespuestaApi<ReporteDto>? _respuesta;
+    private bool _consultando;
+
+    protected override Task CargarAsync() => ConsultarAsync();
+
+    private async Task ConsultarAsync()
+    {
+        _consultando = true;
+        _respuesta = await Api.ObtenerReporteAsync(Id);
+        _consultando = false;
+    }
+}

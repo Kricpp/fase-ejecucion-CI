@@ -1,0 +1,60 @@
+@page "/configuracion"
+@using System.Reflection
+@using System.Runtime.InteropServices
+@inject AccesibilidadClient Api
+
+<PageTitle>Configuración · Accesibilidad</PageTitle>
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 tabindex="-1">Configuración</h1>
+        <p class="subtitulo">Solo lectura. La URL de la API se cambia en <code>appsettings.json</code> («ApiBaseUrl»).</p>
+    </div>
+</div>
+
+<div class="cuadricula-2">
+    <section class="tarjeta" aria-labelledby="t-api">
+        <h2 id="t-api">API</h2>
+        <dl class="lista-datos">
+            <dt>URL base</dt><dd><code>@(Api.UrlBase?.ToString() ?? "—")</code></dd>
+            <dt>Estado</dt>
+            <dd role="status">
+                @if (_estado is null)
+                {
+                    <span>Comprobando…</span>
+                }
+                else if (_estado.Exito)
+                {
+                    <span class="chip chip-exito"><Icono Nombre="check" Tam="12" /> Conectada</span>
+                    <span class="pequeno atenuado"> · @_estado.Valor!.Count criterios en el catálogo</span>
+                }
+                else
+                {
+                    <span class="chip chip-peligro"><Icono Nombre="x" Tam="12" /> Sin conexión</span>
+                    <span class="pequeno atenuado"> · @_estado.Problema?.Title</span>
+                }
+            </dd>
+            <dt>Versión de la API</dt><dd>No disponible: la API no expone un endpoint de versión.</dd>
+        </dl>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="t-web">
+        <h2 id="t-web">Interfaz web</h2>
+        <dl class="lista-datos">
+            <dt>Versión</dt><dd><code>@VersionWeb</code></dd>
+            <dt>Plataforma</dt><dd>@RuntimeInformation.FrameworkDescription</dd>
+            <dt>Render</dt><dd>Blazor Interactive Server</dd>
+            <dt>Tema</dt><dd>Oscuro o claro con «Modo claro» en la barra lateral (se recuerda en este navegador).</dd>
+        </dl>
+    </section>
+</div>
+
+@code {
+    private RespuestaApi<List<CriterioDto>>? _estado;
+
+    private static string VersionWeb =>
+        typeof(Configuracion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
+        ?? typeof(Configuracion).Assembly.GetName().Version?.ToString() ?? "—";
+
+    protected override async Task OnInitializedAsync() => _estado = await Api.ListarCriteriosAsync();
+}

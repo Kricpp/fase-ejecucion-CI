@@ -1,12 +1,23 @@
 @page "/ejecuciones/{EjecucionId:guid}/panel"
 @inject ClienteKemApi Api
+@inject ContextoIntegracionWeb Integracion
 
 <PageTitle>KEM · Panel de ejecución</PageTitle>
 
 <FlujoEjecucionNav PasoActual="2" EjecucionId="EjecucionId" Producto="@panel?.Contexto.ProductoSoftware" PanelDisponible="true" />
-<Breadcrumb Elementos="@([("Usabilidad", $"/ejecuciones/{EjecucionId}/seleccion")])" Actual="Panel de ejecución" />
+<Breadcrumb Elementos="@([("Usabilidad", vinculo is null ? $"/ejecuciones/{EjecucionId}/seleccion" : null)])" Actual="Panel de ejecución" />
 <SectionContent SectionName="@Secciones.Herramientas">
-    <a class="btn" href="@($"/ejecuciones/{EjecucionId}/seleccion")">Modificar selección</a>
+    @if (vinculo is null)
+    {
+        @if (panel is not null)
+        {
+            <a class="btn" href="@($"/ejecuciones/{EjecucionId}/seleccion")">Modificar selección</a>
+        }
+    }
+    else if (vinculo.UrlRetorno is { } retorno)
+    {
+        <a class="btn" href="@retorno">Volver a @vinculo.SistemaOrigen</a>
+    }
 </SectionContent>
 
 <h1>Panel de ejecución</h1>
@@ -26,6 +37,51 @@ else
 {
     var total = panel.Total;
     <div class="stack">
+        @if (vinculo is not null && Completa)
+        {
+            <AlertBox Tipo="AlertBox.TipoAlerta.Exito" Titulo="Evaluación completada en KEM">
+                <p>
+                    Todas las medidas ejecutables están evaluadas o marcadas como no aplicables. Los resultados ya están
+                    disponibles para @vinculo.SistemaOrigen@(vinculo.Modulos.Count > 0 ? "; recuerda completar también las evaluaciones de los módulos" : "").
+                </p>
+                @if (vinculo.UrlRetorno is { } retornoFin)
+                {
+                    <a class="btn primary compact" href="@retornoFin">Volver a @vinculo.SistemaOrigen</a>
+                }
+            </AlertBox>
+        }
+        @if (vinculo is not null)
+        {
+            <AlertBox Tipo="AlertBox.TipoAlerta.Info" Titulo="@($"Evaluación recibida de {vinculo.SistemaOrigen} · #{vinculo.EvaluacionExternaId}")">
+                <p>
+                    El proyecto, las subcaracterísticas y las medidas se definieron en @vinculo.SistemaOrigen. Aquí se
+                    ejecuta la evaluación; para cambiar las medidas, modifícalas allí y vuelve a pulsar <strong>Evaluar</strong>.
+                </p>
+                @if (vinculo.Modulos.Count > 0)
+                {
+                    <ul>
+                        @foreach (var m in vinculo.Modulos)
+                        {
+                            <li>
+                                <strong>@NombreModulo(m.Modulo)</strong> (@string.Join(", ", m.Metricas)):
+                                @if (m.Url is not null)
+                                {
+                                    <a href="@m.Url" target="_blank" rel="noopener">abrir su evaluación</a>
+                                }
+                                else if (m.Estado == "Vinculado")
+                                {
+                                    <span>evaluación @m.EvaluacionId creada en el módulo.</span>
+                                }
+                                else
+                                {
+                                    <span class="hint">pendiente: no se pudo crear su evaluación (módulo no disponible o sin configurar). Se reintenta cada vez que @vinculo.SistemaOrigen vuelve a enviar la evaluación.</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </AlertBox>
+        }
         <KemPanel>
             <div class="root-head">
                 <div>
@@ -126,6 +182,7 @@ else
     [Parameter] public Guid EjecucionId { get; set; }
 
     private PanelEjecucionDto? panel;
+    private VinculoEjecucionDto? vinculo;
     private string? error;
 
     protected override Task OnParametersSetAsync() => CargarAsync();
@@ -140,8 +197,20 @@ else
         catch (ErrorApiKem ex)
         {
             error = ex.Message;
+            return;
         }
+        // El vínculo con la fase previa es informativo: si falla, el panel sigue funcionando.
+        vinculo = await Integracion.ObtenerVinculoAsync(EjecucionId);
     }
+
+    private bool Completa => panel is { Total: var t } && t.Ejecutables > 0 && t.Completadas >= t.Ejecutables;
+
+    private static string NombreModulo(string modulo) => modulo switch
+    {
+        "Accesibilidad" => "Accesibilidad",
+        "ProteccionErrores" => "Protección contra errores de usuario",
+        _ => modulo
+    };
 
     private string RutaMetrica(string id) => $"/ejecuciones/{EjecucionId}/metricas/{Uri.EscapeDataString(id)}";
 }

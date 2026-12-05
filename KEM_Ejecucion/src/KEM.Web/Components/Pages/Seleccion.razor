@@ -1,4 +1,4 @@
-@page "/"
+@* La portada «/» (Inicio.razor) muestra esta página cuando la creación manual está habilitada. *@
 @page "/ejecuciones/{EjecucionId:guid}/seleccion"
 @using System.ComponentModel.DataAnnotations
 @inject ClienteKemApi Api
@@ -48,11 +48,20 @@ else
                             @foreach (var r in recientes)
                             {
                                 <tr>
-                                    <th scope="row">@r.ProductoSoftware</th>
+                                    <th scope="row">
+                                        @r.ProductoSoftware
+                                        @if (r.Origen == OrigenContexto.FasePrevia)
+                                        {
+                                            <span class="badge none">Recibida</span>
+                                        }
+                                    </th>
                                     <td>@r.ActualizadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                                     <td>@r.MetricasCompletadas / @r.MetricasEjecutables ejecutables · @r.MetricasSeleccionadas seleccionadas</td>
                                     <td style="text-align:right">
-                                        <a class="btn compact" href="@($"/ejecuciones/{r.Id}/seleccion")">Selección</a>
+                                        @if (r.Origen != OrigenContexto.FasePrevia)
+                                        {
+                                            <a class="btn compact" href="@($"/ejecuciones/{r.Id}/seleccion")">Selección</a>
+                                        }
                                         @if (r.MetricasSeleccionadas > 0)
                                         {
                                             <a class="btn compact primary" href="@($"/ejecuciones/{r.Id}/panel")">Panel</a>
@@ -68,7 +77,7 @@ else
 
         <KemPanel Titulo="Contexto del producto evaluado" Id="contexto">
             <AlertBox>
-                <p>Ingreso provisional. Se reemplazará por el contexto recibido de las fases previas cuando se integren sus contratos.</p>
+                <p>Ingreso manual. Cuando KEM está conectado a la fase previa (Framework), el proyecto y las medidas llegan desde allí y este paso no se usa.</p>
             </AlertBox>
             @if (ejecucion is null)
             {
@@ -273,6 +282,12 @@ else
             if (EjecucionId is { } id)
             {
                 ejecucion = await Api.ObtenerEjecucionAsync(id);
+                // Incremento 9: la selección de una evaluación recibida la define la fase previa; se trabaja en el panel.
+                if (ejecucion.Contexto.Origen == OrigenContexto.FasePrevia)
+                {
+                    Nav.NavigateTo($"/ejecuciones/{id}/panel", replace: true);
+                    return;
+                }
                 seleccion = SeleccionEjecucion.Restaurar(metricas, ejecucion.Subcaracteristicas, ejecucion.Metricas);
             }
             else

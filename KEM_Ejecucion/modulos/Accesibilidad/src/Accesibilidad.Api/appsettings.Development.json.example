@@ -1,0 +1,13 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  // La clave NO va aquí. Use: dotnet user-secrets set "GROQ_API_KEY" "gsk_..." (ver src/Accesibilidad.Infraestructura/Extraccion/README.md).
+  // "GROQ_API_KEY": "gsk_...",
+  "ExtractorLlm": {
+    "ProveedorNombre": "Groq"
+  }
+}

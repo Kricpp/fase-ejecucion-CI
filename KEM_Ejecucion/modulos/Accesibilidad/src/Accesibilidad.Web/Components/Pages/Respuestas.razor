@@ -1,0 +1,449 @@
+@page "/evaluaciones/{Id:guid}/respuestas"
+@inherits PaginaEvaluacion
+
+<PageTitle>Matriz de respuestas · Accesibilidad</PageTitle>
+
+@if (Cargando)
+{
+    <p role="status">Cargando matriz…</p>
+}
+else if (ProblemaCarga is not null)
+{
+    <h1 tabindex="-1">Matriz de respuestas</h1>
+    <BloqueProblema Problema="ProblemaCarga" />
+}
+else if (Evaluacion is { } e)
+{
+    <EncabezadoEvaluacion Evaluacion="e" Pendientes="Pendientes" Seccion="respuestas" />
+
+    <AntesDeComenzarModal EvaluacionId="Id" Evaluacion="e" @bind-Visible="_antesVisible" OnAceptar="MarcarAntesDeComenzarVistoAsync" />
+
+    <BloqueProblema Problema="_problema" />
+
+    @if (_funciones.Count == 0)
+    {
+        <div class="vacio">
+            <Icono Nombre="funciones" Tam="32" />
+            <h2>No hay funciones confirmadas</h2>
+            <p class="atenuado">Confirme al menos una función antes de responder criterios.</p>
+            <a class="btn btn-primario" href="@($"evaluaciones/{Id}/funciones")">Ir a funciones</a>
+        </div>
+    }
+    else
+    {
+        var perfil = PerfilActivo(e);
+        var celdasPerfil = CeldasDePerfil(perfil).ToList();
+        var respondidas = celdasPerfil.Count(c => c.Valor != "Pendiente");
+        var sinConfirmar = e.Funciones.Count(f => f.Estado != "Descartada" && !Formato.Confirmada(f.Estado));
+
+        @* La matriz usa las mismas funciones que el cálculo: solo las confirmadas (sección 8). *@
+        @if (sinConfirmar > 0)
+        {
+            <div class="panel panel-info" data-aviso-sin-confirmar>
+                <Icono Nombre="info" Tam="20" />
+                <p>
+                    @(sinConfirmar == 1 ? "1 función sin confirmar no está" : $"{sinConfirmar} funciones sin confirmar no están") en la matriz
+                    ni en el cálculo. Confírmelas en <a href="@($"evaluaciones/{Id}/funciones")">Funciones</a> para evaluarlas.
+                </p>
+            </div>
+        }
+
+        <div class="matriz-contenido">
+            <p class="pequeno atenuado" data-resumen-matriz>
+                Matriz: @_funciones.Count funciones × @Formato.Perfiles(e.PerfilesEvaluados) × nivel @e.NivelObjetivo
+                (criterios del catálogo hasta ese nivel). Un criterio compartido por varios perfiles se responde una vez y
+                cuenta en cada uno.
+            </p>
+
+            <div class="pestanas-perfil" role="group" aria-label="Perfil de la matriz">
+                @foreach (var p in e.PerfilesEvaluados)
+                {
+                    var celdas = CeldasDePerfil(p).ToList();
+                    var activo = p == perfil;
+                    <button type="button" class="pestana-perfil @(activo ? "activa" : "")" aria-pressed="@(activo ? "true" : "false")"
+                            data-perfil-tab="@p" @onclick="() => CambiarPerfil(p)">
+                        @Formato.Perfil(p)
+                        <span class="pestana-conteo">@celdas.Count(c => c.Valor != "Pendiente") / @celdas.Count</span>
+                    </button>
+                }
+            </div>
+
+            <section class="matriz-perfil" aria-labelledby="t-perfil-matriz" data-perfil-activo="@perfil">
+                <h2 id="t-perfil-matriz">Perfil @Formato.Perfil(perfil)</h2>
+
+                <div class="tarjeta progreso-perfil" data-progreso>
+                    <div class="fila separado">
+                        <span id="txt-progreso"><strong data-respondidos>@respondidas / @celdasPerfil.Count</strong> respondidos</span>
+                        <span data-pendientes-perfil><strong>@PendientesDePerfil(perfil)</strong> pares pendientes en la API</span>
+                    </div>
+                    <progress max="@Math.Max(celdasPerfil.Count, 1)" value="@respondidas" aria-labelledby="txt-progreso"></progress>
+                </div>
+
+                <div class="tarjeta barra-herramientas" role="group" aria-label="Filtros">
+                    <div class="campo">
+                        <label for="fil-nivel">Nivel</label>
+                        <select id="fil-nivel" class="control" @bind="_filtroNivel">
+                            <option value="">Todos</option>
+                            @foreach (var n in NivelesDe(perfil))
+                            {
+                                <option value="@n">@n</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="fil-estado">Estado</label>
+                        <select id="fil-estado" class="control" @bind="_filtroEstado">
+                            <option value="">Todos</option>
+                            @foreach (var v in Valores)
+                            {
+                                <option value="@v">@Formato.Valor(v)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="campo" style="min-width: auto">
+                        <span class="etiqueta" id="et-completar">Completar pendientes visibles con</span>
+                        <div class="grupo-botones" role="group" aria-labelledby="et-completar">
+                            @foreach (var v in Opciones)
+                            {
+                                <button type="button" class="btn btn-secundario btn-chico" @onclick="() => CompletarPendientes(perfil, v)">
+                                    <Icono Nombre="@Formato.IconoValor(v)" Tam="14" /> @Formato.Valor(v)
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @foreach (var f in _funciones)
+                {
+                    var todas = CeldasDe(f.Id, perfil).ToList();
+                    var filas = Visibles(f.Id, perfil).ToList();
+                    var abierta = _expandidas.Contains(f.Id);
+                    var idCuerpo = Seguro($"fm-{f.Id}");
+                    <section class="funcion-matriz" data-funcion="@f.Id" aria-labelledby="@($"{idCuerpo}-t")">
+                        <h3 class="funcion-matriz-cabecera" id="@($"{idCuerpo}-t")">
+                            <button type="button" aria-expanded="@(abierta ? "true" : "false")" aria-controls="@idCuerpo"
+                                    @onclick="() => Alternar(f.Id)">
+                                <Icono Nombre="@(abierta ? "contraer" : "expandir")" Tam="16" />
+                                <span class="nombre-funcion"><code>@f.Id</code> @f.Nombre</span>
+                                <span class="pequeno atenuado" data-progreso-funcion>
+                                    @todas.Count(c => c.Valor != "Pendiente") / @todas.Count respondidos
+                                </span>
+                            </button>
+                        </h3>
+                        @if (abierta)
+                        {
+                            <div id="@idCuerpo" class="funcion-matriz-cuerpo">
+                                @if (filas.Count == 0)
+                                {
+                                    <p class="atenuado">Ningún criterio coincide con los filtros.</p>
+                                }
+                                @foreach (var grupo in filas.GroupBy(c => c.Nivel).OrderBy(g => g.Key.Length))
+                                {
+                                    <h4 class="nivel-matriz">Nivel @grupo.Key <span class="atenuado">(@grupo.Count() criterios)</span></h4>
+                                    <ul class="lista-criterios" role="list">
+                                        @foreach (var c in grupo)
+                                        {
+                                            var nombre = Seguro($"r-{c.FuncionId}-{c.CriterioId}");
+                                            var idObs = Seguro($"o-{c.FuncionId}-{c.CriterioId}");
+                                            <li class="criterio-matriz @(c.Modificada ? "modificada" : "") @(c.PendienteEnApi ? "pendiente-api" : "")"
+                                                data-criterio="@c.CriterioId">
+                                                <div class="criterio-texto">
+                                                    <div class="fila" style="gap: var(--sp-2)">
+                                                        <code>@c.CriterioId</code>
+                                                        <strong>@c.Nombre</strong>
+                                                        <span class="chip @(c.Valor == "Pendiente" ? "chip-borde" : "chip-info")" data-estado-criterio>
+                                                            <Icono Nombre="@Formato.IconoValor(c.Valor)" Tam="12" /> @Formato.Valor(c.Valor)
+                                                        </span>
+                                                        @if (c.Modificada)
+                                                        {
+                                                            <span class="chip chip-aviso">Sin guardar</span>
+                                                        }
+                                                    </div>
+                                                    <p class="mb-0">@c.Pregunta</p>
+                                                    <div class="pequeno atenuado">@Formato.Perfiles(c.Perfiles)</div>
+                                                    @if (!string.IsNullOrWhiteSpace(c.ComoVerificar))
+                                                    {
+                                                        <details><summary>Cómo verificar</summary><span class="pequeno">@c.ComoVerificar</span></details>
+                                                    }
+                                                </div>
+                                                <div class="criterio-respuesta">
+                                                    <fieldset class="segmentado respuesta-botones">
+                                                        <legend class="vh">Respuesta para @c.CriterioId @c.Nombre</legend>
+                                                        @foreach (var v in Opciones)
+                                                        {
+                                                            var idOpcion = $"{nombre}-{v}";
+                                                            <input type="radio" id="@idOpcion" name="@nombre" value="@v"
+                                                                   checked="@(c.Valor == v)" @onchange="() => c.Valor = v" />
+                                                            <label for="@idOpcion" class="@($"v-{v}")">
+                                                                <Icono Nombre="@Formato.IconoValor(v)" Tam="14" /> @Formato.Valor(v)
+                                                            </label>
+                                                        }
+                                                    </fieldset>
+                                                    <label class="vh" for="@idObs">Observación para @c.CriterioId</label>
+                                                    <input id="@idObs" class="control" @bind="c.Observacion" placeholder="Observación (opcional)" autocomplete="off" />
+                                                </div>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        }
+                    </section>
+                }
+            </section>
+        </div>
+
+        <div class="barra-guardar">
+            @if (ModificadasTotal > 0)
+            {
+                <span class="sin-guardar"><Icono Nombre="alerta" Tam="16" /> Cambios sin guardar: @ModificadasTotal</span>
+            }
+            else
+            {
+                <span class="todo-guardado"><Icono Nombre="check" Tam="16" /> Sin cambios pendientes de guardar</span>
+            }
+            <button type="button" class="btn btn-secundario" @onclick="Deshacer" disabled="@(ModificadasTotal == 0 || _enviando)">
+                <Icono Nombre="deshacer" Tam="16" /> Deshacer
+            </button>
+            <button type="button" class="btn btn-primario" @onclick="GuardarAsync" disabled="@(ModificadasTotal == 0 || _enviando)">
+                <Icono Nombre="guardar" Tam="16" /> Guardar
+            </button>
+        </div>
+
+        <div class="continuar-paso">
+            @if (ModificadasTotal == 0)
+            {
+                <a class="btn btn-secundario" data-continuar-idiomas href="@($"evaluaciones/{Id}/idiomas")">
+                    Continuar con los idiomas <span aria-hidden="true">→</span>
+                </a>
+            }
+            else
+            {
+                <p class="ayuda">Guarde los cambios antes de continuar con los idiomas.</p>
+            }
+        </div>
+    }
+
+    <div role="status" aria-live="polite" class="mt-4">
+        @if (_resultadoGuardado is { } g)
+        {
+            <div class="panel panel-exito">
+                <Icono Nombre="check-circulo" Tam="20" />
+                <p>Respuestas guardadas. Registradas: <strong>@g.Registradas</strong> · Actualizadas: <strong>@g.Actualizadas</strong>.
+                    @(Pendientes?.Total == 0 ? "No quedan pares pendientes." : $"Quedan {Pendientes?.Total} pares pendientes.")</p>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Valores aceptados por la API para una respuesta (D3); se usan en el filtro de estado.</summary>
+    private static readonly string[] Valores = { "Pendiente", "Cumple", "NoCumple", "NoAplica" };
+
+    /// <summary>Botones de respuesta: Pendiente es el estado inicial, no una opción que se elija.</summary>
+    private static readonly string[] Opciones = { "Cumple", "NoCumple", "NoAplica" };
+
+    private sealed class Celda
+    {
+        public required string FuncionId { get; init; }
+        public required string CriterioId { get; init; }
+        public string Nivel { get; init; } = "";
+        public List<string> Perfiles { get; init; } = new();
+        public string Nombre { get; init; } = "";
+        public string Pregunta { get; init; } = "";
+        public string ComoVerificar { get; init; } = "";
+        public int Orden { get; init; }
+        public required string ValorOriginal { get; init; }
+        public string? ObservacionOriginal { get; init; }
+        public bool PendienteEnApi { get; init; }
+        public string Valor { get; set; } = "Pendiente";
+        public string? Observacion { get; set; }
+
+        public bool Modificada =>
+            Valor != ValorOriginal || (Observacion ?? "").Trim() != (ObservacionOriginal ?? "").Trim();
+    }
+
+    private Dictionary<string, (CriterioDto Criterio, int Orden)>? _catalogo;
+    private List<FuncionDto> _funciones = new();
+    private Dictionary<string, List<Celda>> _celdas = new();
+    private string _perfilActivo = "", _filtroNivel = "", _filtroEstado = "";
+    private readonly HashSet<string> _expandidas = new();
+    private ResultadoLoteRespuestasDto? _resultadoGuardado;
+    private ProblemaApi? _problema;
+    private bool _enviando;
+
+    private int ModificadasTotal => _celdas.Values.Sum(l => l.Count(c => c.Modificada));
+
+    private string PerfilActivo(EvaluacionDto e) =>
+        e.PerfilesEvaluados.Contains(_perfilActivo) ? _perfilActivo : e.PerfilesEvaluados.FirstOrDefault() ?? "";
+
+    private void CambiarPerfil(string perfil)
+    {
+        _perfilActivo = perfil;
+        _filtroNivel = ""; // los niveles presentes pueden cambiar entre perfiles
+    }
+
+    /// <summary>Pares del perfil: criterios que pertenecen a él (un criterio compartido aparece en cada perfil).</summary>
+    private IEnumerable<Celda> CeldasDePerfil(string perfil) => _celdas.Values.SelectMany(l => l).Where(c => c.Perfiles.Contains(perfil));
+
+    private IEnumerable<Celda> CeldasDe(string funcionId, string perfil) =>
+        (_celdas.TryGetValue(funcionId, out var l) ? l : new List<Celda>()).Where(c => c.Perfiles.Contains(perfil));
+
+    /// <summary>Pares pendientes según la API (lo guardado), del perfil.</summary>
+    private int PendientesDePerfil(string perfil) =>
+        Pendientes?.Pendientes.Count(p => p.PerfilesEvaluadosDelCriterio.Contains(perfil)) ?? 0;
+
+    private IEnumerable<string> NivelesDe(string perfil) =>
+        CeldasDePerfil(perfil).Select(c => c.Nivel).Where(n => n != "").Distinct().OrderBy(n => n.Length);
+
+    /// <summary>Filtros de presentación (nivel y estado) sobre los pares de una función en el perfil.</summary>
+    private IEnumerable<Celda> Visibles(string funcionId, string perfil) => CeldasDe(funcionId, perfil)
+        .Where(c => _filtroNivel == "" || c.Nivel == _filtroNivel)
+        .Where(c => _filtroEstado == "" || c.Valor == _filtroEstado);
+
+    private void Alternar(string funcionId)
+    {
+        if (!_expandidas.Remove(funcionId)) _expandidas.Add(funcionId);
+    }
+
+    private static string Seguro(string id) => new(id.Select(ch => char.IsLetterOrDigit(ch) || ch == '-' ? ch : '_').ToArray());
+
+    // ---- Modal "Antes de comenzar": se muestra hasta que el evaluador pulse "Aceptar" (X y Esc no lo marcan) ----
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    private bool _antesVisible;
+    private Guid _antesRevisadoPara;
+
+    private string ClaveAntesDeComenzar => $"antesDeComenzar_{Id}";
+
+    private async Task RevisarAntesDeComenzarAsync()
+    {
+        if (_antesRevisadoPara == Id) return;
+        _antesRevisadoPara = Id;
+        try
+        {
+            _antesVisible = await JS.InvokeAsync<string?>("interfazAcc.leer", ClaveAntesDeComenzar) != "visto";
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            _antesVisible = false; // sin JS no se puede abrir el <dialog>; no se bloquea la página
+        }
+    }
+
+    private async Task MarcarAntesDeComenzarVistoAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("interfazAcc.guardar", ClaveAntesDeComenzar, "visto");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // sin persistencia: el modal volverá a mostrarse la próxima vez
+        }
+    }
+
+    protected override async Task CargarAsync()
+    {
+        await RevisarAntesDeComenzarAsync();
+        if (_catalogo is null)
+        {
+            var cat = await Api.ListarCriteriosAsync();
+            if (!cat.Exito || cat.Valor is null)
+            {
+                _problema = cat.Problema;
+                return;
+            }
+            _catalogo = cat.Valor.Select((c, i) => (c, i)).ToDictionary(x => x.c.Id, x => (x.c, x.i));
+        }
+        Construir();
+    }
+
+    /// <summary>Filas por función = pares pendientes según la API ∪ respuestas ya registradas.</summary>
+    private void Construir()
+    {
+        var e = Evaluacion!;
+        // Pares = funciones confirmadas × criterios de los perfiles elegidos hasta el nivel (los calcula la API en
+        // /pendientes) ∪ respuestas ya guardadas de esas funciones; nunca se borra ni se sobrescribe una respuesta.
+        _funciones = e.Funciones.Where(f => Formato.Confirmada(f.Estado)).ToList();
+        var pendientes = (Pendientes?.Pendientes ?? new()).Select(x => (x.FuncionId, x.CriterioId)).ToHashSet();
+        var respuestas = e.Respuestas.ToDictionary(r => (r.FuncionId, r.CriterioId));
+
+        _celdas = new();
+        foreach (var f in _funciones)
+        {
+            var ids = pendientes.Where(x => x.FuncionId == f.Id).Select(x => x.CriterioId)
+                .Union(respuestas.Keys.Where(k => k.FuncionId == f.Id).Select(k => k.CriterioId));
+            _celdas[f.Id] = ids.Select(cid =>
+            {
+                respuestas.TryGetValue((f.Id, cid), out var r);
+                var info = _catalogo!.TryGetValue(cid, out var ci) ? ci : (new CriterioDto { Id = cid }, int.MaxValue);
+                var valor = r?.Valor ?? "Pendiente";
+                return new Celda
+                {
+                    FuncionId = f.Id,
+                    CriterioId = cid,
+                    Nivel = info.Item1.Nivel,
+                    Perfiles = info.Item1.Perfiles.Where(e.PerfilesEvaluados.Contains).ToList(),
+                    Nombre = info.Item1.NombreEs,
+                    Pregunta = info.Item1.Pregunta,
+                    ComoVerificar = info.Item1.ComoVerificar,
+                    Orden = info.Item2,
+                    ValorOriginal = valor,
+                    ObservacionOriginal = r?.Observacion,
+                    PendienteEnApi = pendientes.Contains((f.Id, cid)),
+                    Valor = valor,
+                    Observacion = r?.Observacion,
+                };
+            }).OrderBy(c => c.Orden).ToList();
+        }
+
+        // La primera función queda abierta al entrar; las demás se abren a pedido.
+        _expandidas.RemoveWhere(id => _funciones.All(f => f.Id != id));
+        if (_expandidas.Count == 0 && _funciones.FirstOrDefault() is { } primera) _expandidas.Add(primera.Id);
+    }
+
+    /// <summary>Solo cambia la selección local de las filas visibles (funciones abiertas y filtros) que siguen en Pendiente.</summary>
+    private void CompletarPendientes(string perfil, string valor)
+    {
+        foreach (var c in _funciones.Where(f => _expandidas.Contains(f.Id)).SelectMany(f => Visibles(f.Id, perfil)).Where(c => c.Valor == "Pendiente").ToList())
+            c.Valor = valor;
+    }
+
+    private void Deshacer()
+    {
+        foreach (var c in _celdas.Values.SelectMany(l => l))
+        {
+            c.Valor = c.ValorOriginal;
+            c.Observacion = c.ObservacionOriginal;
+        }
+    }
+
+    private async Task GuardarAsync()
+    {
+        var lote = new LoteRespuestasSolicitud
+        {
+            Respuestas = _celdas.Values.SelectMany(l => l).Where(c => c.Modificada)
+                .Select(c => new RespuestaSolicitud
+                {
+                    FuncionId = c.FuncionId,
+                    CriterioId = c.CriterioId,
+                    Valor = c.Valor,
+                    Observacion = string.IsNullOrWhiteSpace(c.Observacion) ? null : c.Observacion.Trim(),
+                }).ToList(),
+        };
+        if (lote.Respuestas.Count == 0) return;
+
+        _enviando = true;
+        _problema = null;
+        _resultadoGuardado = null;
+        var r = await Api.RegistrarRespuestasAsync(Id, lote);
+        if (r.Exito)
+        {
+            await RefrescarAsync();
+            Construir();
+            _resultadoGuardado = r.Valor;
+        }
+        else _problema = r.Problema; // se conservan las ediciones locales para corregirlas
+        _enviando = false;
+    }
+}

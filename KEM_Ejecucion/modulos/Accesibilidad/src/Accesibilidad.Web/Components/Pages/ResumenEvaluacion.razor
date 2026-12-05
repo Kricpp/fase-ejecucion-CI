@@ -1,0 +1,51 @@
+@page "/evaluaciones/{Id:guid}"
+@inherits PaginaEvaluacion
+
+<PageTitle>@(Evaluacion?.Sistema ?? "Evaluación") · Accesibilidad</PageTitle>
+
+@if (Cargando)
+{
+    <p role="status">Cargando evaluación…</p>
+}
+else if (ProblemaCarga is not null)
+{
+    <nav class="migas" aria-label="Ruta de navegación"><ol><li><a href="evaluaciones">Evaluaciones</a></li></ol></nav>
+    <h1 tabindex="-1">Evaluación</h1>
+    <BloqueProblema Problema="ProblemaCarga" />
+}
+else if (Evaluacion is { } e)
+{
+    <EncabezadoEvaluacion Evaluacion="e" Pendientes="Pendientes" Seccion="resumen">
+        <Acciones>
+            <a class="btn btn-secundario" href="@($"evaluaciones/{e.Id}/reporte")"><Icono Nombre="reporte" Tam="16" /> Ver reporte</a>
+            <a class="btn btn-primario" href="@($"evaluaciones/{e.Id}/{SiguientePaso(e)}")">Continuar <Icono Nombre="flecha" Tam="16" /></a>
+        </Acciones>
+    </EncabezadoEvaluacion>
+
+    <section class="tarjeta" aria-labelledby="t-datos">
+        <h2 id="t-datos">Datos de la evaluación</h2>
+        <dl class="lista-datos">
+            <dt>Sistema</dt><dd>@e.Sistema</dd>
+            <dt>URL del ambiente</dt><dd>@Formato.Texto(e.UrlAmbiente)</dd>
+            <dt>Credenciales del ambiente</dt><dd data-credenciales>@Formato.Credenciales(e.CredencialesAmbiente)</dd>
+            <dt>Fecha</dt><dd>@Formato.FechaCorta(e.Fecha)</dd>
+            <dt>Evaluador</dt><dd>@Formato.Texto(e.Evaluador)</dd>
+            <dt>Documento de origen</dt><dd>@Formato.Texto(e.DocumentoOrigen)</dd>
+            <dt>Objetivo declarado</dt><dd>@Formato.Objetivo(e.ObjetivoDeclarado)</dd>
+            <dt>Nivel objetivo</dt><dd>@e.NivelObjetivo</dd>
+            <dt>Perfiles evaluados</dt><dd>@Formato.Perfiles(e.PerfilesEvaluados)</dd>
+            <dt>Respuestas registradas</dt><dd>@e.Respuestas.Count</dd>
+        </dl>
+    </section>
+}
+
+@code {
+    /// <summary>Primer paso pendiente según los datos (no según métricas).</summary>
+    private string SiguientePaso(EvaluacionDto e)
+    {
+        if (!e.Funciones.Any(f => Formato.Confirmada(f.Estado))) return "funciones";
+        if (Pendientes is null || Pendientes.Total > 0) return "respuestas";
+        if (!e.Idiomas.Any(i => i.Requerido)) return "idiomas";
+        return "resultados";
+    }
+}

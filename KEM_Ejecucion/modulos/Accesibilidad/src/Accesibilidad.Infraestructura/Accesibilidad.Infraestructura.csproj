@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Accesibilidad.Aplicacion\Accesibilidad.Aplicacion.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Framework compartido (no es un paquete NuGet): aporta IHttpClientFactory (Microsoft.Extensions.Http),
+         necesario para el cliente tipado del extractor LLM. La API ya usa este mismo framework. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+    <!-- PostgreSQL (integración con KEM): misma versión que KEM.Infraestructura, compatible con EF Core 10.0.15. -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- Lectura de SRS o manuales (vía automática del paso 2). OpenXml: MIT. PdfPig: Apache-2.0. -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Accesibilidad.Pruebas" />
+  </ItemGroup>
+
+</Project>

@@ -25,6 +25,8 @@ public interface IProcedimientoMetrica
     string MetricaId { get; }
     Task<ArchivoDescargable> DescargarFichaAsync(Guid ejecucionId, CancellationToken ct);
     Task<ArchivoDescargable> ObtenerImagenAsync(Guid ejecucionId, OrigenImagen origen, string clave, CancellationToken ct);
+    /// <summary>Resultado de la medida si la evaluación está completa; null si no (incremento 9, resultados para la fase previa).</summary>
+    Task<ResultadoMedida?> ObtenerResultadoAsync(Guid ejecucionId, CancellationToken ct);
 }
 
 /// <summary>Puertos que necesita cualquier procedimiento (agrupados para no repetir constructores).</summary>
@@ -121,6 +123,12 @@ public abstract class ProcedimientoMetrica<TEval, TEstado, TDto>(DependenciasPro
     {
         var c = await CargarAsync(ejecucionId, ct);
         return await ADtoAsync(c, await EncabezadoAsync(c, ct), ct);
+    }
+
+    public async Task<ResultadoMedida?> ObtenerResultadoAsync(Guid ejecucionId, CancellationToken ct)
+    {
+        var c = await CargarAsync(ejecucionId, ct);
+        return c.Nueva || !c.Evaluacion.Completa ? null : c.Evaluacion.Resultado();
     }
 
     public async Task<ArchivoDescargable> DescargarFichaAsync(Guid ejecucionId, CancellationToken ct)

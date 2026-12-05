@@ -97,6 +97,7 @@ public sealed class KemDbContext(DbContextOptions<KemDbContext> options) : DbCon
     public DbSet<EvaluacionFuncionesRegistro> EvaluacionesFunciones => Set<EvaluacionFuncionesRegistro>();
     public DbSet<EvidenciaRegistro> Evidencias => Set<EvidenciaRegistro>();
     public DbSet<EstadoMetricaRegistro> EstadosMetrica => Set<EstadoMetricaRegistro>();
+    public DbSet<VinculoIntegracionRegistro> VinculosIntegracion => Set<VinculoIntegracionRegistro>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -191,6 +192,22 @@ public sealed class KemDbContext(DbContextOptions<KemDbContext> options) : DbCon
             e.Property(x => x.MetricaId).HasMaxLength(20);
             e.Property(x => x.Tipo).HasMaxLength(80).IsRequired();
             e.Property(x => x.Datos).HasColumnType("jsonb").IsRequired();
+            e.HasOne<EjecucionRegistro>().WithMany().HasForeignKey(x => x.EjecucionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Incremento 9: vínculo con la fase previa (Framework). Un ID externo por sistema tiene una sola ejecución.
+        modelBuilder.Entity<VinculoIntegracionRegistro>(e =>
+        {
+            e.ToTable("VinculosIntegracion");
+            e.HasKey(x => new { x.SistemaOrigen, x.EvaluacionExternaId });
+            e.Property(x => x.SistemaOrigen).HasMaxLength(60);
+            e.Property(x => x.EvaluacionExternaId).HasMaxLength(100);
+            e.Property(x => x.MetricasSolicitadas).HasMaxLength(1000).IsRequired();
+            e.Property(x => x.EvaluacionAccesibilidadId).HasMaxLength(100);
+            e.Property(x => x.EvaluacionProteccionErroresId).HasMaxLength(100);
+            e.Property(x => x.UrlRetorno).HasMaxLength(KEM.Dominio.Integracion.VinculoIntegracion.LongitudMaximaUrlRetorno);
+            e.HasIndex(x => x.ActualizadoEn);
+            e.HasIndex(x => x.EjecucionId).IsUnique();
             e.HasOne<EjecucionRegistro>().WithMany().HasForeignKey(x => x.EjecucionId).OnDelete(DeleteBehavior.Cascade);
         });
     }

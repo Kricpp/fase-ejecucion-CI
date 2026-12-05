@@ -302,3 +302,107 @@ Incremento 4: siguiente grupo de métricas (p. ej. ULe-2-S / ULe-4-S) reutilizan
   - Panel: 17 seleccionadas, 17 disponibles, 0 no implementadas, 7/17 evaluadas. Las seis métricas evaluadas antes conservan su resultado.
 - **Verificación de las 17 métricas**: cada una se recorrió en el navegador en su incremento (ver secciones anteriores; incremento 7 y UOp-3-S en esta ejecución). En esta sesión solo se repitió el recorrido de las 7 métricas de los incrementos 7–8; las 10 anteriores se comprobaron aquí solo como «Implementada» en el panel y en las pruebas automáticas.
 - **Pendiente**: P-I8-01. No se avanzó a la consolidación de resultados ni a otras fases.
+
+## Integración de módulos — Accesibilidad y Protección contra errores (fase 1, 2026-12-05)
+Autorizada por el usuario. Detalle en `modulos/LEEME.md`.
+- Copiados a `modulos/Accesibilidad` y `modulos/ProteccionErrores` desde `ISO25010-Usability-Evaluation-Model` (sin
+  `bin/`, `obj/` ni bases de datos). Los originales no se modificaron.
+- Protección contra errores: `net8.0` → `net10.0`; paquetes EF Core 10.0.15, PdfPig 0.1.16, OpenXml 3.5.1; puerto 5070.
+- `KEM.sln`: 7 proyectos nuevos en la carpeta de solución `modulos`. El núcleo KEM no referencia a los módulos.
+- `KEM.Web`: componente `Layout/ModulosIntegrados.razor` (enlaces de `Modulos:*:Url`, se omite si no hay URL).
+- `scripts/kem.ps1`: acciones `acc-api`, `acc-web`, `errores`, `todo`; si falta el SDK local usa el `dotnet` del PATH
+  con una advertencia.
+- Catálogo KEM sin cambios (cuatro subcaracterísticas); los módulos no entran en la consolidación.
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build KEM.sln --no-incremental` | **0 errores**, 4 advertencias previas (3 AD0001 de KEM.Api, 1 xUnit2029 de Accesibilidad) |
+| `dotnet test KEM.sln` | Accesibilidad **397/397**; KEM **181 superadas, 78 con error**: las 78 son pruebas de integración que exigen PostgreSQL (no hay `ConnectionStrings__Kem` ni `.postgres` en este equipo). Idéntico a la línea base tomada antes de integrar. |
+| Arranque | Accesibilidad API 5062 (Swagger 200, `/evaluaciones` 200) · Web 5080 (200) · Protección 5070 (200; crear, pasos, errores, Q1–Q6, `calcular` UEp, reporte y borrado verificados) · KEM.Web 5190 (200, menú «MÓDULOS INTEGRADOS» con ambos enlaces) |
+| Pendiente | Repetir `dotnet test` con PostgreSQL en marcha; extracción con Groq no probada (requiere clave). |
+
+## Módulos en PostgreSQL (fase 1b, 2026-12-05)
+Autorizado por el usuario. Detalle en `modulos/LEEME.md` § PostgreSQL.
+- Accesibilidad: proveedor `PostgreSql` (Npgsql 10.0.4) y conversión UTC de fechas solo con PostgreSQL.
+- Protección contra errores: proveedor configurable; fechas locales guardadas en UTC y devueltas en hora local.
+- User secrets propios de las copias (`kem-modulo-accesibilidad`, `kem-modulo-proteccion-errores`).
+- `scripts/kem.ps1`: `pg-modulos [-Puerto] [-Administrador] [-IncluirKem]` y `modulos-sqlite`.
+
+| Verificación | Resultado |
+|---|---|
+| Build | 0 errores |
+| `dotnet test` con SQLite (sin user secrets) | Accesibilidad 397/397 · KEM 181 + 78 que exigen PostgreSQL (igual que la línea base) |
+| `pg-modulos -IncluirKem` contra un PostgreSQL 18 **temporal** (puerto 5499, creado y borrado para la prueba) | Crea roles y bases; segunda ejecución idempotente (conserva bases, no cambia la conexión de KEM) |
+| `dotnet test` con KEM y módulos en ese PostgreSQL | **KEM 259/259** · **Accesibilidad 397/397** (sus pruebas siguen en SQLite) |
+| Protección sobre PostgreSQL | Crear, pasos, errores, Q1–Q6, criticidad, calcular UEp, listado, reporte, estado, borrar: OK; fechas en hora local |
+| Accesibilidad sobre PostgreSQL | Crear, importar fixture, editar, alta manual, idiomas, 72 respuestas, resultados (X21 0,6667; X22 0,5; índice 58,33 %), reporte: OK; Web 5080 muestra los resultados |
+| Vuelta a SQLite | Protección arranca y guarda en `evaluaciones.db` sin configuración |
+| Limpieza | Clúster temporal y user secrets de prueba eliminados; servicios PostgreSQL 17/18 del equipo sin tocar |
+| Compatibilidad con PostgreSQL 17.4 (servidor elegido por el usuario: puerto 5432) | Clúster 17.4 temporal: `pg-modulos -IncluirKem` OK; **KEM 259/259**, **Accesibilidad 397/397**; KEM API (migraciones, `/health`, catálogo), KEM Web, Accesibilidad API/Web y Protección arrancan y responden 200; flujos de los módulos OK. Clúster y user secrets de prueba eliminados. |
+| Pendiente | Ejecutar `pg-modulos` contra el servidor definitivo (requiere la contraseña del administrador) |
+
+## Incremento 9 — Integración con la fase previa (Framework) (2026-12-05)
+Autorizado por el usuario: KEM solo ejecuta la fase «Evaluar»; proyecto, subcaracterísticas y medidas llegan de Framework.
+Decisiones: Framework (backend) envía los datos y KEM devuelve la URL; Framework consulta los resultados; solo software
+completo; KEM crea la evaluación en los módulos Accesibilidad y Protección contra errores. Contrato y guía para el
+despliegue en `docs/INTEGRACION_FRAMEWORK.md`. Framework y Framework-front **no se modificaron**.
+
+- Dominio: `Integracion/VinculoIntegracion.cs` (vínculo y clasificación de medidas por ID ISO/IEC 25023). Catálogo de 4
+  subcaracterísticas sin cambios.
+- Aplicación: `ServicioIntegracion` (iniciar/reabrir idempotente, vínculo, resultados por medida y promedio por
+  subcaracterística sin ponderar), puertos `IRepositorioVinculosIntegracion`, `IModuloAccesibilidad`,
+  `IModuloProteccionErrores`; `IProcedimientoMetrica.ObtenerResultadoAsync` (solo lectura).
+- Infraestructura: tabla `VinculosIntegracion` (migración aditiva `IntegracionFasePrevia`), adaptadores HTTP a los módulos
+  (sin dependencias nuevas; solo endpoints que no modifican: crear evaluación, `/resultados`, `/reporte`).
+- API: `/api/v1/integracion/evaluaciones` (POST, GET, GET resultados) con cabecera `X-Kem-Clave` (clave solo en user
+  secrets / `Kem__Integracion__Clave`; sin clave → 503) y `GET /api/v1/ejecuciones/{id}/vinculo`.
+- Web: el panel muestra «Evaluación recibida de {sistema} · #{id}» y enlaces a las evaluaciones de los módulos.
+
+| Verificación | Resultado |
+|---|---|
+| `dotnet build KEM.sln` | **0 errores, 0 advertencias** (las AD0001 de KEM.Api ya existían y no aparecen en compilación incremental) |
+| `dotnet test KEM.sln` sobre PostgreSQL 17 **temporal** (puerto 5499, creado y borrado) | **KEM 268/268** (9 pruebas nuevas de integración con módulos falsos) · **Accesibilidad 397/397** |
+| Punta a punta con módulos reales (Accesibilidad API 5062 y Protección 5070 sobre el PostgreSQL temporal) | Sin clave 401; primer POST 201 con evaluaciones creadas en ambos módulos y URLs; segundo POST 200 (misma ejecución, sin duplicar en módulos); resultados 200 con estados «Pendiente»; KEM.Web 5190 muestra el bloque de origen y los enlaces |
+| Corrección durante la prueba | UAc-2-S salía «NoAplicable» en una evaluación de Accesibilidad recién creada; ahora queda «Pendiente» hasta que el módulo tenga datos (prueba añadida) |
+| Limpieza | Clúster temporal, contraseña temporal y logs eliminados; servicios PostgreSQL 17/18 del equipo sin tocar |
+| Pendiente | Configurar `Kem:Integracion:Clave` en el servidor; aplicar la migración (KEM.Api la aplica al arrancar); cableado en Framework/Framework-front al desplegar (guía § 4) |
+
+### Incremento 9 · Modo conectado: KEM solo evalúa (2026-12-05)
+Pedido del usuario: con Framework conectado no se necesitan los pasos de crear proyecto ni seleccionar medidas; la
+evaluación queda igual. Detalle en `docs/INTEGRACION_FRAMEWORK.md` § 0.
+- Conectado = `Kem:Integracion:Clave` configurada (`Kem:CreacionManual` lo fuerza). API: crear ejecución → 403;
+  `PUT …/seleccion` de una evaluación recibida → 403 (siempre). Error nuevo `OperacionNoPermitida` → ProblemDetails 403.
+- `urlRetorno` en el contrato (validada: absoluta http/https, sin credenciales, ≤ 500) + predeterminada configurable;
+  migración aditiva `IntegracionUrlRetorno`.
+- Web: portada «Evaluaciones recibidas» (`Inicio.razor`; sin conexión muestra la selección de siempre), paso 1 «Proyecto y
+  medidas» bloqueado, panel con «Volver a Framework» y aviso de evaluación completada, selección de una evaluación
+  recibida → redirige al panel, «Reanudar» marca las recibidas. Pantallas de medida, cálculos y módulos sin cambios.
+
+| Verificación | Resultado |
+|---|---|
+| Build | 0 errores |
+| `dotnet test` (PostgreSQL 17 temporal, puerto 5499, creado y borrado) | **KEM 279/279** (11 nuevas: modo, 403, URL de retorno, lista de recibidas) · **Accesibilidad 397/397** (sin cambios de código; `--no-build` porque su API estaba abierta) |
+| Revisión visual (instancias aparte en 5181/5191 y 5182/5192) | Conectado: portada de recibidas, paso 1 bloqueado, «Volver a Framework», `/seleccion` → panel, creación manual 403, pantalla UOp-8-S intacta. Sin conexión: portada = selección de siempre; recibidas marcadas «Recibida» sin botón «Selección» |
+| Nota | KEM.Api/Web y los módulos del usuario estaban en ejecución (5180/5190/5062/5070/5080): no se cerraron; se compiló en una carpeta aparte (`.verif`, borrada). Al reiniciarlos toman los cambios y KEM.Api aplica la migración nueva. |
+
+### Incremento 9 · Framework conectado a KEM (2026-12-05)
+Pedido del usuario («Sí, impleméntalas»): en Framework, abrir en KEM, traer resultados y redirigir «Evaluar». Detalle en
+`docs/INTEGRACION_FRAMEWORK.md` § 4. Sin cambios de código en KEM; sin commits en ningún repositorio.
+
+| Verificación | Resultado |
+|---|---|
+| Framework build | 0 errores, sin advertencias en los archivos nuevos |
+| Framework `dotnet test` (PostgreSQL 17 temporal en 55432, creado y borrado) | **798/800**. 24 nuevas pasan (19 unitarias: reglas de importación y cliente HTTP; 5 contra la base: abrir, rechazos, importar una vez, reaperturas, «no aplica»). Las 2 que fallan (`ReportEmissionTests`) fallan igual en una copia limpia del último commit: no las causa la integración |
+| Framework-front `ng build` / `ng test` | Compila · **119/119** |
+| Contrato real (KEM.Api aparte en 5181 con base y clave temporales, borrados) | Abrir crea la evaluación y devuelve la URL del panel en 5190; volver a abrir la reabre (misma URL); IDs desconocidos ignorados con advertencia; sincronizar con medidas pendientes no escribe; clave errónea → 401 con mensaje claro |
+| No verificado | Importación de una medida evaluada contra un KEM real (cubierta con datos simulados del contrato); flujo completo en el navegador con Framework en ejecución |
+
+### Incremento 9 · Resultados de KEM en el análisis y el informe de Framework (2026-12-05)
+Pedido del usuario («Sí, extiéndelo»): que el análisis, la calificación y el informe de Framework muestren los resultados de
+Capacidad de interacción. Detalle en `docs/INTEGRACION_FRAMEWORK.md` § 4.3. Sin cambios en KEM; sin commits.
+
+| Verificación | Resultado |
+|---|---|
+| Framework `dotnet test` (PostgreSQL 17 temporal en 55432, creado y borrado) | **811/813**. 8 nuevas pasan (resultado vigente, textos del catálogo, análisis con Q = 0,705 y «NO CUMPLE» por no compensación, informe sin textos de Seguridad y sin textos faltantes). Las 2 que fallan (`ReportEmissionTests`) son las mismas que fallan en el último commit. Se actualizó `ReportCharacteristicsTests` (antes exigía «solo Seguridad») |
+| Framework-front `ng build` / `ng test` | Compila · **119/119** |
+| No verificado | Revisión visual del panel «Evaluar en KEM» y del dashboard con Framework en ejecución; los textos nuevos del catálogo del informe son borrador y conviene validarlos con el equipo |

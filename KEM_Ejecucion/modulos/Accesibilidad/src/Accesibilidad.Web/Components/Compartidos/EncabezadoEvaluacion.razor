@@ -1,0 +1,117 @@
+@* Encabezado común de una evaluación: breadcrumb, título, stepper y tarjetas de resumen.
+   Los estados del stepper se deducen de los datos (funciones, idiomas, pendientes), nunca de las métricas. *@
+@{
+    var e = Evaluacion;
+    var activas = e.Funciones.Count(f => Formato.Confirmada(f.Estado)); // F: solo las confirmadas cuentan
+    var requeridos = e.Idiomas.Count(i => i.Requerido);
+    int? pendientes = Pendientes?.Total;
+    var matrizCompleta = activas > 0 && pendientes == 0;
+    var pasos = new (string Ruta, string Texto, bool Completo)[]
+    {
+        ("funciones", "Funciones", activas > 0),
+        ("respuestas", "Matriz", matrizCompleta),
+        ("idiomas", "Idiomas", requeridos > 0),
+        ("resultados", "Resultados", matrizCompleta),
+    };
+    var baseRuta = $"evaluaciones/{e.Id}";
+}
+
+<nav class="migas" aria-label="Ruta de navegación">
+    <ol>
+        <li><a href="evaluaciones">Evaluaciones</a></li>
+        @if (Seccion == "resumen")
+        {
+            <li><span aria-current="page">@e.Sistema</span></li>
+        }
+        else
+        {
+            <li><a href="@baseRuta">@e.Sistema</a></li>
+            <li><span aria-current="page">@TituloSeccion</span></li>
+        }
+    </ol>
+</nav>
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 tabindex="-1">@(Seccion == "resumen" ? e.Sistema : TituloSeccion)</h1>
+        <div class="chips mt-4">
+            <span class="chip chip-nivel"><span class="vh">Nivel objetivo </span>Nivel @e.NivelObjetivo</span>
+            @foreach (var p in e.PerfilesEvaluados)
+            {
+                <span class="chip chip-perfil"><span class="vh">Perfil </span>@Formato.Perfil(p)</span>
+            }
+            <span class="pequeno atenuado">Id <code>@e.Id</code></span>
+        </div>
+    </div>
+    @if (Acciones is not null)
+    {
+        <div class="grupo-botones">@Acciones</div>
+    }
+</div>
+
+<nav aria-label="Pasos de la evaluación">
+    <ol class="stepper">
+        @for (var i = 0; i < pasos.Length; i++)
+        {
+            var paso = pasos[i];
+            var actual = paso.Ruta == Seccion;
+            <li>
+                <a class="paso @(paso.Completo ? "completo" : "")" href="@($"{baseRuta}/{paso.Ruta}")"
+                   aria-current="@(actual ? "step" : null)">
+                    <span class="paso-numero" aria-hidden="true">
+                        @if (paso.Completo)
+                        {
+                            <Icono Nombre="check" Tam="14" />
+                        }
+                        else
+                        {
+                            @(i + 1)
+                        }
+                    </span>
+                    <span class="paso-texto">
+                        <span><span class="vh">Paso @(i + 1): </span>@paso.Texto</span>
+                        <span class="paso-estado">
+                            <Icono Nombre="@(paso.Completo ? "check-circulo" : "reloj")" Tam="12" />
+                            @(paso.Completo ? "Completo" : "Pendiente")
+                        </span>
+                    </span>
+                </a>
+            </li>
+        }
+    </ol>
+</nav>
+
+<div class="estadisticas">
+    <div class="tarjeta estadistica">
+        <span class="icono-caja"><Icono Nombre="funciones" /></span>
+        <div><div class="valor">@activas</div><div class="etiqueta">Funciones confirmadas</div></div>
+    </div>
+    <div class="tarjeta estadistica">
+        <span class="icono-caja"><Icono Nombre="reloj" /></span>
+        <div><div class="valor">@(pendientes?.ToString() ?? "—")</div><div class="etiqueta">Pares pendientes</div></div>
+    </div>
+    <div class="tarjeta estadistica">
+        <span class="icono-caja"><Icono Nombre="idiomas" /></span>
+        <div><div class="valor">@requeridos</div><div class="etiqueta">Idiomas requeridos</div></div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EvaluacionDto Evaluacion { get; set; } = default!;
+    [Parameter] public PendientesDto? Pendientes { get; set; }
+
+    /// <summary>resumen | funciones | idiomas | respuestas | resultados | reporte</summary>
+    [Parameter, EditorRequired] public string Seccion { get; set; } = "";
+
+    [Parameter] public RenderFragment? Acciones { get; set; }
+
+    private string TituloSeccion => Seccion switch
+    {
+        "funciones" => "Funciones",
+        "idiomas" => "Idiomas",
+        "respuestas" => "Matriz de respuestas",
+        "resultados" => "Resultados",
+        "reporte" => "Reporte",
+        _ => "Resumen",
+    };
+}

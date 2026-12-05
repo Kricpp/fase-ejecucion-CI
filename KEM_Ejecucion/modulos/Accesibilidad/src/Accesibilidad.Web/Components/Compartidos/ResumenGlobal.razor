@@ -1,0 +1,54 @@
+@* Índice general, X21 general e idiomas (X22), tal como los devuelve la API. *@
+<div class="cuadricula mb-0">
+    <section class="tarjeta" aria-labelledby="t-indice">
+        <h2 id="t-indice" class="etiqueta-cifra">Índice general de accesibilidad</h2>
+        <p class="cifra cifra-indice mb-0" data-prueba="indice">@Formato.Porcentaje(IndiceGeneralPorcentaje)</p>
+        <p class="pequeno atenuado mb-0">(X21 + X22) / 2, calculado por la API</p>
+    </section>
+    <section class="tarjeta" aria-labelledby="t-x21">
+        <h2 id="t-x21" class="etiqueta-cifra">X21 general · UAc-1-G</h2>
+        <p class="cifra" data-prueba="x21">@Formato.Numero(X21)</p>
+        @if (PerfilesSinDatos.Count > 0)
+        {
+            <p class="pequeno atenuado mb-0">Perfiles sin datos: @Formato.Perfiles(PerfilesSinDatos)</p>
+        }
+        else
+        {
+            <p class="pequeno atenuado mb-0">Promedio de los perfiles evaluados</p>
+        }
+    </section>
+    <section class="tarjeta" aria-labelledby="t-x22">
+        <h2 id="t-x22" class="etiqueta-cifra">Idiomas · X22 · UAc-2-S</h2>
+        <p class="cifra" data-prueba="x22">@Formato.Numero(Idiomas.X22)</p>
+        <dl class="lista-datos">
+            <dt>Requeridos</dt><dd>@Idiomas.Requeridos</dd>
+            <dt>Implementados</dt><dd>@Idiomas.Implementados</dd>
+            <dt>Cumplidos</dt><dd>@Formato.NombresIdiomas(Idiomas.Cumplidos)</dd>
+            <dt>Faltantes</dt><dd>@Formato.NombresIdiomas(Idiomas.Faltantes)</dd>
+        </dl>
+    </section>
+</div>
+
+@if (Avisos.Count > 0)
+{
+    <section class="panel panel-info mt-4" aria-labelledby="t-avisos">
+        <Icono Nombre="info" Tam="20" />
+        <div>
+            <h2 id="t-avisos">Avisos de la API</h2>
+            <ul>
+                @foreach (var a in Avisos)
+                {
+                    <li>@a</li>
+                }
+            </ul>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public double? X21 { get; set; }
+    [Parameter] public List<string> PerfilesSinDatos { get; set; } = new();
+    [Parameter] public MetricaIdiomasDto Idiomas { get; set; } = new();
+    [Parameter] public double? IndiceGeneralPorcentaje { get; set; }
+    [Parameter] public List<string> Avisos { get; set; } = new();
+}

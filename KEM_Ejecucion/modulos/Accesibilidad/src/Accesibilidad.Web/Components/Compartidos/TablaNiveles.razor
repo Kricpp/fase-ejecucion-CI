@@ -1,0 +1,27 @@
+@* Estado por nivel tal como lo devuelve la API (niveles ≤ nivel objetivo). *@
+<div class="tabla-contenedor">
+    <table class="tabla">
+        <caption>Estado por nivel</caption>
+        <thead>
+            <tr>
+                <th scope="col">Nivel</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="num">Criterios no cumplidos</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var n in Niveles)
+            {
+                <tr>
+                    <th scope="row">@n.Nivel</th>
+                    <td><ChipValor Valor="@n.Estado" /></td>
+                    <td class="num">@n.CriteriosNoCumplidos</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter] public List<NivelPerfilDto> Niveles { get; set; } = new();
+}

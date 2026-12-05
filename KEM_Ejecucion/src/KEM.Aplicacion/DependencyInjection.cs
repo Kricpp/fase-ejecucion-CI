@@ -49,6 +49,8 @@ public static class DependencyInjection
         services.AddSingleton<IRegistroEstrategiasMetrica, RegistroEstrategiasMetrica>();
         services.AddScoped<ServicioCatalogo>();
         services.AddScoped<ServicioEjecuciones>();
+        // Incremento 9: integración con la fase previa (Framework) y con los módulos integrados.
+        services.AddScoped<KEM.Aplicacion.Integracion.ServicioIntegracion>();
         services.AddScoped<ServicioRevisionFunciones>();
         return services;
     }

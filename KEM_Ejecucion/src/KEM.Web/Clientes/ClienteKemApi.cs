@@ -42,6 +42,32 @@ public sealed class ClienteKemApi(HttpClient http)
     public Task<NavegacionMetricaDto> ObtenerNavegacionMetricaAsync(Guid id, string metricaId, CancellationToken ct = default) =>
         EnviarAsync<NavegacionMetricaDto>(() => http.GetAsync($"api/v1/ejecuciones/{id}/metricas/{Uri.EscapeDataString(metricaId)}", ct), ct);
 
+    public Task<ModoKemDto> ObtenerModoAsync(CancellationToken ct = default) =>
+        EnviarAsync<ModoKemDto>(() => http.GetAsync("api/v1/configuracion/modo", ct), ct);
+
+    public Task<IReadOnlyList<EvaluacionRecibidaDto>> ListarRecibidasAsync(int limite = 50, CancellationToken ct = default) =>
+        EnviarAsync<IReadOnlyList<EvaluacionRecibidaDto>>(() => http.GetAsync($"api/v1/ejecuciones/recibidas?limite={limite}", ct), ct);
+
+    /// <summary>Origen externo (fase previa) y módulos vinculados de la ejecución; null si se creó en KEM (incremento 9).</summary>
+    public async Task<VinculoEjecucionDto?> ObtenerVinculoAsync(Guid id, CancellationToken ct = default)
+    {
+        HttpResponseMessage r;
+        try
+        {
+            r = await http.GetAsync($"api/v1/ejecuciones/{id}/vinculo", ct);
+        }
+        catch (HttpRequestException)
+        {
+            throw new ErrorApiKem("No se pudo conectar con la API de KEM. Verifica que KEM.Api esté en ejecución.");
+        }
+        using (r)
+        {
+            if (r.StatusCode == System.Net.HttpStatusCode.NoContent) return null;
+            if (!r.IsSuccessStatusCode) throw new ErrorApiKem($"La API respondió con el estado {(int)r.StatusCode}.", (int)r.StatusCode);
+            return await r.Content.ReadFromJsonAsync<VinculoEjecucionDto>(Json, ct);
+        }
+    }
+
     // ───────────── Revisión de funciones (ULe-1-G, UAp-1-G) ─────────────
 
     private static string Ruta(Guid id, string metricaId, string sufijo = "") =>

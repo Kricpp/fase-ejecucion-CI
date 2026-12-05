@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Módulo «Protección contra errores de usuario» (UEp-1-G, UEp-2-S, UEp-3-S) integrado en KEM.
+       Migrado de net8.0 a net10.0 (misma versión que KEM y Accesibilidad). Paquetes fijados a las versiones
+       10.0.15 que usa Accesibilidad; PdfPig 0.1.16 es la que resolvía el original (0.1.*). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ErrorProtectionEval</RootNamespace>
+    <!-- Id propio de la copia integrada en KEM (el original usa error-protection-eval-iso25023). -->
+    <UserSecretsId>kem-modulo-proteccion-errores</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <!-- PostgreSQL (integración con KEM): misma versión que KEM.Infraestructura y Accesibilidad. -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- Paquete oficial "PdfPig" (namespace UglyToad.PdfPig) -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="evaluaciones.db*" />
+    <Content Remove="evaluaciones.db*" />
+  </ItemGroup>
+
+</Project>

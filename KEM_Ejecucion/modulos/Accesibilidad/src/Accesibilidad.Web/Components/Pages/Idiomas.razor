@@ -1,0 +1,185 @@
+@page "/evaluaciones/{Id:guid}/idiomas"
+@inherits PaginaEvaluacion
+
+<PageTitle>Idiomas · Accesibilidad</PageTitle>
+
+@if (Cargando)
+{
+    <p role="status">Cargando idiomas…</p>
+}
+else if (ProblemaCarga is not null)
+{
+    <h1 tabindex="-1">Idiomas</h1>
+    <BloqueProblema Problema="ProblemaCarga" />
+}
+else if (Evaluacion is { } e)
+{
+    <EncabezadoEvaluacion Evaluacion="e" Pendientes="Pendientes" Seccion="idiomas" />
+
+    <div role="status" aria-live="polite">
+        @if (_mensaje is not null)
+        {
+            <div class="panel panel-exito"><Icono Nombre="check-circulo" Tam="20" /><p>@_mensaje</p></div>
+        }
+    </div>
+
+    @if (!e.Idiomas.Any(i => i.Requerido))
+    {
+        @* Aviso no bloqueante: se puede seguir a Resultados; X22 queda sin datos hasta registrar idiomas. *@
+        <div class="panel panel-aviso" role="status" data-aviso-idiomas>
+            <Icono Nombre="alerta" Tam="20" />
+            <p>
+                Aún no hay idiomas requeridos. Puede continuar, pero X22 (UAc-2-S) y el índice general quedarán sin datos
+                hasta que registre los idiomas que el sistema debe soportar.
+            </p>
+        </div>
+    }
+
+    <div class="cuadricula-2">
+        <section aria-labelledby="t-registrados">
+            <h2 id="t-registrados">Idiomas registrados</h2>
+            @if (e.Idiomas.Count == 0)
+            {
+                <div class="vacio">
+                    <Icono Nombre="idiomas" Tam="32" />
+                    <p class="atenuado mb-0">No hay idiomas registrados. Agréguelos en el editor.</p>
+                </div>
+            }
+            else
+            {
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <caption>@e.Idiomas.Count idiomas</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Idioma</th>
+                                <th scope="col">Requerido</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Fuente</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var i in e.Idiomas.OrderBy(i => Formato.Idioma(i.Codigo), StringComparer.CurrentCultureIgnoreCase))
+                            {
+                                <tr>
+                                    <th scope="row"><span title="Código ISO: @i.Codigo" data-idioma="@i.Codigo">@Formato.Idioma(i.Codigo)</span></th>
+                                    <td>@Formato.SiNo(i.Requerido)</td>
+                                    <td>
+                                        <span class="chip @(i.Implementado ? "chip-exito" : "chip-borde")">
+                                            <Icono Nombre="@(i.Implementado ? "check" : "x")" Tam="12" />
+                                            @(i.Implementado ? "Implementado" : "No implementado")
+                                        </span>
+                                    </td>
+                                    <td>@i.Fuente</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section aria-labelledby="t-editar">
+            <h2 id="t-editar">Editar lista</h2>
+            <p class="pequeno atenuado">Al guardar se envía la lista completa y reemplaza la anterior.</p>
+            <BloqueProblema Problema="_problema" MostrarErrores="false" />
+            <div class="pila">
+                @for (var k = 0; k < _filas.Count; k++)
+                {
+                    var fila = _filas[k];
+                    var n = k;
+                    var clave = $"idiomas[{n}].codigo";
+                    <fieldset class="tarjeta" style="padding: var(--sp-4)">
+                        <legend class="vh">Idioma @(n + 1)</legend>
+                        <div class="fila" style="align-items: flex-end">
+                            <div class="campo" style="flex: 1 1 200px">
+                                <label for="@($"cod-{n}")">Idioma @(n + 1)</label>
+                                <select id="@($"cod-{n}")" class="control" @bind="fila.Codigo"
+                                        aria-invalid="@(ErrorCampo.Tiene(_problema, clave) ? "true" : "false")"
+                                        aria-describedby="@($"err-cod-{n}")">
+                                    <option value="">Seleccione…</option>
+                                    @foreach (var (codigo, nombre) in OpcionesPara(n))
+                                    {
+                                        <option value="@codigo">@nombre</option>
+                                    }
+                                </select>
+                            </div>
+                            <label class="opcion" for="@($"req-{n}")">
+                                <input id="@($"req-{n}")" type="checkbox" @bind="fila.Requerido" /> Requerido
+                            </label>
+                            <label class="opcion" for="@($"imp-{n}")">
+                                <input id="@($"imp-{n}")" type="checkbox" @bind="fila.Implementado" /> Implementado
+                            </label>
+                            <button type="button" class="btn btn-peligro-borde" @onclick="() => _filas.RemoveAt(n)">
+                                <Icono Nombre="papelera" Tam="16" /> Quitar<span class="vh"> idioma @(n + 1)</span>
+                            </button>
+                        </div>
+                        <ErrorCampo Problema="_problema" Campo="@clave" Id="@($"err-cod-{n}")" />
+                    </fieldset>
+                }
+            </div>
+            <div class="grupo-botones mt-4">
+                <button type="button" class="btn btn-secundario" @onclick="() => _filas.Add(new IdiomaSolicitud { Requerido = true })">
+                    <Icono Nombre="mas" Tam="16" /> Agregar idioma
+                </button>
+                <button type="button" class="btn btn-primario" @onclick="GuardarAsync" disabled="@_enviando">
+                    <Icono Nombre="guardar" Tam="16" /> Guardar idiomas
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <div class="continuar-paso">
+        <a class="btn btn-secundario" data-ver-resultados href="@($"evaluaciones/{Id}/resultados")">
+            Ver resultados <span aria-hidden="true">→</span>
+        </a>
+    </div>
+}
+
+@code {
+    private List<IdiomaSolicitud> _filas = new();
+
+    /// <summary>
+    /// Opciones de la fila n: la lista de idiomas sin los elegidos en otras filas (no hay duplicados). Un código guardado
+    /// que no está en la lista (p. ej. "pt-br") se agrega como opción para no perderlo.
+    /// </summary>
+    private IEnumerable<(string Codigo, string Nombre)> OpcionesPara(int n)
+    {
+        var propio = _filas[n].Codigo;
+        var otros = _filas.Where((f, i) => i != n && !string.IsNullOrEmpty(f.Codigo)).Select(f => f.Codigo).ToHashSet();
+        var lista = Formato.Idiomas.Where(i => !otros.Contains(i.Codigo)).ToList();
+        if (!string.IsNullOrEmpty(propio) && lista.All(i => i.Codigo != propio))
+            lista.Insert(0, (propio, Formato.Idioma(propio)));
+        return lista;
+    }
+    private ProblemaApi? _problema;
+    private string? _mensaje;
+    private bool _enviando;
+
+    protected override Task CargarAsync()
+    {
+        CopiarFilas();
+        return Task.CompletedTask;
+    }
+
+    private void CopiarFilas() =>
+        _filas = Evaluacion!.Idiomas
+            .Select(i => new IdiomaSolicitud { Codigo = i.Codigo, Requerido = i.Requerido, Implementado = i.Implementado })
+            .ToList();
+
+    private async Task GuardarAsync()
+    {
+        _enviando = true;
+        _problema = null;
+        _mensaje = null;
+        var r = await Api.ActualizarIdiomasAsync(Id, new LoteIdiomasSolicitud { Idiomas = _filas });
+        if (r.Exito)
+        {
+            _mensaje = $"Idiomas guardados ({r.Valor?.Count ?? 0}).";
+            await RefrescarAsync();
+            CopiarFilas();
+        }
+        else _problema = r.Problema;
+        _enviando = false;
+    }
+}

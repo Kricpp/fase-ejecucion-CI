@@ -45,6 +45,7 @@ app.MapCatalogo();
 app.MapEjecuciones();
 app.MapRevisionFunciones();
 app.MapProcedimientos();
+app.MapIntegracion();
 
 if (!app.Configuration.GetValue<bool>("Kem:OmitirInicializacionBd"))
     await app.Services.InicializarBaseDatosAsync();

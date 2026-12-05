@@ -1,0 +1,33 @@
+﻿<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    @* Aplica el tema guardado antes de pintar (evita el destello del tema equivocado). *@
+    <script>
+        try { if (localStorage.getItem("acc-tema") === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) { }
+    </script>
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["css/tokens.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["Accesibilidad.Web.styles.css"]" />
+    <ImportMap />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <HeadOutlet @rendermode="ModoInteractivo" />
+</head>
+
+<body>
+    <Routes @rendermode="ModoInteractivo" />
+    <ReconnectModal />
+    <script src="@Assets["js/interfaz.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    // Interactive Server sin prerender: cada página llama a la API una sola vez.
+    private static readonly IComponentRenderMode ModoInteractivo = new InteractiveServerRenderMode(prerender: false);
+}

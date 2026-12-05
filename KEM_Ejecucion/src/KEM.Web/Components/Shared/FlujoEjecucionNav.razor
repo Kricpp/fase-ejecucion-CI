@@ -1,4 +1,8 @@
-@* Flujo global de la fase de ejecución (Especificación §5). Los pasos aún no construidos se muestran bloqueados. *@
+@* Flujo global de la fase de ejecución (Especificación §5). Los pasos aún no construidos se muestran bloqueados.
+   Incremento 9: si la ejecución vino de la fase previa (o KEM está conectado y no admite creación manual), el paso 1
+   no es navegable: el proyecto y las medidas se definen en la fase previa. *@
+@inject ContextoIntegracionWeb Integracion
+
 <SectionContent SectionName="@Secciones.Navegacion">
     <SidebarStepNav Pasos="Pasos" Etiqueta="Etapas de la fase de ejecución" />
 </SectionContent>
@@ -9,10 +13,15 @@
         <strong>@Subcaracteristica</strong><br />
         <span>@MetricaId</span>
     }
+    else if (EjecucionId is null && Conectado)
+    {
+        <strong>Evaluaciones recibidas</strong><br />
+        <span>Desde @NombreFasePrevia</span>
+    }
     else
     {
         <strong>@(Producto ?? "Nueva ejecución")</strong><br />
-        <span>@(EjecucionId is null ? "Sin guardar" : $"Ejecución {EjecucionId.Value.ToString()[..8]}")</span>
+        <span>@(EjecucionId is null ? "Sin guardar" : Origen)</span>
     }
 </SectionContent>
 
@@ -26,11 +35,34 @@
     [Parameter] public string? Subcaracteristica { get; set; }
     [Parameter] public string? MetricaId { get; set; }
 
+    private ModoKemDto? modo;
+    private VinculoEjecucionDto? vinculo;
+
+    private bool Conectado => modo is { CreacionManual: false };
+    private string NombreFasePrevia => vinculo?.SistemaOrigen ?? modo?.NombreFasePrevia ?? "la fase previa";
+    private string Origen => vinculo is null
+        ? $"Ejecución {EjecucionId!.Value.ToString()[..8]}"
+        : $"{vinculo.SistemaOrigen} · #{vinculo.EvaluacionExternaId}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try { modo = await Integracion.ObtenerModoAsync(); }
+        catch (ErrorApiKem) { modo = null; } // la página informa el error de la API
+        vinculo = EjecucionId is { } id ? await Integracion.ObtenerVinculoAsync(id) : null;
+    }
+
     private IReadOnlyList<PasoNavegacion> Pasos =>
     [
-        new(1, "Contexto y selección", EjecucionId is null ? "/" : $"/ejecuciones/{EjecucionId}/seleccion", PasoActual == 1),
+        PasoContexto(),
         new(2, "Panel de ejecución", PanelDisponible && EjecucionId is not null ? $"/ejecuciones/{EjecucionId}/panel" : null,
             PasoActual == 2, "Guarda una selección con métricas para abrir el panel"),
         new(3, "Resultados por subcaracterística", null, PasoActual == 3, "Disponible en el incremento 8"),
     ];
+
+    private PasoNavegacion PasoContexto()
+    {
+        if (vinculo is not null || (EjecucionId is null && Conectado))
+            return new(1, "Proyecto y medidas", null, PasoActual == 1, $"Definidos en {NombreFasePrevia}");
+        return new(1, "Contexto y selección", EjecucionId is null ? "/" : $"/ejecuciones/{EjecucionId}/seleccion", PasoActual == 1);
+    }
 }

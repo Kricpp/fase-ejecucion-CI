@@ -15,6 +15,7 @@ public sealed class ManejadorErroresKem(IProblemDetailsService problemDetails) :
         {
             SeleccionAfectaResultados => (StatusCodes.Status409Conflict, "El cambio afecta métricas con avance"),
             RecursoNoEncontrado => (StatusCodes.Status404NotFound, "Recurso no encontrado"),
+            OperacionNoPermitida => (StatusCodes.Status403Forbidden, "Operación no permitida"),
             ErrorDominio => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio no cumplida"),
             BadHttpRequestException => (StatusCodes.Status400BadRequest, "Solicitud no válida"),
             // Acción polimórfica sin «tipo» o con un «tipo» desconocido (System.Text.Json): es un error del cliente.

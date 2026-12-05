@@ -1,0 +1,11 @@
+<Project>
+  <!-- TFM único para toda la solución. .NET 10 LTS. Para cambiar de versión basta con modificar este valor
+       y las versiones 10.0.x de los paquetes Microsoft.* (ver README). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

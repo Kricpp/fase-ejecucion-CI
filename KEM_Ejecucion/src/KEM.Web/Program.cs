@@ -15,6 +15,9 @@ builder.Services.AddHttpClient<ClienteKemApi>(c =>
     c.Timeout = TimeSpan.FromSeconds(30);
 });
 
+// Incremento 9: modo conectado a la fase previa y vínculos por ejecución (uno por circuito).
+builder.Services.AddScoped<ContextoIntegracionWeb>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())

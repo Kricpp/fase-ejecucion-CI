@@ -1,0 +1,26 @@
+@* 422 de /resultados o /reporte (regla D8): no es un error, faltan respuestas. *@
+@if (Problema is not null)
+{
+    var pendientes = Problema.Pendientes ?? new List<ParPendienteDto>();
+    var total = Problema.Total ?? pendientes.Count;
+    <section class="panel panel-aviso" aria-labelledby="titulo-faltan">
+        <Icono Nombre="reloj" Tam="20" />
+        <div>
+            <h2 id="titulo-faltan">Faltan respuestas</h2>
+            <p>
+                Hay <strong>@total</strong> pares (función, criterio) sin responder dentro del nivel objetivo.
+                Los resultados se calculan cuando todos estén respondidos.
+            </p>
+            <a class="btn btn-primario" href="@($"evaluaciones/{EvaluacionId}/respuestas")">
+                Ir a la matriz <Icono Nombre="flecha" Tam="16" />
+            </a>
+        </div>
+    </section>
+
+    <TablaPendientes Pendientes="pendientes" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid EvaluacionId { get; set; }
+    [Parameter] public ProblemaApi? Problema { get; set; }
+}

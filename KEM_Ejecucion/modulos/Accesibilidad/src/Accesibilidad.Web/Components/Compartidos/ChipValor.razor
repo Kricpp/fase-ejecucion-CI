@@ -1,0 +1,19 @@
+@* Valor de respuesta o estado de nivel (Cumple, NoCumple, NoAplica, Pendiente, SinDatos) con ícono y texto. *@
+<span class="chip @Clase">
+    <Icono Nombre="@IconoValor" Tam="14" />
+    @Formato.Valor(Valor)
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Valor { get; set; } = "";
+
+    private string Clase => Valor switch
+    {
+        "Cumple" => "chip-exito",
+        "NoCumple" => "chip-peligro",
+        "Pendiente" => "chip-borde",
+        _ => "chip-neutro",
+    };
+
+    private string IconoValor => Formato.IconoValor(Valor);
+}

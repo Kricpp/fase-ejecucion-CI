@@ -1,0 +1,82 @@
+﻿@page "/"
+@page "/evaluaciones"
+@inject AccesibilidadClient Api
+
+<PageTitle>Mis evaluaciones · Accesibilidad</PageTitle>
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 tabindex="-1">Mis evaluaciones</h1>
+        <p class="subtitulo">Evaluaciones de accesibilidad según WCAG 2.2 e ISO/IEC 25023.</p>
+    </div>
+    <a class="btn btn-primario" href="evaluaciones/nueva"><Icono Nombre="mas" Tam="16" /> Crear evaluación</a>
+</div>
+
+@if (_cargando)
+{
+    <p role="status">Cargando evaluaciones…</p>
+}
+else if (_problema is not null)
+{
+    <BloqueProblema Problema="_problema" />
+}
+else if (_evaluaciones is { Count: 0 })
+{
+    <section class="vacio" aria-labelledby="t-vacio">
+        <Icono Nombre="evaluaciones" Tam="40" />
+        <h2 id="t-vacio">Aún no hay evaluaciones</h2>
+        <p class="atenuado">Cree la primera para registrar funciones, responder criterios y ver resultados.</p>
+        <a class="btn btn-primario" href="evaluaciones/nueva"><Icono Nombre="mas" Tam="16" /> Crear evaluación</a>
+    </section>
+}
+else if (_evaluaciones is not null)
+{
+    <p class="vh" role="status">@_evaluaciones.Count evaluaciones</p>
+    <ul class="cuadricula" style="list-style: none; padding: 0; margin: 0;">
+        @foreach (var e in _evaluaciones)
+        {
+            var idTitulo = $"eval-{e.Id:N}";
+            <li>
+                <article class="tarjeta tarjeta-eval" aria-labelledby="@idTitulo">
+                    <div class="cabecera-chips">
+                        <div class="chips">
+                            @foreach (var p in e.PerfilesEvaluados)
+                            {
+                                <span class="chip chip-perfil"><span class="vh">Perfil </span>@Formato.Perfil(p)</span>
+                            }
+                        </div>
+                        <span class="chip chip-nivel"><span class="vh">Nivel objetivo </span>@e.NivelObjetivo</span>
+                    </div>
+                    <div>
+                        <span class="chip chip-borde">
+                            <Icono Nombre="usuario" Tam="12" />
+                            <span class="vh">Evaluador: </span>@(string.IsNullOrWhiteSpace(e.Evaluador) ? "Sin evaluador" : e.Evaluador)
+                        </span>
+                    </div>
+                    <h2 id="@idTitulo">@e.Sistema</h2>
+                    <p class="descripcion">Evaluación de accesibilidad según WCAG 2.2 e ISO/IEC 25023</p>
+                    <div class="pie">
+                        <span class="fecha"><Icono Nombre="calendario" Tam="14" /> Fecha: @Formato.FechaCorta(e.Fecha)</span>
+                        <a class="btn btn-primario btn-chico" href="@($"evaluaciones/{e.Id}")">
+                            Evaluar<span class="vh"> @e.Sistema</span>
+                        </a>
+                    </div>
+                </article>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<EvaluacionResumenDto>? _evaluaciones;
+    private ProblemaApi? _problema;
+    private bool _cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.ListarEvaluacionesAsync();
+        _evaluaciones = r.Valor;
+        _problema = r.Problema;
+        _cargando = false;
+    }
+}

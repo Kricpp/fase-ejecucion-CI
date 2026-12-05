@@ -1,0 +1,58 @@
+@implements IDisposable
+@inject IJSRuntime JS
+
+@* Diálogo modal nativo (<dialog> + showModal): fondo inerte, foco atrapado, Esc cierra y el foco vuelve al botón que lo abrió. *@
+<dialog @ref="_dialogo" class="dialogo" aria-labelledby="@_idTitulo" aria-describedby="@_idMensaje">
+    <h2 id="@_idTitulo">@_titulo</h2>
+    <p id="@_idMensaje">@_mensaje</p>
+    <div class="dialogo-acciones">
+        <button type="button" class="btn btn-secundario" @onclick="CancelarAsync">Cancelar</button>
+        <button type="button" class="btn @(_peligroso ? "btn-peligro" : "btn-primario")" @onclick="ConfirmarAsync">@_textoConfirmar</button>
+    </div>
+</dialog>
+
+@code {
+    private readonly string _idTitulo = "dlg-t-" + Guid.NewGuid().ToString("N")[..8];
+    private readonly string _idMensaje = "dlg-m-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference _dialogo;
+    private DotNetObjectReference<DialogoConfirmacion>? _ref;
+    private string _titulo = "", _mensaje = "", _textoConfirmar = "Confirmar";
+    private bool _peligroso, _abrirPendiente;
+    private Func<Task>? _alConfirmar;
+
+    /// <summary>Configura el texto y la acción, y abre el diálogo tras el siguiente renderizado.</summary>
+    public void Abrir(string titulo, string mensaje, string textoConfirmar, bool peligroso, Func<Task> alConfirmar)
+    {
+        (_titulo, _mensaje, _textoConfirmar, _peligroso, _alConfirmar) = (titulo, mensaje, textoConfirmar, peligroso, alConfirmar);
+        _abrirPendiente = true;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_abrirPendiente) return;
+        _abrirPendiente = false;
+        _ref ??= DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("interfazAcc.abrirDialogo", _dialogo, _ref);
+    }
+
+    private async Task CancelarAsync() => await JS.InvokeVoidAsync("interfazAcc.cerrarDialogo", _dialogo, "cancelar");
+
+    private async Task ConfirmarAsync()
+    {
+        var accion = _alConfirmar;
+        _alConfirmar = null;
+        await JS.InvokeVoidAsync("interfazAcc.cerrarDialogo", _dialogo, "confirmar");
+        if (accion is not null) await accion();
+    }
+
+    /// <summary>Se llama al cerrar por cualquier vía (botones o Esc).</summary>
+    [JSInvokable]
+    public Task AlCerrarDialogo(string valor)
+    {
+        if (valor != "confirmar") _alConfirmar = null;
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => _ref?.Dispose();
+}

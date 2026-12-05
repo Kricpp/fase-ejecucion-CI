@@ -1,0 +1,39 @@
+@* ProblemDetails de la API, legible. Los errores por campo se muestran además junto a cada campo (ErrorCampo). *@
+@if (Problema is not null)
+{
+    <div class="panel panel-peligro" role="alert">
+        <Icono Nombre="alerta" Tam="20" />
+        <div>
+            <h2>
+                @(Problema.Title ?? "La API devolvió un error.")
+                @if (Problema.Status is { } s)
+                {
+                    <span class="chip chip-borde">HTTP @s</span>
+                }
+            </h2>
+            @if (!string.IsNullOrWhiteSpace(Problema.Detail))
+            {
+                <p>@Problema.Detail</p>
+            }
+            @if (Problema.Errors is { Count: > 0 } errores && MostrarErrores)
+            {
+                <ul>
+                    @foreach (var (campo, mensajes) in errores)
+                    {
+                        @foreach (var m in mensajes)
+                        {
+                            <li><code>@campo</code>: @m</li>
+                        }
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public ProblemaApi? Problema { get; set; }
+
+    /// <summary>false cuando el formulario ya muestra cada error junto a su campo.</summary>
+    [Parameter] public bool MostrarErrores { get; set; } = true;
+}

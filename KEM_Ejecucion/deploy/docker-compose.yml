@@ -1,0 +1,172 @@
+# KEM (Capacidad de interacción): sistema independiente del Framework.
+# Comparte con el Framework SOLO la red de Caddy (framework_edge), para recibir HTTPS.
+# Uso (en esta carpeta): cp env.example .env, llenar y  docker compose up -d --build
+
+name: kem
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-build: &build
+  context: ..
+  dockerfile: deploy/Dockerfile
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kem_ejecucion
+      POSTGRES_USER: kem
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro   # crea las bases de los módulos
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kem -d kem_ejecucion"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [interna]
+    logging: *logging
+
+  # ---------- Núcleo KEM ----------
+  api:
+    build:
+      <<: *build
+      args: { PROJECT: src/KEM.Api/KEM.Api.csproj, DLL: KEM.Api.dll }
+    image: kem-api
+    restart: unless-stopped
+    init: true
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Kem: "Host=db;Port=5432;Database=kem_ejecucion;Username=kem;Password=${POSTGRES_PASSWORD}"
+      Kem__DatosDemostracion__Ruta: datos-demostracion
+      Kem__Integracion__UrlWeb: https://${KEM_WEB_HOST:?Define KEM_WEB_HOST en .env}
+      Modulos__Accesibilidad__UrlApi: http://acc-api:8080
+      Modulos__Accesibilidad__UrlWeb: https://${KEM_ACC_HOST:?Define KEM_ACC_HOST en .env}
+      Modulos__ProteccionErrores__Url: https://${KEM_PE_HOST:?Define KEM_PE_HOST en .env}
+    volumes:
+      - keys_api:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [kem, interna]
+    logging: *logging
+
+  web:
+    build:
+      <<: *build
+      args: { PROJECT: src/KEM.Web/KEM.Web.csproj, DLL: KEM.Web.dll }
+    image: kem-web
+    restart: unless-stopped
+    init: true
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      KemApi__BaseUrl: http://api:8080/
+      Modulos__Accesibilidad__Url: https://${KEM_ACC_HOST}/
+      Modulos__ProteccionErrores__Url: https://${KEM_PE_HOST}/
+    volumes:
+      - keys_web:/home/app/.aspnet/DataProtection-Keys
+    depends_on: [api]
+    networks:
+      kem: {}
+      proxy: { aliases: [kem-web] }        # Caddy: ci.ismaq.tech → kem-web:8080
+    logging: *logging
+
+  # ---------- Módulo Accesibilidad ----------
+  acc-api:
+    build:
+      <<: *build
+      args: { PROJECT: modulos/Accesibilidad/src/Accesibilidad.Api/Accesibilidad.Api.csproj, DLL: Accesibilidad.Api.dll }
+    image: kem-acc-api
+    restart: unless-stopped
+    init: true
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      BaseDatos__Proveedor: PostgreSql
+      ConnectionStrings__Accesibilidad: "Host=db;Port=5432;Database=accesibilidad;Username=kem;Password=${POSTGRES_PASSWORD}"
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    volumes:
+      - keys_acc_api:/home/app/.aspnet/DataProtection-Keys   # cifra las credenciales del ambiente de prueba
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [kem, interna]
+    logging: *logging
+
+  acc-web:
+    build:
+      <<: *build
+      args: { PROJECT: modulos/Accesibilidad/src/Accesibilidad.Web/Accesibilidad.Web.csproj, DLL: Accesibilidad.Web.dll }
+    image: kem-acc-web
+    restart: unless-stopped
+    init: true
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ApiBaseUrl: http://acc-api:8080
+    volumes:
+      - keys_acc_web:/home/app/.aspnet/DataProtection-Keys
+    depends_on: [acc-api]
+    networks:
+      kem: {}
+      proxy: { aliases: [kem-acc-web] }    # Caddy: ci-acc.ismaq.tech → kem-acc-web:8080
+    logging: *logging
+
+  # ---------- Módulo Protección contra errores ----------
+  pe:
+    build:
+      <<: *build
+      args: { PROJECT: modulos/ProteccionErrores/ErrorProtectionEval/ErrorProtectionEval.csproj, DLL: ErrorProtectionEval.dll }
+    image: kem-pe
+    restart: unless-stopped
+    init: true
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      BaseDatos__Proveedor: PostgreSql
+      ConnectionStrings__ProteccionErrores: "Host=db;Port=5432;Database=proteccion_errores;Username=kem;Password=${POSTGRES_PASSWORD}"
+      Groq__ApiKey: ${GROQ_API_KEY:-}
+    volumes:
+      - keys_pe:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      db: { condition: service_healthy }
+    networks:
+      kem: {}
+      interna: {}
+      proxy: { aliases: [kem-pe] }         # Caddy: ci-err.ismaq.tech → kem-pe:8080
+    logging: *logging
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    init: true
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: kem
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [interna]
+    logging: *logging
+
+networks:
+  proxy:
+    external: true
+    name: framework_edge     # la red donde vive el Caddy del Framework
+  kem: {}                    # comunicación entre los programas de KEM (con salida a internet: Groq)
+  interna:
+    internal: true           # Postgres: sin acceso desde fuera
+
+volumes:
+  pgdata:
+  keys_api:
+  keys_web:
+  keys_acc_api:
+  keys_acc_web:
+  keys_pe:

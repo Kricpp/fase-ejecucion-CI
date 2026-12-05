@@ -1,0 +1,203 @@
+@page "/evaluaciones/nueva"
+@inject AccesibilidadClient Api
+@inject EstadoEvaluacion Estado
+@inject NavigationManager Navegacion
+
+<PageTitle>Crear evaluación · Accesibilidad</PageTitle>
+
+<nav class="migas" aria-label="Ruta de navegación">
+    <ol>
+        <li><a href="evaluaciones">Evaluaciones</a></li>
+        <li><span aria-current="page">Crear evaluación</span></li>
+    </ol>
+</nav>
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 tabindex="-1">Crear evaluación</h1>
+        <p class="subtitulo">Los campos con <span class="requerido" aria-hidden="true">*</span><span class="vh">asterisco</span> son obligatorios.</p>
+    </div>
+</div>
+
+<BloqueProblema Problema="_problemaOpciones" />
+<BloqueProblema Problema="_problema" MostrarErrores="false" />
+
+<form class="tarjeta formulario" style="max-width: 760px" @onsubmit="CrearAsync" novalidate>
+    <div class="campo">
+        <label for="sistema">Sistema evaluado <span class="requerido" aria-hidden="true">*</span></label>
+        <input id="sistema" class="control" @bind="_sistema" aria-required="true"
+               aria-invalid="@Invalido("sistema")" aria-describedby="err-sistema" autocomplete="off" />
+        <ErrorCampo Problema="_problema" Campo="sistema" Id="err-sistema" />
+    </div>
+
+    <div class="campo">
+        <label for="url">URL del ambiente de prueba</label>
+        <input id="url" class="control" type="url" @bind="_url" @bind:event="oninput" placeholder="https://…"
+               aria-invalid="@Invalido("urlAmbiente")" aria-describedby="ayuda-url err-url" />
+        <span id="ayuda-url" class="ayuda">Dirección absoluta http o https del sistema bajo prueba.</span>
+        <ErrorCampo Problema="_problema" Campo="urlAmbiente" Id="err-url" />
+    </div>
+
+    @if (HayUrl)
+    {
+        <div class="credenciales-ambiente" data-credenciales>
+            <div class="fila-campos">
+                <div class="campo">
+                    <label for="usuario-ambiente">Usuario</label>
+                    <input id="usuario-ambiente" class="control" @bind="_usuario" autocomplete="off"
+                           aria-invalid="@Invalido("usuarioAmbientePrueba")" aria-describedby="aviso-credenciales err-usuario" />
+                    <ErrorCampo Problema="_problema" Campo="usuarioAmbientePrueba" Id="err-usuario" />
+                </div>
+                <div class="campo">
+                    <label for="contrasena-ambiente">Contraseña</label>
+                    <div class="control-con-boton">
+                        <input id="contrasena-ambiente" class="control" type="@(_mostrarContrasena ? "text" : "password")"
+                               @bind="_contrasena" autocomplete="new-password"
+                               aria-invalid="@Invalido("contrasenaAmbientePrueba")" aria-describedby="aviso-credenciales err-contrasena" />
+                        <button type="button" class="btn btn-secundario" data-alternar-contrasena
+                                aria-controls="contrasena-ambiente" aria-pressed="@(_mostrarContrasena ? "true" : "false")"
+                                @onclick="() => _mostrarContrasena = !_mostrarContrasena">
+                            @(_mostrarContrasena ? "Ocultar" : "Mostrar")<span class="vh"> contraseña</span>
+                        </button>
+                    </div>
+                    <ErrorCampo Problema="_problema" Campo="contrasenaAmbientePrueba" Id="err-contrasena" />
+                </div>
+            </div>
+            <p id="aviso-credenciales" class="ayuda">
+                Las credenciales se guardan cifradas y solo se usan para que las herramientas automatizadas accedan al
+                sistema evaluado. No se muestran en el detalle ni en el reporte.
+            </p>
+        </div>
+    }
+
+    <div class="campo">
+        <label for="nivel">Nivel objetivo <span class="requerido" aria-hidden="true">*</span></label>
+        <select id="nivel" class="control" @bind="_nivel" aria-required="true"
+                aria-invalid="@Invalido("nivelObjetivo")" aria-describedby="ayuda-nivel err-nivel">
+            <option value="">Seleccione…</option>
+            @foreach (var (valor, etiqueta) in Formato.Objetivos)
+            {
+                <option value="@valor">@etiqueta</option>
+            }
+        </select>
+        <span id="ayuda-nivel" class="ayuda">
+            Muy alto evalúa A, AA y AAA. Alto evalúa A y AA. Medio y Básico evalúan A. Elige Básico cuando sepas que el
+            sistema no fue hecho para cumplir accesibilidad y quieras documentar el punto de partida.
+        </span>
+        <ErrorCampo Problema="_problema" Campo="nivelObjetivo" Id="err-nivel" />
+    </div>
+
+    <fieldset aria-describedby="intro-perfiles err-perfiles-local err-perfiles">
+        <legend>Perfiles evaluados <span class="requerido" aria-hidden="true">*</span></legend>
+        <div class="panel panel-info intro-perfiles">
+            <Icono Nombre="info" Tam="20" />
+            <p id="intro-perfiles">@DescripcionPerfiles.Introduccion</p>
+        </div>
+        <div class="tarjetas-perfil">
+            @foreach (var d in DescripcionPerfiles.Todas)
+            {
+                var p = d.Perfil;
+                var idCampo = $"perfil-{p}";
+                var criterios = CriteriosDe(p);
+                <div class="tarjeta-perfil @(_seleccion.Contains(p) ? "seleccionada" : "")" data-perfil="@p">
+                    <div class="tarjeta-perfil-cabecera">
+                        <input type="checkbox" id="@idCampo" checked="@_seleccion.Contains(p)" @onchange="e => CambiarPerfil(p, e)"
+                               aria-describedby="@($"cnt-{p} desc-{p}")" />
+                        <label for="@idCampo">@Formato.Perfil(p)</label>
+                        <span id="@($"cnt-{p}")" class="chip @(criterios is null ? "chip-borde" : "chip-info")" data-criterios>
+                            @(criterios is null ? "Elige el nivel" : $"{criterios} criterios")
+                        </span>
+                    </div>
+                    <dl id="@($"desc-{p}")" class="tarjeta-perfil-detalle">
+                        <dt>Qué es</dt><dd>@d.QueEs</dd>
+                        <dt>Barreras que revisa</dt><dd>@d.Barreras</dd>
+                        <dt>Cuándo elegirlo</dt><dd>@d.CuandoElegirlo</dd>
+                    </dl>
+                </div>
+            }
+        </div>
+        <p class="ayuda" data-ayuda-criterios>@AyudaCriterios</p>
+        @if (_sinPerfiles)
+        {
+            <p class="error-campo" id="err-perfiles-local"><Icono Nombre="alerta" Tam="14" /> <span>Selecciona al menos un perfil para crear la evaluación.</span></p>
+        }
+        else
+        {
+            @* Solo si el servidor rechaza por otro motivo (p. ej. un perfil desconocido): evita dos mensajes iguales. *@
+            <ErrorCampo Problema="_problema" Campo="perfilesEvaluados" Id="err-perfiles" />
+        }
+    </fieldset>
+
+    <div class="grupo-botones">
+        <button type="submit" class="btn btn-primario" disabled="@_enviando"><Icono Nombre="mas" Tam="16" /> Crear evaluación</button>
+        <a class="btn btn-secundario" href="evaluaciones">Cancelar</a>
+    </div>
+</form>
+
+@code {
+    private string? _sistema, _url, _usuario, _contrasena, _nivel = "";
+    private bool _mostrarContrasena, _sinPerfiles;
+    private readonly HashSet<string> _seleccion = new();
+    private List<ConteoCriteriosObjetivoDto> _conteos = new();
+    private bool _enviando;
+    private ProblemaApi? _problema, _problemaOpciones;
+
+    private bool HayUrl => !string.IsNullOrWhiteSpace(_url);
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Criterios por perfil y objetivo: los cuenta la API desde el catálogo.
+        var r = await Api.ContarCriteriosPorPerfilAsync();
+        if (!r.Exito || r.Valor is null)
+        {
+            _problemaOpciones = r.Problema;
+            return;
+        }
+        _conteos = r.Valor;
+    }
+
+    private ConteoCriteriosObjetivoDto? ConteoActual => _conteos.FirstOrDefault(c => c.Objetivo == _nivel);
+
+    /// <summary>Criterios del perfil con el nivel elegido; null si aún no hay nivel o no llegó el conteo.</summary>
+    private int? CriteriosDe(string perfil) => ConteoActual?.Perfiles.FirstOrDefault(p => p.Perfil == perfil)?.Criterios;
+
+    private string AyudaCriterios => ConteoActual is { } c
+        ? $"Criterios del catálogo que se revisarán por cada función con el nivel {Formato.Objetivo(c.Objetivo)} " +
+          $"({c.NivelWcag switch { "A" => "nivel A", "AA" => "niveles A y AA", _ => "niveles A, AA y AAA" }})."
+        : "Elige el nivel objetivo para ver cuántos criterios se aplicarán a cada perfil.";
+
+    private string Invalido(string campo) => ErrorCampo.Tiene(_problema, campo) ? "true" : "false";
+
+    private void CambiarPerfil(string perfil, ChangeEventArgs e)
+    {
+        if (e.Value is true) _seleccion.Add(perfil);
+        else _seleccion.Remove(perfil);
+        if (_seleccion.Count > 0) _sinPerfiles = false;
+    }
+
+    private async Task CrearAsync()
+    {
+        _sinPerfiles = _seleccion.Count == 0;
+        _enviando = true;
+        _problema = null;
+        // Sin URL no se envían credenciales, aunque se hayan escrito antes de vaciarla.
+        var r = await Api.CrearEvaluacionAsync(new CrearEvaluacionSolicitud
+        {
+            Sistema = _sistema,
+            UrlAmbiente = HayUrl ? _url : null,
+            UsuarioAmbientePrueba = HayUrl && !string.IsNullOrWhiteSpace(_usuario) ? _usuario : null,
+            ContrasenaAmbientePrueba = HayUrl && !string.IsNullOrEmpty(_contrasena) ? _contrasena : null,
+            NivelObjetivo = string.IsNullOrWhiteSpace(_nivel) ? null : _nivel,
+            PerfilesEvaluados = DescripcionPerfiles.Todas.Select(d => d.Perfil).Where(_seleccion.Contains).ToList(),
+        });
+        _enviando = false;
+        if (!r.Exito || r.Valor is null)
+        {
+            _problema = r.Problema;
+            return;
+        }
+        _contrasena = null;
+        Estado.Establecer(r.Valor);
+        Navegacion.NavigateTo($"evaluaciones/{r.Valor.Id}/funciones");
+    }
+}

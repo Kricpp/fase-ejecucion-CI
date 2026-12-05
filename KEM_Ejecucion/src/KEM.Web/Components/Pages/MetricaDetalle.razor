@@ -1,5 +1,6 @@
 @page "/metricas/{Id}"
 @inject ClienteKemApi Api
+@inject ContextoIntegracionWeb Integracion
 
 <PageTitle>KEM · @(detalle?.Metrica.Nombre ?? Id)</PageTitle>
 
@@ -66,12 +67,15 @@ else
     private MetricaDetalleDto? detalle;
     private string? error;
 
-    private string VolverHref => Ejecucion is null ? "/" : $"/ejecuciones/{Ejecucion}/seleccion";
+    private bool ejecucionRecibida;
+    private string VolverHref => Ejecucion is null ? "/"
+        : ejecucionRecibida ? $"/ejecuciones/{Ejecucion}/panel" : $"/ejecuciones/{Ejecucion}/seleccion";
 
     protected override async Task OnParametersSetAsync()
     {
         error = null;
         detalle = null;
+        ejecucionRecibida = Ejecucion is { } idEjecucion && await Integracion.ObtenerVinculoAsync(idEjecucion) is not null;
         try
         {
             detalle = await Api.ObtenerMetricaAsync(Id);

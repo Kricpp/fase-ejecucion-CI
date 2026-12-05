@@ -1,0 +1,41 @@
+@* Rango tal como lo devuelve la API (rangoEtiqueta). El color solo refuerza el texto y el ícono. *@
+<span class="chip @Clase @(Grande ? "chip-grande" : "")">
+    <Icono Nombre="@IconoRango" Tam="@(Grande ? 16 : 14)" />
+    @if (ConPrefijo)
+    {
+        <span class="vh">Rango: </span>
+    }
+    @Formato.Rango(Rango, Etiqueta)
+</span>
+
+@code {
+    /// <summary>Valor "rango" de la API (enum como texto).</summary>
+    [Parameter] public string? Rango { get; set; }
+
+    /// <summary>Valor "rangoEtiqueta" de la API.</summary>
+    [Parameter] public string? Etiqueta { get; set; }
+
+    [Parameter] public bool Grande { get; set; }
+    [Parameter] public bool ConPrefijo { get; set; } = true;
+
+    private bool SinDatos => Formato.Rango(Rango, Etiqueta) == Formato.SinDatos;
+
+    // Correspondencia visual pedida: Básico → peligro, Medio → aviso, Alto → info, Muy alto → éxito, Sin datos → gris.
+    private string Clase => SinDatos ? "chip-neutro" : Rango switch
+    {
+        "Basico" => "chip-peligro",
+        "Medio" => "chip-aviso",
+        "Alto" => "chip-info",
+        "MuyAlto" => "chip-exito",
+        _ => "chip-neutro",
+    };
+
+    private string IconoRango => SinDatos ? "circulo" : Rango switch
+    {
+        "Basico" => "alerta",
+        "Medio" => "info",
+        "Alto" => "check",
+        "MuyAlto" => "check-circulo",
+        _ => "circulo",
+    };
+}

@@ -1,0 +1,361 @@
+@page "/evaluaciones/{Id:guid}/funciones"
+@inherits PaginaEvaluacion
+@inject NavigationManager Navegacion
+
+<PageTitle>Funciones · Accesibilidad</PageTitle>
+
+@if (Cargando)
+{
+    <p role="status">Cargando funciones…</p>
+}
+else if (ProblemaCarga is not null)
+{
+    <h1 tabindex="-1">Funciones</h1>
+    <BloqueProblema Problema="ProblemaCarga" />
+}
+else if (Evaluacion is { } e)
+{
+    <EncabezadoEvaluacion Evaluacion="e" Pendientes="Pendientes" Seccion="funciones" />
+
+    <div role="status" aria-live="polite">
+        @if (_mensaje is not null)
+        {
+            <div class="panel panel-exito"><Icono Nombre="check-circulo" Tam="20" /><p>@_mensaje</p></div>
+        }
+    </div>
+    <BloqueProblema Problema="_problemaAccion" />
+
+    @if (e.Respuestas.Count > 0)
+    {
+        <div class="panel panel-aviso" data-aviso-matriz>
+            <Icono Nombre="alerta" Tam="20" />
+            <p>
+                La matriz ya tiene @e.Respuestas.Count respuestas guardadas. Agregar, confirmar o descartar funciones
+                regenera los pares de la matriz: las funciones nuevas suman pares pendientes y las descartadas salen del
+                cálculo. Las respuestas guardadas no se borran.
+            </p>
+        </div>
+    }
+
+    @if (e.Funciones.Count == 0)
+    {
+        @SeccionAgregar
+    }
+
+    <div class="tabla-contenedor">
+        <table class="tabla tabla-funciones">
+            <caption>@e.Funciones.Count funciones · @e.Funciones.Count(f => Formato.Confirmada(f.Estado)) confirmadas · solo las confirmadas cuentan en las métricas</caption>
+            <thead>
+                <tr>
+                    <th scope="col" class="col-id">ID</th>
+                    <th scope="col">Función</th>
+                    <th scope="col" class="col-estado">Estado</th>
+                    <th scope="col" class="col-acciones">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (e.Funciones.Count == 0)
+                {
+                    <tr><td colspan="4" class="atenuado">La evaluación aún no tiene funciones. Cargue un SRS o manual, o agréguelas manualmente.</td></tr>
+                }
+                @foreach (var f in e.Funciones)
+                {
+                    var descartada = f.Estado == "Descartada";
+                    var confirmada = Formato.Confirmada(f.Estado);
+                    var editando = _editandoId == f.Id;
+                    <tr class="@(descartada ? "apagada" : "") @(editando ? "editando" : "")" data-funcion="@f.Id">
+                        <td class="col-id"><code>@f.Id</code></td>
+                        @if (editando)
+                        {
+                            <td>
+                                <div class="edicion-funcion">
+                                    <div class="campo">
+                                        <label for="ed-nombre">Función <span class="requerido" aria-hidden="true">*</span></label>
+                                        <input id="ed-nombre" class="control control-compacto" @bind="_editNombre" @bind:event="oninput"
+                                               maxlength="@MaxNombre" aria-required="true" aria-invalid="@(ErrorEdicion("nombre") is null ? "false" : "true")"
+                                               aria-describedby="ed-nombre-ayuda err-ed-nombre" autocomplete="off" @onkeydown="TeclaEdicion" />
+                                        <span id="ed-nombre-ayuda" class="ayuda">Obligatorio · @(_editNombre?.Length ?? 0)/@MaxNombre caracteres</span>
+                                        @if (ErrorEdicion("nombre") is { } errNombre)
+                                        {
+                                            <p class="error-campo" id="err-ed-nombre"><Icono Nombre="alerta" Tam="14" /> <span>@errNombre</span></p>
+                                        }
+                                    </div>
+                                    <div class="campo">
+                                        <label for="ed-desc">Descripción</label>
+                                        <textarea id="ed-desc" class="control control-compacto" rows="2" @bind="_editDescripcion" @bind:event="oninput"
+                                                  maxlength="@MaxDescripcion" aria-describedby="ed-desc-ayuda err-ed-desc" @onkeydown="TeclaEdicion"></textarea>
+                                        <span id="ed-desc-ayuda" class="ayuda">Opcional · @(_editDescripcion?.Length ?? 0)/@MaxDescripcion caracteres</span>
+                                        @if (ErrorEdicion("descripcion") is { } errDesc)
+                                        {
+                                            <p class="error-campo" id="err-ed-desc"><Icono Nombre="alerta" Tam="14" /> <span>@errDesc</span></p>
+                                        }
+                                    </div>
+                                    @if (RespuestasDe(f) > 0 && (_editNombre ?? "").Trim() != f.Nombre)
+                                    {
+                                        <p class="panel panel-aviso mb-0" role="status" data-aviso-respuestas>
+                                            <Icono Nombre="alerta" Tam="16" />
+                                            <span>Esta función ya tiene respuestas en la matriz. Los cambios no afectan las respuestas guardadas.</span>
+                                        </p>
+                                    }
+                                </div>
+                            </td>
+                        }
+                        else
+                        {
+                            <td>
+                                <div style="font-weight: 600" data-nombre>@f.Nombre</div>
+                                @if (!string.IsNullOrWhiteSpace(Formato.SinActor(f.Descripcion)))
+                                {
+                                    <div class="pequeno atenuado" data-descripcion>@Formato.SinActor(f.Descripcion)</div>
+                                }
+                                @if (f.FechaUltimaEdicion is { } editada)
+                                {
+                                    <div class="pequeno atenuado" data-editada>Editada el @Formato.FechaCorta(editada.ToLocalTime())</div>
+                                }
+                            </td>
+                        }
+                        <td class="col-estado"><span class="chip @(descartada ? "chip-neutro" : confirmada ? "chip-exito" : "chip-borde")" data-estado>
+                            <Icono Nombre="@(descartada ? "x" : confirmada ? "check" : "circulo")" Tam="12" />@f.Estado</span></td>
+                        <td class="col-acciones">
+                            <div class="grupo-botones acciones-funcion">
+                                @if (editando)
+                                {
+                                    <button type="button" class="btn btn-primario btn-chico" disabled="@_enviando" @onclick="() => GuardarEdicionAsync(f)">
+                                        <Icono Nombre="guardar" Tam="14" /> Guardar<span class="vh"> @f.Id</span>
+                                    </button>
+                                    <button type="button" class="btn btn-secundario btn-chico" disabled="@_enviando" @onclick="CancelarEdicion">
+                                        Cancelar<span class="vh"> la edición de @f.Id</span>
+                                    </button>
+                                }
+                                else
+                                {
+                                    @if (!confirmada)
+                                    {
+                                        <button type="button" class="btn btn-secundario btn-chico" disabled="@_enviando" title="Confirmar"
+                                                @onclick="() => PedirConfirmar(f)">
+                                            <Icono Nombre="check" Tam="14" /> <span class="texto-accion">Confirmar</span><span class="vh"> @f.Id @f.Nombre</span>
+                                        </button>
+                                    }
+                                    @if (!descartada)
+                                    {
+                                        <button type="button" class="btn btn-peligro-borde btn-chico" disabled="@_enviando" title="Descartar"
+                                                @onclick="() => PedirDescartar(f)">
+                                            <Icono Nombre="papelera" Tam="14" /> <span class="texto-accion">Descartar</span><span class="vh"> @f.Id @f.Nombre</span>
+                                        </button>
+                                    }
+                                    <button type="button" class="btn btn-secundario btn-chico" disabled="@(_enviando || _editandoId is not null)" title="Editar"
+                                            data-editar @onclick="() => EmpezarEdicion(f)">
+                                        <Icono Nombre="lapiz" Tam="14" /> <span class="texto-accion">Editar</span><span class="vh"> @f.Id @f.Nombre</span>
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @* Avanza a la Matriz cuando hay al menos una función confirmada. Un botón deshabilitado no recibe foco ni
+       muestra title en todos los navegadores: el motivo se repite como texto visible y en aria-describedby. *@
+    <div class="continuar-paso continuar-derecha" title="@(HayConfirmadas ? null : MotivoDeshabilitado)">
+        <button type="button" class="btn btn-primario" data-continuar-matriz disabled="@(!HayConfirmadas)"
+                title="@(HayConfirmadas ? null : MotivoDeshabilitado)"
+                aria-describedby="@(HayConfirmadas ? null : "motivo-continuar")"
+                @onclick="VerMatriz">
+            Ir a la matriz <span aria-hidden="true">→</span>
+        </button>
+        @if (!HayConfirmadas)
+        {
+            <p id="motivo-continuar" class="ayuda">@MotivoDeshabilitado</p>
+        }
+    </div>
+
+
+    @if (e.Funciones.Count > 0)
+    {
+        @SeccionAgregar
+    }
+
+    <DialogoConfirmacion @ref="_dialogo" />
+}
+
+@code {
+    private const string ModoManual = "manual", ModoExtraer = "extraer";
+    private const string MotivoDeshabilitado = "Confirma al menos una función para continuar";
+
+    private bool HayConfirmadas => Evaluacion?.Funciones.Any(f => Formato.Confirmada(f.Estado)) == true;
+
+    // ---- Edición en la fila (nombre y descripción; no cambia el id ni el estado) ----
+
+    private const int MaxNombre = 80, MaxDescripcion = 300;
+    private string? _editandoId, _editNombre, _editDescripcion, _errorNombreLocal;
+    private ProblemaApi? _problemaEdicion;
+
+    private void EmpezarEdicion(FuncionDto f)
+    {
+        (_editandoId, _editNombre, _editDescripcion) = (f.Id, f.Nombre, Formato.SinActor(f.Descripcion));
+        (_errorNombreLocal, _problemaEdicion, _mensaje) = (null, null, null);
+    }
+
+    private void CancelarEdicion() => (_editandoId, _editNombre, _editDescripcion, _errorNombreLocal, _problemaEdicion) = (null, null, null, null, null);
+
+    private void TeclaEdicion(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") CancelarEdicion();
+    }
+
+    /// <summary>Error del campo: primero la validación local, luego la del servidor.</summary>
+    private string? ErrorEdicion(string campo) =>
+        campo == "nombre" && _errorNombreLocal is not null ? _errorNombreLocal
+        : _problemaEdicion?.Errors is { } errores && errores.TryGetValue(campo, out var m) && m.Length > 0 ? m[0] : null;
+
+    private async Task GuardarEdicionAsync(FuncionDto f)
+    {
+        _problemaEdicion = null;
+        _errorNombreLocal = string.IsNullOrWhiteSpace(_editNombre)
+            ? "El nombre de la función es obligatorio y no puede ser solo espacios."
+            : _editNombre.Trim().Length > MaxNombre ? $"El nombre admite hasta {MaxNombre} caracteres." : null;
+        if (_errorNombreLocal is not null) return;
+
+        _enviando = true;
+        var r = await Api.EditarFuncionAsync(Id, f.Id, _editNombre!.Trim(), (_editDescripcion ?? "").Trim());
+        _enviando = false;
+        if (!r.Exito)
+        {
+            _problemaEdicion = r.Problema;
+            return;
+        }
+        var conRespuestas = RespuestasDe(f) > 0;
+        CancelarEdicion();
+        _mensaje = $"Función {f.Id} actualizada." + (conRespuestas ? " Sus respuestas en la matriz se conservan." : "");
+        await RefrescarAsync();
+    }
+
+    private void VerMatriz()
+    {
+        if (HayConfirmadas) Navegacion.NavigateTo($"evaluaciones/{Id}/respuestas");
+    }
+
+    /// <summary>Respuestas ya guardadas de una función (se conservan aunque se descarte).</summary>
+    private int RespuestasDe(FuncionDto f) => Evaluacion?.Respuestas.Count(r => r.FuncionId == f.Id) ?? 0;
+
+    /// <summary>Se dibuja antes de la tabla si no hay funciones, y después si ya las hay.</summary>
+    private RenderFragment SeccionAgregar => @<text>
+    <section class="seccion" aria-labelledby="t-agregar">
+        <h2 id="t-agregar">Agregar funciones</h2>
+
+        <fieldset class="mb-0" style="margin-bottom: var(--sp-4)">
+            <legend>Modo de carga</legend>
+            <div class="opciones">
+                <label class="opcion" for="modo-extraer">
+                    <input type="radio" id="modo-extraer" name="modo-carga" checked="@(_modo == ModoExtraer)" @onchange="() => _modo = ModoExtraer"
+                           aria-describedby="ayuda-modo-extraer" />
+                    Cargar SRS o manual y extraer con IA
+                </label>
+                <label class="opcion" for="modo-manual">
+                    <input type="radio" id="modo-manual" name="modo-carga" checked="@(_modo == ModoManual)" @onchange="() => _modo = ModoManual" />
+                    Escribir manualmente
+                </label>
+            </div>
+            <p id="ayuda-modo-extraer" class="ayuda" style="margin: var(--sp-2) 0 0">
+                Sube el SRS o el manual de usuario (.docx o .pdf, máx. 10 MB). Un modelo de lenguaje propone la lista de
+                funciones y tú la validas.
+            </p>
+        </fieldset>
+
+        @* Ambos modos permanecen montados (hidden): cambiar de modo no pierde el archivo ni la propuesta. *@
+        <div hidden="@(_modo != ModoExtraer)">
+            <ExtraccionFunciones EvaluacionId="Id" AlImportar="AlImportarAsync" />
+        </div>
+
+        <div hidden="@(_modo != ModoManual)">
+        <BloqueProblema Problema="_problemaForm" MostrarErrores="false" />
+        <form class="tarjeta formulario" style="max-width: 760px" @onsubmit="AgregarAsync" novalidate>
+            <div class="fila-campos">
+                <div class="campo">
+                    <label for="f-id">Id <span class="requerido" aria-hidden="true">*</span></label>
+                    <input id="f-id" class="control" @bind="_nueva.Id" placeholder="F-01" aria-required="true"
+                           aria-invalid="@Invalido("id")" aria-describedby="ayuda-id err-id" autocomplete="off" />
+                    <span id="ayuda-id" class="ayuda">Letras, dígitos, punto, guion o guion bajo.</span>
+                    <ErrorCampo Problema="_problemaForm" Campo="id" Id="err-id" />
+                </div>
+                <div class="campo">
+                    <label for="f-nombre">Nombre <span class="requerido" aria-hidden="true">*</span></label>
+                    <input id="f-nombre" class="control" @bind="_nueva.Nombre" aria-required="true"
+                           aria-invalid="@Invalido("nombre")" aria-describedby="err-nombre" autocomplete="off" />
+                    <ErrorCampo Problema="_problemaForm" Campo="nombre" Id="err-nombre" />
+                </div>
+            </div>
+            <div class="campo">
+                <label for="f-desc">Descripción</label>
+                <input id="f-desc" class="control" @bind="_nueva.Descripcion" autocomplete="off" />
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primario" disabled="@_enviando"><Icono Nombre="mas" Tam="16" /> Agregar función</button>
+            </div>
+        </form>
+        </div>
+    </section>
+    </text>;
+    private string _modo = ModoExtraer; // el automático es la opción por defecto
+    private DialogoConfirmacion? _dialogo;
+
+    private async Task AlImportarAsync(string mensaje)
+    {
+        _problemaAccion = null;
+        _mensaje = mensaje;
+        await RefrescarAsync();
+        StateHasChanged();
+    }
+    private AgregarFuncionSolicitud _nueva = new();
+    private ProblemaApi? _problemaForm, _problemaAccion;
+    private string? _mensaje;
+    private bool _enviando;
+
+    private string Invalido(string campo) => ErrorCampo.Tiene(_problemaForm, campo) ? "true" : "false";
+
+    private void PedirConfirmar(FuncionDto f) => _dialogo?.Abrir(
+        $"¿Confirmar la función {f.Id}?",
+        $"«{f.Nombre}» quedará como Confirmada en la lista de funciones a evaluar.",
+        "Confirmar función", peligroso: false,
+        () => EjecutarAsync(() => Api.ConfirmarFuncionAsync(Id, f.Id), $"Función {f.Id} confirmada."));
+
+    private void PedirDescartar(FuncionDto f) => _dialogo?.Abrir(
+        $"¿Descartar la función {f.Id}?",
+        $"«{f.Nombre}» dejará de contar en los pendientes y en las métricas. " +
+        (RespuestasDe(f) > 0
+            ? $"Tiene {RespuestasDe(f)} respuestas guardadas en la matriz: no se borran, pero dejan de contar mientras esté descartada."
+            : "Sus respuestas se conservan en la API."),
+        "Descartar función", peligroso: true,
+        () => EjecutarAsync(() => Api.DescartarFuncionAsync(Id, f.Id), $"Función {f.Id} descartada."));
+
+    private async Task EjecutarAsync(Func<Task<RespuestaApi<FuncionDto>>> accion, string exito)
+    {
+        _enviando = true;
+        _problemaAccion = null;
+        _mensaje = null;
+        var r = await accion();
+        if (r.Exito) _mensaje = exito;
+        else _problemaAccion = r.Problema;
+        await RefrescarAsync();
+        _enviando = false;
+        StateHasChanged();
+    }
+
+    private async Task AgregarAsync()
+    {
+        _enviando = true;
+        _problemaForm = null;
+        _mensaje = null;
+        var r = await Api.AgregarFuncionAsync(Id, _nueva);
+        if (r.Exito && r.Valor is not null)
+        {
+            _mensaje = $"Función {r.Valor.Id} agregada (estado {r.Valor.Estado}, origen {r.Valor.Origen}).";
+            _nueva = new AgregarFuncionSolicitud();
+            await RefrescarAsync();
+        }
+        else _problemaForm = r.Problema;
+        _enviando = false;
+    }
+}

@@ -1,0 +1,135 @@
+@page "/"
+@inject ContextoIntegracionWeb Integracion
+@inject ClienteKemApi Api
+
+@* Portada. Sin conexión con la fase previa (creación manual habilitada) es la selección de siempre.
+   Conectado (incremento 9): KEM solo ejecuta; aquí se listan las evaluaciones recibidas para retomarlas. *@
+
+@if (errorCarga is not null)
+{
+    <PageTitle>KEM · Inicio</PageTitle>
+    <FlujoEjecucionNav PasoActual="0" />
+    <Breadcrumb Actual="Inicio" />
+    <h1>KEM</h1>
+    <AlertBox Tipo="AlertBox.TipoAlerta.Error" Titulo="No se pudo cargar la información">
+        <p>@errorCarga</p>
+        <button type="button" class="btn compact" @onclick="CargarAsync">Reintentar</button>
+    </AlertBox>
+}
+else if (modo is null)
+{
+    <PageTitle>KEM · Inicio</PageTitle>
+    <p class="status" role="status">Cargando…</p>
+}
+else if (modo.CreacionManual)
+{
+    <Seleccion />
+}
+else
+{
+    <PageTitle>KEM · Evaluaciones recibidas</PageTitle>
+    <FlujoEjecucionNav PasoActual="0" />
+    <Breadcrumb Actual="Evaluaciones recibidas" />
+    @if (modo.UrlRetornoPredeterminada is { } retorno)
+    {
+        <SectionContent SectionName="@Secciones.Herramientas">
+            <a class="btn" href="@retorno">Ir a @modo.NombreFasePrevia</a>
+        </SectionContent>
+    }
+
+    <h1>Evaluaciones recibidas</h1>
+    <p class="muted identidad"><strong>@IdentidadKem.Nombre — @IdentidadKem.NombreCompleto</strong> · @IdentidadKem.Descripcion · @IdentidadKem.Modulo</p>
+
+    <div class="stack">
+        <AlertBox Tipo="AlertBox.TipoAlerta.Info" Titulo="@($"KEM está conectado a {modo.NombreFasePrevia}")">
+            <p>
+                El proyecto, las subcaracterísticas y las medidas se definen en @modo.NombreFasePrevia. Al pulsar
+                <strong>Evaluar</strong> allí, la evaluación se abre aquí lista para ejecutarse; los resultados vuelven a
+                @modo.NombreFasePrevia.
+            </p>
+        </AlertBox>
+
+        <KemPanel Titulo="Evaluaciones" Id="recibidas">
+            @if (recibidas is null)
+            {
+                <p class="status" role="status">Cargando evaluaciones…</p>
+            }
+            else if (recibidas.Count == 0)
+            {
+                <p class="empty">
+                    Aún no se ha recibido ninguna evaluación. Inicia una desde @modo.NombreFasePrevia con
+                    <strong>Evaluar</strong>.
+                </p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Proyecto</th>
+                                <th scope="col">Evaluador</th>
+                                <th scope="col">Actualizada</th>
+                                <th scope="col">Progreso</th>
+                                <th scope="col"><span class="sr-only">Acciones</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in recibidas)
+                            {
+                                var completa = r.MetricasEjecutables > 0 && r.MetricasCompletadas >= r.MetricasEjecutables;
+                                <tr>
+                                    <th scope="row">
+                                        @r.ProductoSoftware<br />
+                                        <span class="hint">@r.SistemaOrigen · #@r.EvaluacionExternaId@(r.Modulos switch { 0 => "", 1 => " · 1 módulo", var n => $" · {n} módulos" })</span>
+                                    </th>
+                                    <td>@(r.Evaluador ?? "—")</td>
+                                    <td>@r.ActualizadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td style="min-width:160px">
+                                        @if (completa)
+                                        {
+                                            <span class="badge ok">Completa</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@r.MetricasCompletadas / @r.MetricasEjecutables medidas</span>
+                                            <ProgressBar Valor="r.MetricasCompletadas" Maximo="r.MetricasEjecutables" Etiqueta="@($"Progreso de {r.ProductoSoftware}")" />
+                                        }
+                                    </td>
+                                    <td style="text-align:right">
+                                        <a class="btn compact primary" href="@($"/ejecuciones/{r.EjecucionId}/panel")">
+                                            @(completa ? "Ver panel" : r.MetricasCompletadas > 0 ? "Continuar" : "Comenzar")
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </KemPanel>
+    </div>
+}
+
+@code {
+    private ModoKemDto? modo;
+    private IReadOnlyList<EvaluacionRecibidaDto>? recibidas;
+    private string? errorCarga;
+
+    protected override Task OnInitializedAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        errorCarga = null;
+        try
+        {
+            modo = await Integracion.ObtenerModoAsync();
+            if (!modo.CreacionManual)
+                recibidas = await Api.ListarRecibidasAsync();
+        }
+        catch (ErrorApiKem ex)
+        {
+            errorCarga = ex.Message;
+        }
+    }
+}

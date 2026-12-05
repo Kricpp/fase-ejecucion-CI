@@ -83,7 +83,9 @@ public sealed record EjecucionResumenDto(
     DateTimeOffset ActualizadaEn,
     int MetricasSeleccionadas,
     int MetricasEjecutables,
-    int MetricasCompletadas);
+    int MetricasCompletadas,
+    /// <summary>Incremento 9: FasePrevia si la evaluación llegó de la fase previa (su selección no se edita en KEM).</summary>
+    OrigenContexto Origen = OrigenContexto.IngresoProvisional);
 
 public sealed record MetricaPanelDto(
     string Id,

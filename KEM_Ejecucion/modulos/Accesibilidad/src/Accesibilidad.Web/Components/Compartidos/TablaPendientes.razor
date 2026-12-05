@@ -1,0 +1,44 @@
+@if (Pendientes.Count > 0)
+{
+    <div class="tabla-contenedor alta">
+        <table class="tabla">
+            <caption>Pares pendientes (@Pendientes.Count)</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Función</th>
+                    <th scope="col">Criterio</th>
+                    <th scope="col">Nombre del criterio</th>
+                    <th scope="col">Nivel</th>
+                    <th scope="col">Perfiles evaluados</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Visibles)
+                {
+                    <tr>
+                        <td>@p.FuncionNombre <span class="atenuado">(@p.FuncionId)</span></td>
+                        <td><code>@p.CriterioId</code></td>
+                        <td>@p.CriterioNombre</td>
+                        <td><span class="chip chip-nivel">@p.Nivel</span></td>
+                        <td>@Formato.Perfiles(p.PerfilesEvaluadosDelCriterio)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Pendientes.Count > Limite && !_todos)
+    {
+        <button type="button" class="btn btn-fantasma mt-4" @onclick="() => _todos = true">
+            Mostrar los @Pendientes.Count pendientes (se muestran @Limite)
+        </button>
+    }
+}
+
+@code {
+    private const int Limite = 50;
+    private bool _todos;
+
+    [Parameter] public List<ParPendienteDto> Pendientes { get; set; } = new();
+
+    private IEnumerable<ParPendienteDto> Visibles => _todos ? Pendientes : Pendientes.Take(Limite);
+}

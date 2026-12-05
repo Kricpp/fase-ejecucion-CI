@@ -1,0 +1,16 @@
+{
+  "evaluacionId": "00000000-0000-0000-0000-000000000000",
+  "funciones": [
+    { "id": "F-01", "nombre": "Iniciar sesión (sintético)", "descripcion": "Dato sintético: ingreso con usuario y contraseña.", "paginaFuente": "pág. 3", "estado": "Propuesta" },
+    { "id": "F-02", "nombre": "Cerrar sesión (sintético)", "descripcion": "Dato sintético: salida segura del sistema.", "paginaFuente": "pág. 3", "estado": "Confirmada" },
+    { "id": "F-03", "nombre": "Recuperar contraseña (sintético)", "descripcion": "Dato sintético: envío de enlace de recuperación.", "paginaFuente": "pág. 4", "estado": "Propuesta" },
+    { "id": "F-04", "nombre": "Registrar cuenta (sintético)", "descripcion": "Dato sintético: formulario de alta de usuario.", "paginaFuente": "pág. 5", "estado": "Editada" },
+    { "id": "F-05", "nombre": "Buscar registros (sintético)", "descripcion": "Dato sintético: búsqueda por palabra clave.", "paginaFuente": "pág. 7", "estado": "Propuesta" },
+    { "id": "F-06", "nombre": "Ver detalle de registro (sintético)", "descripcion": "Dato sintético: ficha de un registro.", "paginaFuente": "pág. 8", "estado": "Confirmada" },
+    { "id": "F-07", "nombre": "Editar perfil (sintético)", "descripcion": "Dato sintético: cambio de datos personales.", "paginaFuente": "pág. 9", "estado": "Propuesta" },
+    { "id": "F-08", "nombre": "Descargar reporte (sintético)", "descripcion": "Dato sintético: exportación en PDF.", "paginaFuente": "pág. 11", "estado": "Agregada" },
+    { "id": "F-09", "nombre": "Cambiar idioma (sintético)", "descripcion": "Dato sintético: selector de idioma de la interfaz.", "paginaFuente": "pág. 12", "estado": "Propuesta" },
+    { "id": "F-10", "nombre": "Ver ayuda (sintético)", "descripcion": "Dato sintético: página de preguntas frecuentes.", "paginaFuente": "pág. 13", "estado": "Descartada" }
+  ],
+  "idiomasRequeridos": ["es", "en", "pt"]
+}

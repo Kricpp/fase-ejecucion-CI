@@ -1,0 +1,430 @@
+@* Vía automática del paso 2: sube un SRS o manual, muestra la propuesta del LLM en una tabla editable y, tras
+   confirmar, la envía al /importar existente. El archivo se conserva en memoria si la extracción falla. *@
+@inject AccesibilidadClient Api
+
+<div class="pila">
+    <div class="campo">
+        <label for="archivo-srs">SRS o manual de usuario (.docx o .pdf, máximo 10 MB)</label>
+        <InputFile id="archivo-srs" class="control archivo" accept=".docx,.pdf" OnChange="CargarAsync" disabled="@_trabajando"
+                   aria-describedby="ayuda-srs err-archivo-local err-archivo" />
+        <span id="ayuda-srs" class="ayuda">
+            El archivo se procesa en memoria y no se guarda. Su texto se envía al proveedor del LLM: use solo documentos sintéticos o autorizados.
+        </span>
+        @if (_errorLocal is not null)
+        {
+            <p class="error-campo" id="err-archivo-local"><Icono Nombre="alerta" Tam="14" /> <span>@_errorLocal</span></p>
+        }
+        <ErrorCampo Problema="_problema" Campo="archivo" Id="err-archivo" />
+    </div>
+
+    @if (_bytes is not null)
+    {
+        <div class="fila">
+            <span class="chip chip-borde"><Icono Nombre="reporte" Tam="12" /> @_nombre · @Kb(_bytes.Length)</span>
+            <button type="button" class="btn btn-secundario btn-chico" @onclick="ExtraerAsync" disabled="@_trabajando">
+                <Icono Nombre="deshacer" Tam="14" /> Volver a extraer
+            </button>
+        </div>
+    }
+
+    <div role="status" aria-live="polite">
+        @if (_trabajando)
+        {
+            <div class="panel panel-info"><Icono Nombre="reloj" Tam="20" /><p>Extrayendo funciones del documento… puede tardar hasta un minuto.</p></div>
+        }
+        else if (_propuesta is not null)
+        {
+            <p class="vh">Propuesta lista: @_filas.Count funciones y @_idiomas.Count idiomas para revisar.</p>
+        }
+    </div>
+
+    @if (_problema is not null && !ErrorCampo.Tiene(_problema, "archivo"))
+    {
+        <BloqueProblema Problema="_problema" />
+        <p class="pequeno atenuado">Puede volver a intentarlo o cambiar a «Escribir manualmente»: el archivo cargado se conserva.</p>
+    }
+
+    @if (_propuesta is { } p)
+    {
+        <section class="tarjeta pila" aria-labelledby="t-propuesta">
+            <div class="fila separado">
+                <h3 id="t-propuesta" style="margin: 0">Propuesta extraída de «@p.NombreArchivo»</h3>
+                <span class="chip chip-info"><Icono Nombre="info" Tam="12" /> Extraído de documento</span>
+            </div>
+            <p class="pequeno atenuado mb-0">
+                @p.Proveedor · @p.Modelo · @p.CaracteresEnviados de @p.CaracteresDocumento caracteres enviados.
+                Revise y edite antes de importar: nada se guarda hasta pulsar «Confirmar e importar».
+            </p>
+
+            @if (!string.IsNullOrWhiteSpace(p.Notas))
+            {
+                <div class="panel panel-info mb-0"><Icono Nombre="info" Tam="18" /><div><h4>Notas del LLM</h4><p style="white-space: pre-line">@p.Notas</p></div></div>
+            }
+            @if (p.Advertencias.Count > 0)
+            {
+                <div class="panel panel-aviso mb-0">
+                    <Icono Nombre="alerta" Tam="18" />
+                    <div><h4>Advertencias</h4><ul>@foreach (var a in p.Advertencias) { <li>@a</li> }</ul></div>
+                </div>
+            }
+            @if (p.ReglasDeNegocio.Count > 0)
+            {
+                <details>
+                    <summary>Reglas de negocio detectadas (@p.ReglasDeNegocio.Count) · solo informativas, no se importan</summary>
+                    <ul>@foreach (var r in p.ReglasDeNegocio) { <li>@r</li> }</ul>
+                </details>
+            }
+
+            @{
+                var descartadas = _filas.Count(f => f.Estado == EstadoDescartada);
+                var visibles = _filas.Take(_mostrar).ToList();
+            }
+            <section aria-labelledby="t-funciones-propuestas" class="pila">
+                <div class="fila separado">
+                    <h4 id="t-funciones-propuestas" style="margin: 0">Funciones propuestas</h4>
+                    <span class="pequeno atenuado" data-contador-propuesta>
+                        @_filas.Count funciones · @descartadas descartadas · las descartadas no cuentan en las métricas
+                        <span class="solo-angosto"> · origen: Extraída por IA</span>
+                    </span>
+                </div>
+                @if (_filas.Count == 0)
+                {
+                    <p class="atenuado">El LLM no propuso funciones. Use el modo manual para agregarlas.</p>
+                }
+                else
+                {
+                    <div class="tabla-contenedor tabla-propuesta-contenedor">
+                        <table class="tabla tabla-compacta tabla-propuesta">
+                            <caption class="vh">Funciones propuestas por el extractor: @visibles.Count de @_filas.Count</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="col-id">ID</th>
+                                    <th scope="col">Función</th>
+                                    <th scope="col">Descripción</th>
+                                    <th scope="col">Estado</th>
+                                    <th scope="col">Origen</th>
+                                    <th scope="col" class="col-acciones">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (var i = 0; i < visibles.Count; i++)
+                                {
+                                    var f = visibles[i];
+                                    var n = i;
+                                    var descartada = f.Estado == EstadoDescartada;
+                                    <tr class="@(descartada ? "apagada" : "")" data-propuesta="@f.Id">
+                                        <td class="col-id"><code>@f.Id</code></td>
+                                        @if (f.Editando)
+                                        {
+                                            <td>
+                                                <label class="vh" for="@($"px-nom-{n}")">Nombre de @f.Id</label>
+                                                <input id="@($"px-nom-{n}")" class="control control-compacto" @bind="f.Nombre" autocomplete="off" />
+                                            </td>
+                                            <td>
+                                                <label class="vh" for="@($"px-desc-{n}")">Descripción de @f.Id</label>
+                                                <input id="@($"px-desc-{n}")" class="control control-compacto" @bind="f.Descripcion" autocomplete="off" />
+                                            </td>
+                                        }
+                                        else
+                                        {
+                                            <td>
+                                                <strong data-nombre>@f.Nombre</strong>
+                                                @* En pantallas angostas la columna Descripción se oculta y la descripción va aquí, en una línea. *@
+                                                @if (!string.IsNullOrWhiteSpace(f.Descripcion))
+                                                {
+                                                    <button type="button" class="texto-recortado desc-en-funcion @(f.DescripcionAbierta ? "abierto" : "")" data-descripcion-angosta
+                                                            title="@f.Descripcion" aria-expanded="@(f.DescripcionAbierta ? "true" : "false")"
+                                                            @onclick="() => f.DescripcionAbierta = !f.DescripcionAbierta">
+                                                        @f.Descripcion
+                                                    </button>
+                                                }
+                                            </td>
+                                            <td class="col-descripcion">
+                                                @if (string.IsNullOrWhiteSpace(f.Descripcion))
+                                                {
+                                                    <span class="atenuado">—</span>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="texto-recortado @(f.DescripcionAbierta ? "abierto" : "")" data-descripcion
+                                                            title="@f.Descripcion" aria-expanded="@(f.DescripcionAbierta ? "true" : "false")"
+                                                            @onclick="() => f.DescripcionAbierta = !f.DescripcionAbierta">
+                                                        @f.Descripcion
+                                                    </button>
+                                                }
+                                            </td>
+                                        }
+                                        <td>
+                                            <span class="chip @(descartada ? "chip-neutro" : f.Estado == EstadoConfirmada ? "chip-exito" : "chip-borde")" data-estado-propuesta>
+                                                <Icono Nombre="@(descartada ? "x" : f.Estado == EstadoConfirmada ? "check" : "circulo")" Tam="12" /> @f.Estado
+                                            </span>
+                                        </td>
+                                        <td data-origen>Extraída por IA</td>
+                                        <td class="col-acciones">
+                                            <div class="grupo-botones acciones-compactas">
+                                                @if (f.Editando)
+                                                {
+                                                    <button type="button" class="btn btn-secundario btn-mini" title="Listo" @onclick="() => f.Editando = false">
+                                                        <Icono Nombre="check" Tam="14" /> <span class="texto-accion">Listo</span><span class="vh"> con @f.Id</span>
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn btn-secundario btn-mini" disabled="@(f.Estado == EstadoConfirmada)" title="Confirmar"
+                                                            @onclick="() => f.Estado = EstadoConfirmada">
+                                                        <Icono Nombre="check" Tam="14" /> <span class="texto-accion">Confirmar</span><span class="vh"> @f.Id</span>
+                                                    </button>
+                                                    <button type="button" class="btn btn-peligro-borde btn-mini" disabled="@descartada" title="Descartar"
+                                                            @onclick="() => f.Estado = EstadoDescartada">
+                                                        <Icono Nombre="papelera" Tam="14" /> <span class="texto-accion">Descartar</span><span class="vh"> @f.Id</span>
+                                                    </button>
+                                                    <button type="button" class="btn btn-fantasma btn-mini btn-icono" aria-label="@($"Editar {f.Id}")"
+                                                            title="Editar nombre y descripción" @onclick="() => f.Editando = true">
+                                                        <Icono Nombre="lapiz" Tam="14" />
+                                                    </button>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (_filas.Count > _mostrar)
+                    {
+                        <div>
+                            <button type="button" class="btn btn-secundario btn-chico" data-mostrar-mas @onclick="() => _mostrar += PorPagina">
+                                Mostrar más (@Math.Min(PorPagina, _filas.Count - _mostrar) de @(_filas.Count - _mostrar) restantes)
+                            </button>
+                        </div>
+                    }
+                }
+            </section>
+
+            <fieldset aria-describedby="ayuda-idiomas-propuesta">
+                <legend>Idiomas requeridos</legend>
+                @if (_idiomas.Count == 0)
+                {
+                    <p class="atenuado" id="ayuda-idiomas-propuesta" data-sin-idiomas>
+                        El documento no menciona idiomas. Agrega los que el sistema debe soportar.
+                    </p>
+                }
+                else
+                {
+                    <p class="vh" id="ayuda-idiomas-propuesta">Idiomas propuestos. Cada uno se puede quitar.</p>
+                }
+                <ul class="chips-idiomas" role="list">
+                    @foreach (var codigo in _idiomas)
+                    {
+                        var c = codigo;
+                        <li>
+                            <span class="chip chip-idioma" title="Código ISO: @c" data-idioma="@c">
+                                @Formato.Idioma(c)
+                                <button type="button" class="chip-quitar" aria-label="@($"Quitar {Formato.Idioma(c)}")"
+                                        title="@($"Quitar {Formato.Idioma(c)}")" @onclick="() => _idiomas.Remove(c)">
+                                    <Icono Nombre="x" Tam="12" />
+                                </button>
+                            </span>
+                        </li>
+                    }
+                </ul>
+                @if (_agregandoIdioma)
+                {
+                    var disponibles = Formato.Idiomas.Where(i => !_idiomas.Contains(i.Codigo)).ToList();
+                    <div class="fila" style="align-items: flex-end">
+                        <div class="campo" style="flex: 0 1 260px">
+                            <label for="px-idioma-nuevo">Idioma a agregar</label>
+                            <select id="px-idioma-nuevo" class="control" @bind="_idiomaNuevo">
+                                <option value="">Seleccione…</option>
+                                @foreach (var (codigo, nombre) in disponibles)
+                                {
+                                    <option value="@codigo">@nombre</option>
+                                }
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-secundario btn-chico" @onclick="AgregarIdioma" disabled="@string.IsNullOrEmpty(_idiomaNuevo)">
+                            <Icono Nombre="check" Tam="14" /> Agregar
+                        </button>
+                        <button type="button" class="btn btn-fantasma btn-chico" @onclick="() => (_agregandoIdioma, _idiomaNuevo) = (false, null)">Cancelar</button>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-secundario btn-chico" data-agregar-idioma @onclick="() => _agregandoIdioma = true">
+                        <Icono Nombre="mas" Tam="14" /> Agregar idioma
+                    </button>
+                }
+            </fieldset>
+
+            <BloqueProblema Problema="_problemaImportar" />
+
+            <div class="grupo-botones">
+                <button type="button" class="btn btn-primario" @onclick="PedirImportar" disabled="@(_trabajando || _filas.Count == 0)">
+                    <Icono Nombre="check" Tam="16" /> Confirmar e importar
+                </button>
+                <button type="button" class="btn btn-secundario" @onclick="Descartar" disabled="@_trabajando">Descartar propuesta</button>
+            </div>
+        </section>
+    }
+</div>
+
+<DialogoConfirmacion @ref="_dialogo" />
+
+@code {
+    private const long MaximoBytes = 10L * 1024 * 1024;
+
+    private const string EstadoPropuesta = "Propuesta", EstadoConfirmada = "Confirmada", EstadoDescartada = "Descartada";
+
+    /// <summary>Filas visibles de a 15; "Mostrar más" agrega otras 15.</summary>
+    private const int PorPagina = 15;
+
+    /// <summary>Función propuesta en la vista previa; se importa con el estado elegido aquí.</summary>
+    private sealed class FilaPropuesta
+    {
+        public string? Id { get; set; }
+        public string? Nombre { get; set; }
+        public string? Descripcion { get; set; }
+        public string Estado { get; set; } = EstadoPropuesta;
+        public bool Editando { get; set; }
+        public bool DescripcionAbierta { get; set; }
+    }
+
+    private int _mostrar = PorPagina;
+
+    [Parameter, EditorRequired] public Guid EvaluacionId { get; set; }
+
+    /// <summary>Se invoca tras importar con éxito (mensaje para el usuario).</summary>
+    [Parameter] public EventCallback<string> AlImportar { get; set; }
+
+    private DialogoConfirmacion? _dialogo;
+    private byte[]? _bytes;
+    private string _nombre = "", _mime = "";
+    private string? _errorLocal;
+    private bool _trabajando;
+    private ProblemaApi? _problema, _problemaImportar;
+    private ResultadoExtraccionDto? _propuesta;
+    private List<FilaPropuesta> _filas = new();
+    private List<string> _idiomas = new();
+    private bool _agregandoIdioma;
+    private string? _idiomaNuevo;
+
+    private static string Kb(long bytes) => bytes < 1024 * 1024 ? $"{bytes / 1024.0:0.#} KB" : $"{bytes / 1024.0 / 1024.0:0.#} MB";
+
+    private async Task CargarAsync(InputFileChangeEventArgs e)
+    {
+        _errorLocal = null;
+        _problema = null;
+        var archivo = e.File;
+        var extension = Path.GetExtension(archivo.Name).ToLowerInvariant();
+        if (extension is not (".docx" or ".pdf"))
+        {
+            _errorLocal = $"«{archivo.Name}» no es .docx ni .pdf.";
+            return;
+        }
+        if (archivo.Size > MaximoBytes)
+        {
+            _errorLocal = $"«{archivo.Name}» pesa {Kb(archivo.Size)}; el máximo es 10 MB.";
+            return;
+        }
+
+        _trabajando = true;
+        try
+        {
+            await using var flujo = archivo.OpenReadStream(MaximoBytes);
+            using var memoria = new MemoryStream();
+            await flujo.CopyToAsync(memoria);
+            (_bytes, _nombre, _mime) = (memoria.ToArray(), archivo.Name, archivo.ContentType);
+        }
+        catch (IOException)
+        {
+            _errorLocal = "No se pudo leer el archivo seleccionado.";
+            _trabajando = false;
+            return;
+        }
+        await ExtraerAsync();
+    }
+
+    private async Task ExtraerAsync()
+    {
+        if (_bytes is null) return;
+        _trabajando = true;
+        _problema = null;
+        _problemaImportar = null;
+        StateHasChanged();
+
+        var r = await Api.ExtraerFuncionesAsync(EvaluacionId, _bytes, _nombre, _mime);
+        if (r.Exito && r.Valor is not null)
+        {
+            _propuesta = r.Valor;
+            _filas = r.Valor.Importacion.Funciones
+                .Select(f => new FilaPropuesta { Id = f.Id, Nombre = f.Nombre, Descripcion = f.Descripcion })
+                .ToList();
+            _mostrar = PorPagina;
+            _idiomas = r.Valor.Importacion.IdiomasRequeridos.Distinct().ToList();
+            (_agregandoIdioma, _idiomaNuevo) = (false, null);
+        }
+        else _problema = r.Problema; // el archivo se conserva en _bytes
+        _trabajando = false;
+    }
+
+    /// <summary>Agrega el idioma elegido; el selector ya excluye los presentes, así que no hay duplicados.</summary>
+    private void AgregarIdioma()
+    {
+        if (!string.IsNullOrEmpty(_idiomaNuevo) && !_idiomas.Contains(_idiomaNuevo)) _idiomas.Add(_idiomaNuevo);
+        (_agregandoIdioma, _idiomaNuevo) = (false, null);
+    }
+
+
+    private void Descartar()
+    {
+        _propuesta = null;
+        _filas = new();
+        _idiomas = new();
+        _problemaImportar = null;
+    }
+
+    private ImportacionFuncionesDto Contrato() => new()
+    {
+        EvaluacionId = EvaluacionId.ToString(),
+        Funciones = _filas.Select(f => new FuncionImportacionDto
+        {
+            Id = f.Id?.Trim(),
+            Nombre = f.Nombre?.Trim(),
+            Descripcion = string.IsNullOrWhiteSpace(f.Descripcion) ? null : f.Descripcion.Trim(),
+            Estado = f.Estado,
+        }).ToList(),
+        IdiomasRequeridos = _idiomas.ToList(),
+    };
+
+    private void PedirImportar()
+    {
+        var contrato = Contrato();
+        _dialogo?.Abrir(
+            $"¿Importar {contrato.Funciones.Count} funciones?",
+            $"Se crearán {contrato.Funciones.Count} funciones ({contrato.Funciones.Count(f => f.Estado == EstadoConfirmada)} confirmadas, " +
+            $"{contrato.Funciones.Count(f => f.Estado == EstadoPropuesta)} propuestas y {contrato.Funciones.Count(f => f.Estado == EstadoDescartada)} descartadas) " +
+            $"y se registrarán {contrato.IdiomasRequeridos.Count} idiomas requeridos: " +
+            $"{Formato.NombresIdiomas(contrato.IdiomasRequeridos)}.",
+            "Confirmar e importar", peligroso: false,
+            () => ImportarAsync(contrato));
+    }
+
+    private async Task ImportarAsync(ImportacionFuncionesDto contrato)
+    {
+        _trabajando = true;
+        _problemaImportar = null;
+        StateHasChanged();
+        var r = await Api.ImportarFuncionesAsync(EvaluacionId, contrato);
+        _trabajando = false;
+        if (!r.Exito || r.Valor is null)
+        {
+            _problemaImportar = r.Problema;
+            StateHasChanged();
+            return;
+        }
+        var mensaje = $"Se importaron {r.Valor.FuncionesCreadas} funciones y {r.Valor.IdiomasRegistrados} idiomas desde «{_nombre}».";
+        Descartar();
+        _bytes = null;
+        await AlImportar.InvokeAsync(mensaje);
+    }
+}

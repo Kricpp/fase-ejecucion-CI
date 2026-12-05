@@ -1,0 +1,133 @@
+@page "/evaluaciones/{Id:guid}/resultados"
+@inherits PaginaEvaluacion
+
+<PageTitle>Resultados · Accesibilidad</PageTitle>
+
+@if (Cargando)
+{
+    <p role="status">Cargando resultados…</p>
+}
+else if (ProblemaCarga is not null)
+{
+    <h1 tabindex="-1">Resultados</h1>
+    <BloqueProblema Problema="ProblemaCarga" />
+}
+else if (Evaluacion is { } e)
+{
+    <EncabezadoEvaluacion Evaluacion="e" Pendientes="Pendientes" Seccion="resultados">
+        <Acciones>
+            <button type="button" class="btn btn-secundario" @onclick="ConsultarAsync" disabled="@_consultando">Actualizar</button>
+            <a class="btn btn-secundario" href="@($"evaluaciones/{Id}/reporte")"><Icono Nombre="reporte" Tam="16" /> Ver reporte</a>
+        </Acciones>
+    </EncabezadoEvaluacion>
+
+    @if (_consultando)
+    {
+        <p role="status">Consultando a la API…</p>
+    }
+    else if (_respuesta is { TienePendientes: true })
+    {
+        <AvisoPendientes EvaluacionId="Id" Problema="_respuesta.Problema" />
+    }
+    else if (_respuesta is { Exito: false })
+    {
+        <BloqueProblema Problema="_respuesta.Problema" />
+    }
+    else if (_respuesta?.Valor is { } m)
+    {
+        <p class="pequeno atenuado">Valores calculados por la API para el nivel objetivo <strong>@m.NivelObjetivo</strong>. La interfaz no recalcula nada.</p>
+
+        <ResumenGlobal X21="m.X21" PerfilesSinDatos="m.PerfilesSinDatos" Idiomas="m.Idiomas"
+                       IndiceGeneralPorcentaje="m.IndiceGeneralPorcentaje" Avisos="m.Avisos" />
+
+        <h2 class="seccion">Resultados por perfil</h2>
+        <div class="cuadricula-2">
+            @foreach (var p in m.Perfiles)
+            {
+                var idTitulo = $"perfil-{p.Perfil}";
+                <section class="tarjeta pila" aria-labelledby="@idTitulo" data-prueba="@($"perfil-{p.Perfil}")">
+                    <div class="fila separado">
+                        <h3 id="@idTitulo" style="font-size: var(--fs-lg); margin: 0">Perfil @Formato.Perfil(p.Perfil)</h3>
+                        <span data-prueba="rango-chip"><ChipRango Rango="@p.Rango" Etiqueta="@p.RangoEtiqueta" Grande="true" /></span>
+                    </div>
+
+                    <div>
+                        <div class="fila" style="align-items: baseline">
+                            <span class="cifra" data-prueba="x21-perfil">@Formato.Numero(p.X21)</span>
+                            <span class="etiqueta-cifra">X21 del perfil (UAc-1-G)</span>
+                        </div>
+                        @if (p.X21 is { } x)
+                        {
+                            <div class="barra-progreso mt-4" aria-hidden="true"><span style="@AnchoBarra(x)"></span></div>
+                        }
+                        <p class="pequeno atenuado mt-4 mb-0">
+                            A = @p.A funciones usables de B = @p.B funciones con criterios verificados.
+                        </p>
+                    </div>
+
+                    <dl class="lista-datos">
+                        <dt>Rango</dt><dd data-prueba="rango">@Formato.Rango(p.Rango, p.RangoEtiqueta)</dd>
+                        <dt>Umbral</dt><dd>@Formato.Umbral(p.Umbral, p.AlcanzaUmbral)</dd>
+                    </dl>
+
+                    <TablaNiveles Niveles="p.Niveles" />
+
+                    <details open="@(p.Incumplimientos.Count > 0)">
+                        <summary>Incumplimientos (@p.Incumplimientos.Count)</summary>
+                        <TablaIncumplimientos Items="p.Incumplimientos" />
+                    </details>
+
+                    <details>
+                        <summary>Funciones (@p.Funciones.Count)</summary>
+                        <div class="tabla-contenedor">
+                            <table class="tabla">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Función</th>
+                                        <th scope="col" class="num">Criterios contados</th>
+                                        <th scope="col">Usable</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var f in p.Funciones)
+                                    {
+                                        <tr>
+                                            <td>@f.Nombre <span class="atenuado">(@f.FuncionId)</span></td>
+                                            <td class="num">@f.CriteriosContados</td>
+                                            <td>
+                                                @switch (f.Usable)
+                                                {
+                                                    case true: <span class="chip chip-exito"><Icono Nombre="check" Tam="12" /> Sí</span> break;
+                                                    case false: <span class="chip chip-peligro"><Icono Nombre="x" Tam="12" /> No</span> break;
+                                                    default: <span class="chip chip-neutro"><Icono Nombre="menos" Tam="12" /> No entra en B</span> break;
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </section>
+            }
+        </div>
+    }
+}
+
+@code {
+    private RespuestaApi<ResultadoMetricasDto>? _respuesta;
+    private bool _consultando;
+
+    protected override Task CargarAsync() => ConsultarAsync();
+
+    /// <summary>Solo presentación: ancho de la barra = valor de X21 que envió la API.</summary>
+    private static string AnchoBarra(double x21) =>
+        $"width: {(Math.Clamp(x21, 0, 1) * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+
+    private async Task ConsultarAsync()
+    {
+        _consultando = true;
+        _respuesta = await Api.ObtenerResultadosAsync(Id);
+        _consultando = false;
+    }
+}

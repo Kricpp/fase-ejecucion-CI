@@ -1,0 +1,122 @@
+@page "/metricas"
+@inject AccesibilidadClient Api
+
+<PageTitle>Métricas · Accesibilidad</PageTitle>
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 tabindex="-1">Métricas</h1>
+        <p class="subtitulo">Resultados de todas las evaluaciones, tal como los calcula la API (GET /evaluaciones/{id}/resultados).</p>
+    </div>
+</div>
+
+@if (_cargando)
+{
+    <p role="status">Consultando resultados…</p>
+}
+else if (_problema is not null)
+{
+    <BloqueProblema Problema="_problema" />
+}
+else if (_filas.Count == 0)
+{
+    <section class="vacio" aria-labelledby="t-vacio">
+        <Icono Nombre="metricas" Tam="40" />
+        <h2 id="t-vacio">Aún no hay evaluaciones</h2>
+        <p class="atenuado">Las métricas aparecen cuando una evaluación tiene todas sus respuestas.</p>
+        <a class="btn btn-primario" href="evaluaciones/nueva"><Icono Nombre="mas" Tam="16" /> Crear evaluación</a>
+    </section>
+}
+else
+{
+    <ul class="cuadricula" style="list-style: none; padding: 0; margin: 0">
+        @foreach (var (ev, r) in _filas)
+        {
+            var idT = $"m-{ev.Id:N}";
+            <li>
+                <article class="tarjeta tarjeta-eval" aria-labelledby="@idT">
+                    <div class="cabecera-chips">
+                        <div class="chips">
+                            @foreach (var p in ev.PerfilesEvaluados)
+                            {
+                                <span class="chip chip-perfil"><span class="vh">Perfil </span>@Formato.Perfil(p)</span>
+                            }
+                        </div>
+                        <span class="chip chip-nivel"><span class="vh">Nivel objetivo </span>@ev.NivelObjetivo</span>
+                    </div>
+                    <h2 id="@idT">@ev.Sistema</h2>
+
+                    @if (r.Valor is { } m)
+                    {
+                        <div class="fila" style="align-items: baseline">
+                            <span class="cifra">@Formato.Porcentaje(m.IndiceGeneralPorcentaje)</span>
+                            <span class="etiqueta-cifra">índice general</span>
+                        </div>
+                        <dl class="lista-datos">
+                            <dt>X21</dt><dd>@Formato.Numero(m.X21)</dd>
+                            <dt>X22</dt><dd>@Formato.Numero(m.Idiomas.X22)</dd>
+                        </dl>
+                        <ul class="pila" style="list-style: none; padding: 0; margin: 0; gap: var(--sp-2)">
+                            @foreach (var p in m.Perfiles)
+                            {
+                                <li class="fila separado">
+                                    <span class="pequeno">@Formato.Perfil(p.Perfil)</span>
+                                    <ChipRango Rango="@p.Rango" Etiqueta="@p.RangoEtiqueta" />
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else if (r.TienePendientes)
+                    {
+                        <div class="panel panel-aviso mb-0">
+                            <Icono Nombre="reloj" Tam="18" />
+                            <p>Faltan respuestas: <strong>@(r.Problema!.Total ?? r.Problema.Pendientes!.Count)</strong> pares pendientes.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="panel panel-peligro mb-0">
+                            <Icono Nombre="alerta" Tam="18" />
+                            <p>@(r.Problema?.Title ?? "No se pudieron obtener los resultados.")</p>
+                        </div>
+                    }
+
+                    <div class="pie">
+                        <span class="fecha"><Icono Nombre="calendario" Tam="14" /> @Formato.FechaCorta(ev.Fecha)</span>
+                        <a class="btn btn-secundario btn-chico" href="@($"evaluaciones/{ev.Id}/{(r.TienePendientes ? "respuestas" : "resultados")}")">
+                            @(r.TienePendientes ? "Ir a la matriz" : "Ver resultados")<span class="vh"> de @ev.Sistema</span>
+                        </a>
+                    </div>
+                </article>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<(EvaluacionResumenDto Evaluacion, RespuestaApi<ResultadoMetricasDto> Resultado)> _filas = new();
+    private ProblemaApi? _problema;
+    private bool _cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var lista = await Api.ListarEvaluacionesAsync();
+        if (!lista.Exito || lista.Valor is null)
+        {
+            _problema = lista.Problema;
+            _cargando = false;
+            return;
+        }
+
+        // Una consulta de resultados por evaluación (la API no ofrece un agregado global).
+        using var limite = new SemaphoreSlim(4);
+        var tareas = lista.Valor.Select(async ev =>
+        {
+            await limite.WaitAsync();
+            try { return (ev, await Api.ObtenerResultadosAsync(ev.Id)); }
+            finally { limite.Release(); }
+        });
+        _filas = (await Task.WhenAll(tareas)).ToList();
+        _cargando = false;
+    }
+}

@@ -54,10 +54,18 @@ si no hay, la primera pendiente.
   `ResumenSeleccion`) para no duplicarlos.
 - Un cambio incompatible creará `Contratos.V2` y rutas `/api/v2`, manteniendo V1 mientras existan consumidores.
 
-## Integración futura con fases previas
-- `OrigenContexto.FasePrevia` está reservado para el contexto recibido de las fases existentes; el ingreso actual es
-  `IngresoProvisional`, un adaptador reemplazable.
-- Contratos de salida (resultados por métrica y consolidación por subcaracterística) se definirán en el incremento 8.
+## Integración con la fase previa (incremento 9)
+- Detalle completo en `docs/INTEGRACION_FRAMEWORK.md`. Rutas `/api/v1/integracion/*` protegidas con `X-Kem-Clave`.
+- `POST /api/v1/integracion/evaluaciones` (`IniciarEvaluacionExternaSolicitud` → `EvaluacionExternaDto`): crea (201) o reabre
+  (200) la ejecución con `OrigenContexto.FasePrevia`, idempotente por (sistema, id externo).
+- `GET /api/v1/integracion/evaluaciones/{sistema}/{id}` y `…/resultados` (`ResultadosEvaluacionExternaDto`: A, B, X por medida
+  y promedio por subcaracterística, sin ponderar).
+- `GET /api/v1/ejecuciones/{id}/vinculo` (`VinculoEjecucionDto`, 204 si no tiene) para KEM.Web.
+- `urlRetorno` opcional en el `POST` (botón «Volver a Framework»).
+- Modo conectado (clave configurada): `POST /api/v1/ejecuciones` → 403 (`OperacionNoPermitida`); `PUT …/seleccion` de una
+  evaluación recibida → 403 en cualquier modo. `Kem:CreacionManual` fuerza el modo.
+- Lecturas para KEM.Web: `GET /api/v1/configuracion/modo` (`ModoKemDto`), `GET /api/v1/ejecuciones/recibidas`
+  (`EvaluacionRecibidaDto`). `EjecucionResumenDto` agrega `Origen` (campo nuevo, compatible).
 
 ## Revisión de funciones (incremento 3 · ULe-1-G y UAp-1-G)
 Base: `/api/v1/ejecuciones/{id}/metricas/{metricaId}/revision-funciones`. Todas las mutaciones devuelven

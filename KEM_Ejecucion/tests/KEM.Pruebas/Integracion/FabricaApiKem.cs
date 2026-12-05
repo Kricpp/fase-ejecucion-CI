@@ -57,11 +57,16 @@ public class FabricaApiKem : WebApplicationFactory<Program>
 
     protected virtual void RegistrarServiciosDePrueba(IServiceCollection services) { }
 
+    /// <summary>"true"/"false" fuerza el modo; "" deja la regla por defecto (sin clave de integración = manual).</summary>
+    protected virtual string CreacionManual => "true";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Kem", cadenaPruebas);
         builder.UseSetting("Kem:DatosDemostracion:Ruta", RutaDatosDemostracion ?? Path.Combine(Path.GetTempPath(), $"kem-sin-demo-{Guid.NewGuid():N}"));
+        // Determinista frente a variables de entorno del equipo: las pruebas generales usan la creación manual.
+        builder.UseSetting("Kem:CreacionManual", CreacionManual);
         builder.ConfigureTestServices(RegistrarServiciosDePrueba);
     }
 

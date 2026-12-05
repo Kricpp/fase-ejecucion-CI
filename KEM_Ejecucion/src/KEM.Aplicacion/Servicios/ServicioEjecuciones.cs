@@ -16,13 +16,17 @@ public sealed class ServicioEjecuciones(
     ServicioCatalogo catalogo,
     IRegistroEstrategiasMetrica estrategias,
     IReloj reloj,
-    IGeneradorIdentificadores ids)
+    IGeneradorIdentificadores ids,
+    OpcionesIntegracion integracion)
 {
     public const int LimiteListadoMaximo = 50;
 
     public async Task<EjecucionDto> CrearAsync(CrearEjecucionSolicitud solicitud, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(solicitud);
+        if (!integracion.CreacionManual)
+            throw new OperacionNoPermitida(
+                $"KEM está conectado a {integracion.NombreFasePrevia}: las evaluaciones se inician desde allí, no se crean en KEM.");
         var contexto = new ContextoEvaluacion(
             solicitud.ProductoSoftware, solicitud.Descripcion, solicitud.Evaluador, OrigenContexto.IngresoProvisional);
         var ejecucion = new Ejecucion(ids.Nuevo(), contexto, reloj.Ahora, catalogo.VersionCatalogo);
@@ -41,7 +45,7 @@ public sealed class ServicioEjecuciones(
         {
             var total = PanelEjecucion.Calcular(cat, e).Total;
             return new EjecucionResumenDto(e.Id, e.Contexto.ProductoSoftware, e.ActualizadaEn,
-                total.Seleccionadas, total.Ejecutables, total.Completadas);
+                total.Seleccionadas, total.Ejecutables, total.Completadas, e.Contexto.Origen);
         }).ToList();
     }
 
@@ -49,6 +53,10 @@ public sealed class ServicioEjecuciones(
     {
         ArgumentNullException.ThrowIfNull(solicitud);
         var ejecucion = await ObtenerEntidadAsync(id, ct);
+        // El proyecto y las medidas de una evaluación recibida los define la fase previa (incremento 9).
+        if (ejecucion.Contexto.Origen == OrigenContexto.FasePrevia)
+            throw new OperacionNoPermitida(
+                "La selección de esta evaluación la define la fase previa; modifícala allí y vuelve a enviarla a KEM.");
         var seleccion = SeleccionEjecucion.Restaurar(
             catalogo.CatalogoSeleccionable(),
             solicitud.Subcaracteristicas ?? [],

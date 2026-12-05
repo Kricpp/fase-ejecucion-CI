@@ -1,0 +1,19 @@
+# Lo que NO entra a la imagen (BuildKit usa este archivo por estar junto al Dockerfile).
+**/bin/
+**/obj/
+**/.vs/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.zip
+**/secrets.json
+**/.env*
+**/appsettings.Development.json
+KEM_Recursos_Actualizados_*/
+KEM_Ayudas_ULe4_Completas/
+KEM_Correccion_Learnability/
+docs/
+deploy/
+tests/
+modulos/Accesibilidad/tests/
+modulos/Accesibilidad/herramientas/

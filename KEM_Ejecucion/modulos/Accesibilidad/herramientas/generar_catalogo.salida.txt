@@ -1,0 +1,2 @@
+Criterios: 86 {'A': 31, 'AA': 24, 'AAA': 31}
+Notas del piloto retiradas de las preguntas:

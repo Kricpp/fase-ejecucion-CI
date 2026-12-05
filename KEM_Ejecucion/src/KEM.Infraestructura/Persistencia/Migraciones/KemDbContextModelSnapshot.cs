@@ -312,6 +312,52 @@ namespace KEM.Infraestructura.Persistencia.Migraciones
                     b.ToTable("SeleccionSubcaracteristicas", (string)null);
                 });
 
+            modelBuilder.Entity("KEM.Infraestructura.Persistencia.VinculoIntegracionRegistro", b =>
+                {
+                    b.Property<string>("SistemaOrigen")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("EvaluacionExternaId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EjecucionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EvaluacionAccesibilidadId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("EvaluacionProteccionErroresId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("MetricasSolicitadas")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("UrlRetorno")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("SistemaOrigen", "EvaluacionExternaId");
+
+                    b.HasIndex("ActualizadoEn");
+
+                    b.HasIndex("EjecucionId")
+                        .IsUnique();
+
+                    b.ToTable("VinculosIntegracion", (string)null);
+                });
+
             modelBuilder.Entity("KEM.Infraestructura.Persistencia.EstadoMetricaRegistro", b =>
                 {
                     b.HasOne("KEM.Infraestructura.Persistencia.EjecucionRegistro", null)
@@ -370,6 +416,15 @@ namespace KEM.Infraestructura.Persistencia.Migraciones
                 {
                     b.HasOne("KEM.Infraestructura.Persistencia.EjecucionRegistro", null)
                         .WithMany("Subcaracteristicas")
+                        .HasForeignKey("EjecucionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KEM.Infraestructura.Persistencia.VinculoIntegracionRegistro", b =>
+                {
+                    b.HasOne("KEM.Infraestructura.Persistencia.EjecucionRegistro", null)
+                        .WithMany()
                         .HasForeignKey("EjecucionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

@@ -1,0 +1,37 @@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuracion
+
+@* Enlaces a los módulos integrados (Accesibilidad y Protección contra errores), que se ejecutan como aplicaciones
+   propias dentro de KEM_Ejecucion/modulos. Las URL se leen de «Modulos» en appsettings.json; un módulo sin URL
+   configurada no se muestra, así que sin configuración el menú queda igual que antes. *@
+@if (_modulos.Count > 0)
+{
+    <div class="nav-label">MÓDULOS INTEGRADOS</div>
+    <nav class="nav" aria-label="Módulos integrados">
+        @foreach (var m in _modulos)
+        {
+            <a class="nav-item" href="@m.Url" target="_blank" rel="noopener" title="@m.Titulo (se abre en otra pestaña)">
+                <span class="circle">@m.Numero</span> @m.Texto
+            </a>
+        }
+    </nav>
+}
+
+@code {
+    private sealed record Modulo(int Numero, string Texto, string Titulo, string Url);
+
+    private List<Modulo> _modulos = [];
+
+    protected override void OnInitialized()
+    {
+        _modulos = new[]
+        {
+            (Clave: "Accesibilidad", Texto: "Accesibilidad", Titulo: "Accesibilidad · UAc-1-G, UAc-2-S"),
+            (Clave: "ProteccionErrores", Texto: "Protección contra errores", Titulo: "Protección contra errores de usuario · UEp-1-G, UEp-2-S, UEp-3-S"),
+        }
+        .Select(d => (d.Texto, d.Titulo, Url: Configuracion[$"Modulos:{d.Clave}:Url"]))
+        .Where(d => Uri.TryCreate(d.Url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps))
+        .Select((d, i) => new Modulo(i + 1, d.Texto, d.Titulo, d.Url!))
+        .ToList();
+    }
+}

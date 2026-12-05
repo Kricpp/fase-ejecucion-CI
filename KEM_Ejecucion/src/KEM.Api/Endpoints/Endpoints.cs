@@ -33,8 +33,9 @@ public static class Endpoints
                 return TypedResults.Created($"/api/v1/ejecuciones/{dto.Id}", dto);
             })
             .WithName("CrearEjecucion")
-            .WithSummary("Crea una ejecución con el contexto provisional del producto evaluado.")
+            .WithSummary("Crea una ejecución con el contexto provisional del producto evaluado (403 si KEM está conectado a la fase previa).")
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         g.MapGet("/", async (ServicioEjecuciones s, CancellationToken ct, int limite = 10) =>
@@ -63,7 +64,8 @@ public static class Endpoints
         g.MapPut("/{id:guid}/seleccion", async (Guid id, GuardarSeleccionSolicitud solicitud, ServicioEjecuciones s, CancellationToken ct) =>
                 TypedResults.Ok(await s.GuardarSeleccionAsync(id, solicitud, ct)))
             .WithName("GuardarSeleccion")
-            .WithSummary("Guarda la selección (validada contra el catálogo). Excluir métricas con avance exige confirmarCambiosConResultados=true; el avance se conserva.")
+            .WithSummary("Guarda la selección (validada contra el catálogo). Excluir métricas con avance exige confirmarCambiosConResultados=true; el avance se conserva. 403 si la evaluación vino de la fase previa.")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);

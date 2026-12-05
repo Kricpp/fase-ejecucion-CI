@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- dotnet user-secrets (solo Development). Los secretos viven en %APPDATA%\Microsoft\UserSecrets\kem-modulo-accesibilidad, fuera del repositorio.
+         Id propio de la copia integrada en KEM (el original usa accesibilidad-api-tesis): así la configuración de
+         PostgreSQL de esta copia no afecta a la app original. -->
+    <UserSecretsId>kem-modulo-accesibilidad</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
+    <!-- Fija la dependencia transitiva por GHSA-v5pm-xwqc-g5wc (2.3.0 es vulnerable; corregida en 2.7.5). -->
+    <PackageReference Include="Microsoft.OpenApi" Version="2.13.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Catálogo de criterios (sección 6): se copia a bin/Datos y se carga al iniciar. -->
+    <Content Include="..\..\Datos\criterios_catalogo.json" Link="Datos\criterios_catalogo.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Accesibilidad.Infraestructura\Accesibilidad.Infraestructura.csproj" />
+  </ItemGroup>
+
+</Project>

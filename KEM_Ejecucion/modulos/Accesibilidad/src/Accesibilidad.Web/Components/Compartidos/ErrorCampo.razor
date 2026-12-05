@@ -1,0 +1,28 @@
+@* Mensajes de error de la API para un campo concreto (clave de "errors" del ProblemDetails). *@
+@if (Mensajes.Count > 0)
+{
+    <p class="error-campo" id="@Id">
+        <Icono Nombre="alerta" Tam="14" />
+        <span>@string.Join(" ", Mensajes)</span>
+    </p>
+}
+
+@code {
+    [Parameter] public ProblemaApi? Problema { get; set; }
+
+    /// <summary>Clave del campo en "errors" (sin distinguir mayúsculas), p. ej. "sistema" o "idiomas[0].codigo".</summary>
+    [Parameter, EditorRequired] public string Campo { get; set; } = "";
+
+    /// <summary>Id del párrafo, para enlazarlo con aria-describedby desde el control.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    private List<string> Mensajes => ErroresDe(Problema, Campo);
+
+    public static List<string> ErroresDe(ProblemaApi? problema, string campo) =>
+        problema?.Errors?
+            .Where(e => string.Equals(e.Key, campo, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(e => e.Value)
+            .ToList() ?? new List<string>();
+
+    public static bool Tiene(ProblemaApi? problema, string campo) => ErroresDe(problema, campo).Count > 0;
+}

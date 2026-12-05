@@ -1,0 +1,106 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navegacion
+@inject IJSRuntime JS
+
+<a class="saltar" href="@EnlaceContenido">Saltar al contenido</a>
+
+<div class="app @(_colapsada ? "colapsada" : "")">
+    <div class="columna-barra">
+    <div class="barra">
+        <div class="barra-interior">
+            <div class="marca">
+                <span class="marca-logo"><Icono Nombre="logo" Tam="22" /></span>
+                <span class="marca-texto">Accesibilidad<small>WCAG 2.2 · ISO/IEC 25023</small></span>
+            </div>
+
+            <nav id="nav-principal" aria-label="Navegación principal">
+                <ul class="nav-lista">
+                    @foreach (var item in Items)
+                    {
+                        <li>
+                            <a class="nav-item" href="@item.Ruta" title="@(_colapsada ? item.Texto : null)"
+                               aria-current="@(EsActivo(item.Ruta) ? "page" : null)">
+                                <Icono Nombre="@item.Icono" Tam="20" />
+                                <span class="nav-texto">@item.Texto</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+
+            <div class="barra-pie">
+                <button type="button" class="nav-item" aria-pressed="@(_tema == "light" ? "true" : "false")"
+                        title="@(_colapsada ? "Modo claro" : null)" @onclick="AlternarTemaAsync">
+                    <Icono Nombre="@(_tema == "light" ? "sol" : "luna")" Tam="20" />
+                    <span class="nav-texto">Modo claro</span>
+                </button>
+                <button type="button" class="nav-item boton-colapsar" aria-controls="nav-principal"
+                        aria-expanded="@(_colapsada ? "false" : "true")"
+                        title="@(_colapsada ? "Expandir menú" : null)" @onclick="AlternarBarraAsync">
+                    <Icono Nombre="@(_colapsada ? "expandir" : "contraer")" Tam="20" />
+                    <span class="nav-texto">@(_colapsada ? "Expandir menú" : "Contraer menú")</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <main id="contenido" class="contenido" tabindex="-1">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet role="alert">
+    Ocurrió un error inesperado.
+    <a href="." class="reload">Recargar</a>
+    <span class="dismiss" aria-hidden="true">🗙</span>
+</div>
+
+@code {
+    private static readonly (string Ruta, string Texto, string Icono)[] Items =
+    {
+        ("evaluaciones", "Evaluaciones", "evaluaciones"),
+        ("metricas", "Métricas", "metricas"),
+        ("catalogo", "Catálogo", "catalogo"),
+        ("configuracion", "Configuración", "configuracion"),
+    };
+
+    private bool _colapsada;
+    private string _tema = "dark";
+
+    private string RutaActual => Navegacion.ToBaseRelativePath(Navegacion.Uri).Split('?', '#')[0];
+
+    private string EnlaceContenido => Navegacion.Uri.Split('#')[0] + "#contenido";
+
+    /// <summary>"Evaluaciones" queda activo también en la portada y dentro de una evaluación.</summary>
+    private bool EsActivo(string ruta)
+    {
+        var actual = RutaActual;
+        if (ruta == "evaluaciones") return actual == "" || actual == "evaluaciones" || actual.StartsWith("evaluaciones/");
+        return actual == ruta || actual.StartsWith(ruta + "/");
+    }
+
+    protected override void OnInitialized() => Navegacion.LocationChanged += AlCambiarUbicacion;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _tema = await JS.InvokeAsync<string>("interfazAcc.temaActual");
+        _colapsada = await JS.InvokeAsync<string?>("interfazAcc.leer", "acc-barra") == "colapsada";
+        StateHasChanged();
+    }
+
+    private async Task AlternarTemaAsync() =>
+        _tema = await JS.InvokeAsync<string>("interfazAcc.establecerTema", _tema == "light" ? "dark" : "light");
+
+    private async Task AlternarBarraAsync()
+    {
+        _colapsada = !_colapsada;
+        await JS.InvokeVoidAsync("interfazAcc.guardar", "acc-barra", _colapsada ? "colapsada" : "expandida");
+    }
+
+    private void AlCambiarUbicacion(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Navegacion.LocationChanged -= AlCambiarUbicacion;
+}

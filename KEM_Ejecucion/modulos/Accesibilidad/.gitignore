@@ -1,0 +1,16 @@
+bin/
+obj/
+.vs/
+*.user
+*.db
+*.db-shm
+*.db-wal
+TestResults/
+
+# Configuración local con secretos (p. ej. GROQ_API_KEY). Copie appsettings.Development.json.example.
+**/appsettings.Development.json
+.env
+
+# dotnet user-secrets vive fuera del repo (%APPDATA%\Microsoft\UserSecrets); por si alguien copia el archivo aquí:
+secrets.json
+*.user.json
