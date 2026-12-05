@@ -1,0 +1,106 @@
+@*
+    Bloque común de resultados de una métrica: título (nombre en español + código ISO y nombre técnico en inglés como
+    referencia), tarjetas de variables, resultado, fórmula con sustitución de valores, resumen, estado y acciones (ficha y
+    navegación). Solo presenta valores calculados en el Dominio: no calcula nada. Distingue explícitamente un resultado 0
+    (Evaluada), «No aplica» (B = 0 según la regla de la métrica) y «Pendiente» (registro incompleto). Cada métrica pasa
+    su propia fórmula y escala (no se impone A/B ni porcentaje).
+*@
+@using KEM.Aplicacion.Contratos.V1
+
+<div class="metric-result">
+    <div class="proc-head">
+        <div>
+            <span class="eyebrow">@Metrica.Id · @Metrica.NombreIso</span>
+            <h2 id="@IdTitulo" tabindex="-1">@Metrica.Nombre</h2>
+        </div>
+        <span class="chip @ClaseEstado">@TextoEstado</span>
+    </div>
+    <div class="metrics @(Variables.Count + 1 >= 4 ? "metrics-4" : "")">
+        <div class="metric result">
+            <span>@EtiquetaResultado</span>
+            <strong>@ValorMostrado</strong>
+            @if (Escala is not null) { <span class="hint">@Escala</span> }
+        </div>
+        @foreach (var v in Variables)
+        {
+            <div class="metric"><span>@v.Etiqueta</span><strong>@v.Valor</strong>@if (v.Descripcion is not null) { <span class="hint">@v.Descripcion</span> }</div>
+        }
+    </div>
+    <p class="formula-line">
+        <b>Fórmula:</b> @Formula
+        @if (Estado == EstadoResultado.Evaluada && Sustitucion is not null) { <span> · @Sustitucion = <b>@Valor</b></span> }
+        else if (Estado == EstadoResultado.NoAplica) { <span> · @(MotivoNoAplica ?? "B = 0: el resultado no aplica.")</span> }
+        else if (Estado == EstadoResultado.Pendiente) { <span> · Se calcula al completar el registro.</span> }
+    </p>
+    @if (Resumen is not null) { <p class="muted">@Resumen</p> }
+    @ChildContent
+    @if (Navegacion is not null || (RutaFicha is not null && Estado != EstadoResultado.Pendiente))
+    {
+        <div class="actions proc-footer">
+            @Navegacion
+            @if (RutaFicha is not null && Estado != EstadoResultado.Pendiente)
+            {
+                <span class="tools">
+                    @Acciones
+                    <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />@TextoFicha</a>
+                </span>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    public enum EstadoResultado { Pendiente, Evaluada, NoAplica }
+
+    /// <summary>Tarjeta de una variable de la fórmula (A, B u otra cifra de apoyo).</summary>
+    public sealed record Variable(string Etiqueta, string Valor, string? Descripcion = null);
+
+    [Parameter, EditorRequired] public MetricaDto Metrica { get; set; } = default!;
+    [Parameter, EditorRequired] public EstadoResultado Estado { get; set; }
+    /// <summary>Valor ya formateado por el núcleo (porcentaje, proporción, etc.).</summary>
+    [Parameter] public string? Valor { get; set; }
+    [Parameter] public string EtiquetaResultado { get; set; } = "Resultado";
+    [Parameter, EditorRequired] public string Formula { get; set; } = "";
+    /// <summary>Fórmula con los valores sustituidos, p. ej. «X = 2 / 4».</summary>
+    [Parameter] public string? Sustitucion { get; set; }
+    /// <summary>Escala o interpretación del valor (p. ej. «0 a 1; más alto es mejor»).</summary>
+    [Parameter] public string? Escala { get; set; }
+    [Parameter] public IReadOnlyList<Variable> Variables { get; set; } = [];
+    [Parameter] public string? Resumen { get; set; }
+    [Parameter] public string? MotivoNoAplica { get; set; }
+    [Parameter] public string? RutaFicha { get; set; }
+    [Parameter] public string TextoFicha { get; set; } = "Descargar ficha";
+    [Parameter] public string? IdTitulo { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Navegacion { get; set; }
+    [Parameter] public RenderFragment? Acciones { get; set; }
+
+    private string ValorMostrado => Estado switch
+    {
+        EstadoResultado.Evaluada => Valor ?? "—",
+        EstadoResultado.NoAplica => "No aplica",
+        _ => "Pendiente"
+    };
+
+    private string TextoEstado => Estado switch
+    {
+        EstadoResultado.Evaluada => "Evaluada",
+        EstadoResultado.NoAplica => "No aplicable",
+        _ => "Pendiente"
+    };
+
+    private string ClaseEstado => Estado switch
+    {
+        EstadoResultado.Evaluada => "ok",
+        EstadoResultado.NoAplica => "",
+        _ => "warn"
+    };
+
+    /// <summary>Estado a partir de un resultado del núcleo (null = pendiente; Aplica = false → No aplica).</summary>
+    public static EstadoResultado EstadoDe(bool? aplica) => aplica switch
+    {
+        null => EstadoResultado.Pendiente,
+        true => EstadoResultado.Evaluada,
+        false => EstadoResultado.NoAplica
+    };
+}

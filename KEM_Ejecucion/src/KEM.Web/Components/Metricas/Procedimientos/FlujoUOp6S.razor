@@ -1,0 +1,385 @@
+@*
+    UOp-6-S · Undo capability (prototipo M6), migrado a Blazor.
+    Etapas: 1 Evaluación · 2 Resultados. Inventario previo (tareas priorizadas; el procedimiento se consulta en el manual,
+    sin maquetas) reemplazable en datos-demostracion/UOp-6-S. Ficha HTML Ficha_KEM_UOp-6-S.html generada en el servidor.
+*@
+@using KEM.Dominio.Metricas.CapacidadDeshacer
+@inherits FlujoProcedimientoBase<EvaluacionCapacidadDeshacerDto, AccionCapacidadDeshacer>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">Indicaciones</button>
+    <button class="btn" type="button" disabled="@(Dto is null)" @onclick="() => dialogo = Dialogo.Nueva">Nueva evaluación</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">EVALUACIÓN DE OPERABILIDAD</div>
+    <nav class="nav" aria-label="Etapas de evaluación">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var paso = i;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)"
+                    disabled="@(Dto is null)" @onclick="() => NavegarAsync(paso)">
+                <span class="circle">@(paso + 1)</span> @Pasos[paso]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    <p class="muted">@(e.Paso == EvaluacionCapacidadDeshacer.PasoEvaluacion ? "Revise las tareas y marque Sí o No." : "Resultado y ficha de evaluación.")</p>
+    <p class="status error" role="alert">@Error</p>
+    <p class="status" role="status">@aviso</p>
+    @if (e.Encabezado.Alcance is { } alcance)
+    {
+        <p class="notice warn" role="status"><b>@(alcance.Ilustrativo ? "Inventario ilustrativo anterior." : "Recurso propuesto, autorizado para la demostración.")</b> @alcance.Etiqueta</p>
+        @if (alcance.ActualizacionDisponible)
+        {
+            <div class="notice warn" role="status">
+                <p>@(alcance.Aviso ?? "El alcance configurado cambió después de iniciar esta evaluación.")</p>
+                <button class="btn compact" type="button" disabled="@Ocupado" @onclick="AbrirCargar">Actualizar alcance</button>
+            </div>
+        }
+    }
+
+    @if (e.Paso == EvaluacionCapacidadDeshacer.PasoEvaluacion)
+    {
+        <section class="stage" aria-labelledby="@Id("h0")">
+            <h2 id="@Id("h0")" class="sr-only" tabindex="-1">Evaluación</h2>
+            <div class="panel proc-form">
+                <div class="proc-head"><h3>Datos de evaluación</h3><span class="chip">@(e.Fuente.Length > 0 ? e.Fuente : "Sin inventario")</span></div>
+                <div class="form-grid form-grid-3">
+                    <div>
+                        <label for="@Id("sis")">Sistema</label>
+                        <input id="@Id("sis")" type="text" readonly value="@e.Sistema" />
+                    </div>
+                    <div>
+                        <label for="@Id("eva")">Evaluador</label>
+                        <input id="@Id("eva")" type="text" maxlength="200" placeholder="Nombre y apellido" value="@e.Evaluador" disabled="@Ocupado"
+                               @onchange="ev => EjecutarAsync(new UdDatos(Txt(ev), null))" />
+                    </div>
+                    <div>
+                        <label for="@Id("fec")">Fecha</label>
+                        <input id="@Id("fec")" type="date" value="@e.Fecha" disabled="@Ocupado" @onchange="ev => EjecutarAsync(new UdDatos(null, Txt(ev)))" />
+                    </div>
+                </div>
+            </div>
+            <p class="hint panel-hint">Ya tiene disponibles las tareas priorizadas por módulo; consulte el procedimiento de cada una. Responda según lo que ofrece el sistema. Un aviso mostrado <b>después</b> de ejecutar la acción no cuenta como confirmación.</p>
+            <div class="ud-toolbar">
+                <select aria-label="Filtrar por módulo" @onchange="ev => filtroModulo = Txt(ev)">
+                    <option value="" selected="@(filtroModulo.Length == 0)">Todos los módulos</option>
+                    @foreach (var m in e.Modulos) { <option value="@m.Id" selected="@(m.Id == filtroModulo)">@m.Nombre</option> }
+                </select>
+                <input type="text" placeholder="Buscar tarea" aria-label="Buscar tarea" value="@busqueda" @oninput="ev => busqueda = Txt(ev)" />
+                <label class="hint"><input type="checkbox" checked="@soloPendientes" @onchange="ev => soloPendientes = ev.Value is true" /> Solo sin completar</label>
+                <span class="hint count-right">@e.Respondidas de @e.Total tareas respondidas</span>
+            </div>
+            <div class="panel">
+                <div class="progress-track" role="progressbar" aria-label="Tareas respondidas" aria-valuenow="@e.Respondidas" aria-valuemin="0" aria-valuemax="@e.Total">
+                    <div class="progress-fill" style="width:@Ancho(e.Respondidas, e.Total)"></div>
+                </div>
+                <div class="table-wrap">
+                    <table class="ud-table">
+                        <thead><tr><th scope="col">Tarea priorizada</th><th scope="col">1. Deshacer la acción</th><th scope="col">2. Confirmar antes de ejecutar</th><th scope="col">3. Necesidad de protección</th><th scope="col">Observación</th></tr></thead>
+                        <tbody>
+                            @{ var visibles = Visibles(e); }
+                            @if (visibles.Count == 0)
+                            {
+                                <tr><td colspan="5" class="empty">@(e.Total == 0 ? EvaluacionCapacidadDeshacer.MensajeSinTareas : "No hay tareas para los filtros seleccionados.")</td></tr>
+                            }
+                            @foreach (var t in visibles)
+                            {
+                                var completa = e.TareasCompletas.Contains(t.Id);
+                                <tr @key="t.Id" class="@(resaltar && !completa ? "error-row" : "")">
+                                    <td>
+                                        <b>@t.Nombre</b>
+                                        <div class="hint">@NombreModulo(e, t)</div>
+                                        @Etiquetas(t)
+                                        @Procedimiento(e, t)
+                                    </td>
+                                    <td>
+                                        <p>Después de completar esta tarea, ¿el sistema permite deshacer la acción y recuperar el estado anterior?</p>
+                                        @Opciones(t, PreguntaDeshacer.Deshacer, t.Deshacer, "¿Permite deshacer?")
+                                    </td>
+                                    <td>
+                                        <p>Antes de completar esta tarea, ¿el sistema pide confirmar si realmente desea realizarla?</p>
+                                        @Opciones(t, PreguntaDeshacer.Confirmar, t.Confirmar, "¿Solicita confirmación?")
+                                        <p class="hint" style="margin-top:10px">Ej.: «¿Está seguro de eliminar este registro?».</p>
+                                    </td>
+                                    <td>
+                                        @if (t.Deshacer == true || t.Confirmar == true)
+                                        {
+                                            <div class="automatic">Esta tarea ya permite deshacer la acción o pide confirmación.</div>
+                                        }
+                                        else if (t.Deshacer == false && t.Confirmar == false)
+                                        {
+                                            <p>Si esta tarea se realiza por error, ¿debería el sistema pedir confirmación antes o permitir deshacerla después?</p>
+                                            @Opciones(t, PreguntaDeshacer.Necesita, t.Necesita, "¿Debería contar con protección?")
+                                        }
+                                        else
+                                        {
+                                            <p class="hint">@EvaluacionCapacidadDeshacer.MensajeResponderAnteriores</p>
+                                        }
+                                    </td>
+                                    <td style="min-width:200px">
+                                        <label class="field" for="@Id("obs-" + t.Id)">Observación (opcional)</label>
+                                        <textarea id="@Id("obs-" + t.Id)" class="notearea" rows="3" maxlength="3000" value="@t.Observacion"
+                                                  @onchange="ev => ObservarAsync(t, Txt(ev))"></textarea>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="actions proc-footer">
+                <div>
+                    <span class="hint" role="status">@(e.Pendientes > 0 ? $"Faltan {e.Pendientes} tareas por responder." : "Todas las tareas están respondidas.")</span><br />
+                    <button class="link-btn" type="button" disabled="@Ocupado" @onclick="AbrirCargar">Cargar inventario previo</button>
+                </div>
+                <button class="btn primary" type="button" disabled="@(Ocupado || e.Total == 0)" @onclick="ContinuarAsync">Continuar a resultados →</button>
+            </div>
+        </section>
+    }
+    else
+    {
+        var r = e.Resultado;
+        <section class="stage" aria-labelledby="@Id("h1")">
+            <h2 id="@Id("h1")" class="sr-only" tabindex="-1">Resultados</h2>
+            <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(r?.Aplica)" Valor="@r?.Valor" Formula="X = A / B"
+                          Sustitucion="@($"X = {e.A} / {e.B}")" Escala="Proporción de 0 % a 100 %; más alto es mejor."
+                          MotivoNoAplica="B = 0: no se identificaron tareas que requieran protección."
+                          Variables="@([new("A · Con protección", $"{e.A}", "Permiten deshacer o solicitan confirmación."), new("B · Deben tener protección", $"{e.B}", "Ya tienen protección o deberían tenerla."), new("Sin protección necesaria", $"{e.SinProteccion}", "Tareas de B sin ninguna opción.")])" />
+            <div class="panel">
+                <h3>Cobertura de protección</h3>
+                <p class="muted">Cada tarea se cuenta una sola vez, aunque tenga ambas opciones. Criticidad y frecuencia ordenan la revisión; no ponderan el resultado.</p>
+                <div class="dist-bar" role="img" aria-label="@($"Con protección {e.A}, deberían tenerla {e.SinProteccion}, fuera de B {e.FueraDeB}")">
+                    <span style="width:@Ancho(e.A, e.B);background:#4f46e5"></span>
+                    <span style="width:@Ancho(e.SinProteccion, e.B);background:#edb85c"></span>
+                </div>
+                <div class="legend">
+                    <span><i style="background:#4f46e5"></i>Con protección: @e.A</span>
+                    <span><i style="background:#edb85c"></i>Deberían tenerla: @e.SinProteccion</span>
+                    <span>Fuera de B: @e.FueraDeB</span>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="proc-head"><h3>Ficha de evaluación</h3><span class="hint">@e.Fecha</span></div>
+                <p><b>@e.Sistema</b></p>
+                <p class="hint">Evaluador: @(e.Evaluador.Length > 0 ? e.Evaluador : "Sin registrar") · @e.Total tareas evaluadas</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th scope="col">Tarea / módulo</th><th scope="col">Deshacer</th><th scope="col">Confirmación</th><th scope="col">Debería tener protección*</th><th scope="col">A</th><th scope="col">B</th><th scope="col">Resultado / observación</th></tr></thead>
+                        <tbody>
+                            @foreach (var t in e.Tareas)
+                            {
+                                var prot = EvaluacionCapacidadDeshacer.Protegida(t);
+                                <tr>
+                                    <td>
+                                        <b>@t.Nombre</b>
+                                        <p class="hint">@NombreModulo(e, t)</p>
+                                        @Etiquetas(t)
+                                        @Procedimiento(e, t)
+                                    </td>
+                                    <td>@SiNo(t.Deshacer)</td>
+                                    <td>@SiNo(t.Confirmar)</td>
+                                    <td>@(prot ? "Ya tiene" : SiNo(t.Necesita))</td>
+                                    <td>@(prot ? 1 : 0)</td>
+                                    <td>@(EvaluacionCapacidadDeshacer.Incluida(t) ? 1 : 0)</td>
+                                    <td>@Resultado(t)<p class="hint pre-wrap">@t.Observacion</p></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="hint">* Se pregunta cuando no permite deshacer ni solicita confirmación.</p>
+            </div>
+            <div class="actions proc-footer">
+                <button class="btn" type="button" @onclick="() => NavegarAsync(0)">Volver a la evaluación</button>
+                <span class="tools">
+                    <button class="btn" type="button" @onclick="ImprimirAsync">Imprimir / PDF</button>
+                    @if (r is not null) { <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a> }
+                </span>
+            </div>
+        </section>
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Comenzar evaluación →</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Nueva" OnCerrar="Cerrar" Titulo="¿Empezar una nueva evaluación?">
+    <ChildContent><p class="muted">Se borrarán todas las respuestas, observaciones y datos del evaluador. Se conservarán las tareas y sus referencias al manual.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="NuevaAsync">Empezar de cero</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Cargar" OnCerrar="Cerrar" Titulo="Cargar inventario previo">
+    <ChildContent>
+        <p class="muted">@Dto?.TareasAlcanceConfigurado tareas · @Dto?.SistemaAlcanceConfigurado. Se reemplazarán las tareas actuales y se borrarán las respuestas.</p>
+        <p class="hint">Inventario configurado en <code>datos-demostracion/UOp-6-S/</code> (reemplazable sin recompilar).</p>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="CargarAsync">Cargar inventario</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static readonly string[] Pasos = ["Evaluación", "Resultados"];
+    private static readonly Dictionary<string, int> Rango = new() { ["Alta"] = 0, ["Media"] = 1, ["Baja"] = 2 };
+
+    private enum Dialogo { Ninguno, Nueva, Cargar }
+
+    private Dialogo dialogo;
+    private bool enfocar, resaltar, soloPendientes;
+    private string filtroModulo = "", busqueda = "";
+    private string? aviso;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionCapacidadDeshacerDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionCapacidadDeshacerDto dto) => dto.IndicacionesVistas;
+    protected override AccionCapacidadDeshacer AccionIndicacionesVistas() => new UdIndicacionesVistas();
+    protected override void ReiniciarEstadoLocal() => LimpiarFiltros();
+
+    private void LimpiarFiltros()
+    {
+        dialogo = Dialogo.Ninguno; aviso = null;
+        filtroModulo = busqueda = ""; soloPendientes = resaltar = false;
+    }
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? "";
+    private static string SiNo(bool? v) => v == true ? "Sí" : "No";
+    private static string Ancho(int parte, int total) =>
+        (total <= 0 ? 0 : parte * 100m / total).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+    private static string NombreModulo(EvaluacionCapacidadDeshacerDto e, TareaDeshacer t) =>
+        e.Modulos.FirstOrDefault(m => m.Id == t.Modulo)?.Nombre ?? "";
+
+    /// <summary><c>outcome(t)</c> del prototipo.</summary>
+    private static string Resultado(TareaDeshacer t) =>
+        EvaluacionCapacidadDeshacer.Protegida(t)
+            ? (t.Deshacer == true && t.Confirmar == true ? "Deshacer y confirmación" : t.Deshacer == true ? "Permite deshacer" : "Solicita confirmación")
+            : EvaluacionCapacidadDeshacer.Incluida(t) ? "Requiere protección" : "No requiere protección";
+
+    /// <summary><c>visibleTasks()</c>: filtros y orden por criticidad y luego frecuencia (Alta → Baja).</summary>
+    private List<TareaDeshacer> Visibles(EvaluacionCapacidadDeshacerDto e)
+    {
+        var q = busqueda.ToLowerInvariant();
+        return e.Tareas
+            .Where(t => (filtroModulo.Length == 0 || t.Modulo == filtroModulo)
+                        && (!soloPendientes || !e.TareasCompletas.Contains(t.Id))
+                        && (q.Length == 0 || string.Join(' ', new[] { t.Nombre }.Concat(t.Pasos).Append(NombreModulo(e, t))).ToLowerInvariant().Contains(q)))
+            .OrderBy(t => Rango.GetValueOrDefault(t.Criticidad, 3)).ThenBy(t => Rango.GetValueOrDefault(t.Frecuencia, 3))
+            .ToList();
+    }
+
+    private RenderFragment Etiquetas(TareaDeshacer t) => __builder =>
+    {
+        <div class="task-tags">
+            @if (t.Criticidad.Length > 0) { <span class="chip @(t.Criticidad == "Alta" ? "warn" : "")">Criticidad: @t.Criticidad</span> }
+            @if (t.Frecuencia.Length > 0) { <span class="chip">Frecuencia: @t.Frecuencia</span> }
+            @if (t.Criticidad.Length == 0 && t.Frecuencia.Length == 0) { <span class="chip">Criticidad y frecuencia sin definir</span> }
+        </div>
+    };
+
+    /// <summary>Manual específico de la tarea o, si no hay, el repositorio general indicando qué buscar.</summary>
+    private static RenderFragment Procedimiento(EvaluacionCapacidadDeshacerDto e, TareaDeshacer t) => __builder =>
+    {
+        @if ((t.ManualUrl ?? e.ManualUrl) is { } url)
+        {
+            <p><a class="btn compact" href="@url" target="_blank" rel="noopener noreferrer" aria-label="@($"Consultar procedimiento · {t.Nombre}")">Consultar procedimiento ↗</a></p>
+            @if (t.ManualUrl is null) { <p class="hint">En el repositorio, busca «@(t.Consulta ?? t.Nombre)».</p> }
+        }
+    };
+
+    private RenderFragment Opciones(TareaDeshacer t, PreguntaDeshacer pregunta, bool? actual, string etiqueta) => __builder =>
+    {
+        <div class="binary" role="group" aria-label="@($"{etiqueta} · {t.Nombre}")">
+            @foreach (var v in new[] { true, false })
+            {
+                var valor = v;
+                <label class="choice">
+                    <input type="radio" name="@Id($"{t.Id}-{pregunta}")" checked="@(actual == valor)" disabled="@Ocupado"
+                           @onchange="() => EjecutarAsync(new UdResponder(t.Id, pregunta, valor))" />
+                    @(valor ? "Sí" : "No")
+                </label>
+            }
+        </div>
+    };
+
+    private void Cerrar() => dialogo = Dialogo.Ninguno;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!enfocar || Dto is null) return;
+        enfocar = false;
+        await EnfocarAsync(Id($"h{Math.Clamp(Dto.Paso, 0, 1)}"));
+    }
+
+    private async Task NavegarAsync(int paso)
+    {
+        if (paso == EvaluacionCapacidadDeshacer.PasoResultados) { await ContinuarAsync(); return; }
+        aviso = null;
+        var cambia = Dto?.Paso != paso;
+        if (await EjecutarAsync(new UdNavegar(paso)) && cambia) { resaltar = false; enfocar = true; }
+    }
+
+    /// <summary><c>go('results')</c>: si faltan respuestas resalta las filas, activa «Solo sin completar» y avisa.</summary>
+    private async Task ContinuarAsync()
+    {
+        if (Dto is null) return;
+        if (Dto.Total == 0) { aviso = EvaluacionCapacidadDeshacer.MensajeSinTareas; return; }
+        if (Dto.Pendientes > 0)
+        {
+            if (Dto.Paso != EvaluacionCapacidadDeshacer.PasoEvaluacion) await EjecutarAsync(new UdNavegar(0));
+            resaltar = true; filtroModulo = busqueda = ""; soloPendientes = true;
+            aviso = $"Responda las {Dto.Pendientes} tareas que faltan antes de continuar.";
+            return;
+        }
+        aviso = null;
+        if (await EjecutarAsync(new UdNavegar(EvaluacionCapacidadDeshacer.PasoResultados))) { resaltar = false; enfocar = true; }
+    }
+
+    private async Task ObservarAsync(TareaDeshacer t, string texto)
+    {
+        if (texto.Trim() == t.Observacion) return;
+        await EjecutarAsync(new UdObservar(t.Id, texto));
+    }
+
+    private void AbrirCargar()
+    {
+        if (Dto is { TareasAlcanceConfigurado: 0 }) { aviso = "No hay un inventario previo configurado para esta métrica."; return; }
+        dialogo = Dialogo.Cargar;
+    }
+
+    private async Task CargarAsync()
+    {
+        if (await EjecutarAsync(new UdCargarAlcance()))
+        {
+            LimpiarFiltros();
+            aviso = "Inventario cargado.";
+        }
+    }
+
+    private async Task NuevaAsync()
+    {
+        if (await EjecutarAsync(new UdNuevaEvaluacion()))
+        {
+            LimpiarFiltros();
+            aviso = "Nueva evaluación lista.";
+            enfocar = true;
+        }
+    }
+}

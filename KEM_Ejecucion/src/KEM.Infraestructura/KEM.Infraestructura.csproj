@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>KEM.Infraestructura</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KEM.Aplicacion\KEM.Aplicacion.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- EF Core + proveedor PostgreSQL (Npgsql) compatible con EF Core 10.0.15 (docs/DECISIONES.md, D-03). -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- Lectura de texto de PDF para validar documentos y preparar la extracción futura (D-20). Apache-2.0. -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.15" />
+    <!-- Solo en diseño: generación de migraciones con la herramienta local dotnet-ef. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="KEM.Pruebas" />
+  </ItemGroup>
+</Project>

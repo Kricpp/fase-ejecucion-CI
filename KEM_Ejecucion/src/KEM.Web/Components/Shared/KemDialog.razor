@@ -1,0 +1,42 @@
+@* Diálogo modal (estilo L_M1 dialog / .dialog-header / .dialog-body / .dialog-footer) sin JavaScript propio. *@
+@if (Abierto)
+{
+    <div class="kem-backdrop" @onclick="CerrarAsync"></div>
+    <div class="kem-dialog @Clase" role="dialog" aria-modal="true" aria-labelledby="@IdTitulo" @onkeydown="TeclaAsync">
+        <div class="dialog-header">
+            <h2 id="@IdTitulo">@Titulo</h2>
+            <button type="button" class="btn compact" @ref="botonCerrar" @onclick="CerrarAsync" aria-label="Cerrar">
+                <Icono Nombre="cerrar" />
+            </button>
+        </div>
+        <div class="dialog-body">@ChildContent</div>
+        @if (Pie is not null)
+        {
+            <div class="dialog-footer">@Pie</div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public bool Abierto { get; set; }
+    [Parameter] public EventCallback OnCerrar { get; set; }
+    [Parameter, EditorRequired] public string Titulo { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Pie { get; set; }
+    /// <summary>Clase adicional (p. ej. <c>manual-dialog</c> para el visor documental, más ancho).</summary>
+    [Parameter] public string? Clase { get; set; }
+
+    private readonly string IdTitulo = $"dlg-{Guid.NewGuid():N}";
+    private ElementReference botonCerrar;
+    private bool estabaAbierto;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Abierto && !estabaAbierto) await botonCerrar.FocusAsync();
+        estabaAbierto = Abierto;
+    }
+
+    private Task CerrarAsync() => OnCerrar.InvokeAsync();
+
+    private Task TeclaAsync(KeyboardEventArgs e) => e.Key == "Escape" ? CerrarAsync() : Task.CompletedTask;
+}

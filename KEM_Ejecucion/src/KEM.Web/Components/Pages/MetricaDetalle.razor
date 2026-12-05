@@ -1,0 +1,84 @@
+@page "/metricas/{Id}"
+@inject ClienteKemApi Api
+
+<PageTitle>KEM · @(detalle?.Metrica.Nombre ?? Id)</PageTitle>
+
+<FlujoEjecucionNav PasoActual="0" EjecucionId="Ejecucion" />
+<Breadcrumb Elementos="@([("Usabilidad", VolverHref), (detalle?.NombreSubcaracteristica ?? "…", null)])" Actual="@Id" />
+<SectionContent SectionName="@Secciones.Herramientas">
+    <a class="btn" href="@VolverHref">Volver a la selección</a>
+</SectionContent>
+
+@if (error is not null)
+{
+    <h1>@Id</h1>
+    <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@error</p></AlertBox>
+}
+else if (detalle is null)
+{
+    <p class="status" role="status">Cargando…</p>
+}
+else
+{
+    <h1>@detalle.Metrica.Nombre</h1>
+    <div class="stack">
+        <KemPanel>
+            <MetricIntroduction Metrica="detalle.Metrica" NombreSubcaracteristica="@detalle.NombreSubcaracteristica"
+                                Introduccion="detalle.Introduccion" />
+        </KemPanel>
+
+        <KemPanel Titulo="Ficha de catálogo">
+            <div class="table-wrap">
+                <table>
+                    <tbody>
+                        <tr><th scope="row">Identificador</th><td>@detalle.Metrica.Id</td></tr>
+                        <tr><th scope="row">Nombre ISO/IEC 25023</th><td>@detalle.Metrica.NombreIso</td></tr>
+                        <tr><th scope="row">Subcaracterística</th><td>@detalle.NombreSubcaracteristica</td></tr>
+                        <tr><th scope="row">Tipo de medida</th><td>@Presentacion.Tipo(detalle.Metrica.Tipo)</td></tr>
+                        <tr><th scope="row">Disponibilidad</th><td><AvailabilityBadge Disponibilidad="detalle.Metrica.Disponibilidad" /></td></tr>
+                        <tr><th scope="row">Prototipo de referencia</th><td>@(detalle.Metrica.ReferenciaPrototipo ?? "Sin prototipo recibido")</td></tr>
+                        <tr><th scope="row">Fórmula</th><td>@(detalle.Metrica.Formula ?? "Pendiente de verificación")<span class="hint" style="display:block">@detalle.Metrica.FuenteFormula</span></td></tr>
+                        <tr><th scope="row">Versión de la métrica</th><td>@detalle.Metrica.VersionMetrica</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            @if (detalle.Metrica.Pendientes.Count > 0)
+            {
+                <h3 style="margin-top:16px">Pendientes registrados</h3>
+                <ul>
+                    @foreach (var p in detalle.Metrica.Pendientes) { <li>@p</li> }
+                </ul>
+            }
+            @if (detalle.Metrica.Disponibilidad != DisponibilidadMetrica.Implementada)
+            {
+                <AlertBox Tipo="AlertBox.TipoAlerta.Advertencia">
+                    <p>Esta métrica aún no está implementada en .NET; su ejecución no está habilitada.</p>
+                </AlertBox>
+            }
+        </KemPanel>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "ejecucion")] public Guid? Ejecucion { get; set; }
+
+    private MetricaDetalleDto? detalle;
+    private string? error;
+
+    private string VolverHref => Ejecucion is null ? "/" : $"/ejecuciones/{Ejecucion}/seleccion";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        error = null;
+        detalle = null;
+        try
+        {
+            detalle = await Api.ObtenerMetricaAsync(Id);
+        }
+        catch (ErrorApiKem ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

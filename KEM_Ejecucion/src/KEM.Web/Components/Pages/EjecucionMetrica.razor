@@ -1,0 +1,145 @@
+@page "/ejecuciones/{EjecucionId:guid}/metricas/{MetricaId}"
+@inject ClienteKemApi Api
+
+<PageTitle>KEM · @(nav?.Detalle.Metrica.Nombre ?? MetricaId)</PageTitle>
+
+<FlujoEjecucionNav PasoActual="2" EjecucionId="EjecucionId" Producto="@nav?.ProductoSoftware" PanelDisponible="true"
+                   Subcaracteristica="@nav?.Detalle.NombreSubcaracteristica" MetricaId="@(nav is null ? null : MetricaId)" />
+<Breadcrumb Elementos="@([("Panel de ejecución", RutaPanel), (nav?.Detalle.NombreSubcaracteristica ?? "…", null)])" Actual="@MetricaId" />
+@if (nav is null || !TieneFlujo)
+{
+    @* Con flujo registrado, la barra superior la aporta el flujo (Indicaciones + Volver al panel), como en L_M1/AR_M1. *@
+    <SectionContent SectionName="@Secciones.Herramientas">
+        <a class="btn" href="@RutaPanel">Volver al panel</a>
+    </SectionContent>
+}
+
+@if (error is not null)
+{
+    <h1>@MetricaId</h1>
+    <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@error</p></AlertBox>
+}
+else if (nav is null)
+{
+    <p class="status" role="status">Cargando…</p>
+}
+else
+{
+    var flujo = nav.Ejecutable ? RegistroFlujosMetrica.Obtener(MetricaId) : null;
+    <h1>@nav.Detalle.Metrica.Nombre</h1>
+    <div class="stack">
+        @if (flujo is not null)
+        {
+            <div class="sub-card-meta">
+                <span class="muted">@nav.Detalle.NombreSubcaracteristica · @MetricaId · Estado en esta ejecución:</span>
+                @if (nav.Estado is { } estadoActual) { <EstadoBadge Estado="estadoActual" /> }
+            </div>
+        }
+        else
+        {
+        <KemPanel>
+            <MetricIntroduction Metrica="nav.Detalle.Metrica" NombreSubcaracteristica="@nav.Detalle.NombreSubcaracteristica"
+                                Introduccion="nav.Detalle.Introduccion" MostrarFuente="false">
+                <Acciones>
+                    <div class="sub-card-meta" style="margin-top:12px">
+                        <span class="muted">Estado en esta ejecución:</span>
+                        @if (nav.Estado is { } estado) { <EstadoBadge Estado="estado" /> }
+                        else { <span class="badge none">Subcaracterística no seleccionada</span> }
+                    </div>
+                </Acciones>
+            </MetricIntroduction>
+        </KemPanel>
+        }
+
+        @if (!nav.Ejecutable)
+        {
+            <AlertBox Tipo="AlertBox.TipoAlerta.Advertencia" Titulo="Sin acceso a ejecución">
+                <p>@MotivoSinAcceso(nav.Estado)</p>
+            </AlertBox>
+        }
+        else if (flujo is null)
+        {
+            <AlertBox Tipo="AlertBox.TipoAlerta.Error">
+                <p>La métrica figura como implementada, pero no tiene un flujo de interfaz registrado.</p>
+            </AlertBox>
+        }
+        else
+        {
+            @* @key: una instancia del flujo por (ejecución, métrica); al cambiar de métrica no se reutiliza la anterior. *@
+            <DynamicComponent @key="ClaveFlujo" Type="flujo" Parameters="@(new Dictionary<string, object>
+                              {
+                                  ["EjecucionId"] = EjecucionId,
+                                  ["MetricaId"] = MetricaId,
+                                  ["Navegacion"] = nav,
+                                  ["OnEstadoCambiado"] = EventCallback.Factory.Create<EstadoMetricaEjecucion>(this, EstadoCambiado)
+                              })" />
+        }
+
+        <nav class="actions" aria-label="Navegación entre métricas seleccionadas">
+            @if (nav.Anterior is { } anterior)
+            {
+                <a class="btn" href="@RutaMetrica(anterior)">← Anterior: @anterior</a>
+            }
+            else
+            {
+                <span class="btn" aria-disabled="true">← Anterior</span>
+            }
+            @if (nav.TotalNavegables > 0 && nav.Posicion > 0)
+            {
+                <span class="hint" style="margin:0">Métrica @nav.Posicion de @nav.TotalNavegables disponibles</span>
+            }
+            @if (nav.Siguiente is { } siguiente)
+            {
+                <a class="btn primary" href="@RutaMetrica(siguiente)">Siguiente: @siguiente →</a>
+            }
+            else
+            {
+                <a class="btn primary" href="@RutaPanel">Volver al panel</a>
+            }
+        </nav>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid EjecucionId { get; set; }
+    [Parameter] public string MetricaId { get; set; } = "";
+
+    private NavegacionMetricaDto? nav;
+    private string? error;
+    private int generacion;
+    private string ClaveFlujo => $"{EjecucionId:N}/{MetricaId}";
+
+    private bool TieneFlujo => nav is { Ejecutable: true } && RegistroFlujosMetrica.Obtener(MetricaId) is not null;
+
+    private void EstadoCambiado(EstadoMetricaEjecucion nuevo)
+    {
+        if (nav is not null) nav = nav with { Estado = nuevo };
+    }
+
+    private string RutaPanel => $"/ejecuciones/{EjecucionId}/panel";
+    private string RutaMetrica(string id) => $"/ejecuciones/{EjecucionId}/metricas/{Uri.EscapeDataString(id)}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        error = null;
+        nav = null;
+        var gen = ++generacion;
+        try
+        {
+            var leida = await Api.ObtenerNavegacionMetricaAsync(EjecucionId, MetricaId);
+            if (gen == generacion) nav = leida; // descarta respuestas de una métrica anterior (navegación rápida)
+        }
+        catch (ErrorApiKem ex)
+        {
+            if (gen == generacion) error = ex.Message;
+        }
+    }
+
+    private static string MotivoSinAcceso(EstadoMetricaEjecucion? estado) => estado switch
+    {
+        EstadoMetricaEjecucion.NoImplementada => "Esta métrica está seleccionada, pero aún no está implementada en .NET. Se conserva como pendiente.",
+        EstadoMetricaEjecucion.Excluida => "Esta métrica fue desmarcada en la selección de la ejecución.",
+        null => "La subcaracterística de esta métrica no está seleccionada en la ejecución.",
+        _ => "La métrica no está disponible para ejecución."
+    };
+}

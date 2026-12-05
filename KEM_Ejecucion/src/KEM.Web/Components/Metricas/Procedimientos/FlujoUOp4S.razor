@@ -1,0 +1,465 @@
+@*
+    UOp-4-S · User interface customizability (prototipo M4), migrado a Blazor.
+    Etapas: 1 Inventario de interfaces · 2 Evaluación · 3 Resultados (navegación libre; abre en Evaluación).
+    Unidad de evaluación: pantalla (M-02, A-05). A/B/X y reglas en el Dominio; la ficha es el CSV del prototipo.
+*@
+@using KEM.Dominio.Metricas.PersonalizacionInterfaz
+@inherits FlujoProcedimientoBase<EvaluacionPersonalizacionInterfazDto, AccionPersonalizacionInterfaz>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">Indicaciones</button>
+    <button class="btn" type="button" disabled="@(Dto is null)" @onclick="() => dialogo = Dialogo.Reiniciar">Reiniciar evaluación</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var paso = i;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)" @onclick="() => NavegarAsync(paso, null)">
+                <span class="circle">@(paso + 1)</span> @Pasos[paso]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    @if (e.Encabezado.Alcance is { } alcance)
+    {
+        <p class="notice warn" role="status"><b>@(alcance.Ilustrativo ? "Datos de demostración." : "Recurso propuesto, autorizado para la demostración.")</b> @alcance.Etiqueta</p>
+        @if (alcance.ActualizacionDisponible)
+        {
+            <div class="notice warn" role="status">
+                <p>@(alcance.Aviso ?? "El inventario configurado cambió después de iniciar esta evaluación.")</p>
+                <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Importar">Actualizar alcance</button>
+            </div>
+        }
+    }
+    <p class="status error" role="alert">@Error</p>
+
+    @switch (e.Paso)
+    {
+        case EvaluacionPersonalizacionInterfaz.PasoInventario:
+            <section class="stage" aria-labelledby="@Id("h0")">
+                <div class="proc-head">
+                    <div>
+                        <h2 id="@Id("h0")" tabindex="-1">Inventario de interfaces</h2>
+                        <p class="muted">Pantallas del alcance según criticidad y frecuencia de uso.</p>
+                    </div>
+                    <span class="chip">Alcance</span>
+                </div>
+                <div class="panel proc-form">
+                    <div class="form-grid">
+                        <div>
+                            <label for="@Id("sis")">Sistema</label>
+                            <input id="@Id("sis")" type="text" maxlength="200" value="@e.Sistema" disabled="@Ocupado"
+                                   @onchange="ev => EjecutarAsync(new PiDatos(Txt(ev), null))" />
+                        </div>
+                        <div>
+                            <label for="@Id("eva")">Evaluador · Usuario avanzado</label>
+                            <input id="@Id("eva")" type="text" maxlength="200" placeholder="Nombre del evaluador" value="@e.Evaluador" disabled="@Ocupado"
+                                   @onchange="ev => EjecutarAsync(new PiDatos(null, Txt(ev)))" />
+                        </div>
+                    </div>
+                </div>
+                <div class="panel proc-head">
+                    <b>@e.Total pantallas</b>
+                    <span class="tools">
+                        <button class="btn" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Importar">Importar inventario / avance</button>
+                        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => AbrirEdicion(null)">+ Añadir pantalla</button>
+                    </span>
+                </div>
+                @if (e.Pantallas.Count == 0)
+                {
+                    <div class="panel empty">No hay pantallas registradas.</div>
+                }
+                else
+                {
+                    <div class="inventory-grid">
+                        @foreach (var p in e.Pantallas)
+                        {
+                            <article class="panel inventory-card" @key="p.Id">
+                                @if (p.Captura is not null) { <img src="@UrlImagen(p.Captura)" alt="@p.Nombre" /> }
+                                else { <div class="empty">Sin captura</div> }
+                                <div class="inventory-info">
+                                    <span class="eyebrow">@p.Modulo</span>
+                                    <h3>@p.Nombre</h3>
+                                    <div class="hint">@(p.Submodulo.Length > 0 ? p.Submodulo : "Sin submódulo")</div>
+                                    <div class="tags">
+                                        <span class="chip">Criticidad: @p.Criticidad</span>
+                                        <span class="chip">Frecuencia: @p.Frecuencia</span>
+                                    </div>
+                                    <div class="proc-head">
+                                        <span class="hint">@p.Id</span>
+                                        <span class="tools">
+                                            <button class="link-btn" type="button" disabled="@Ocupado" @onclick="() => AbrirEdicion(p)">Editar</button>
+                                            <button class="btn compact danger" type="button" disabled="@Ocupado" @onclick="() => { eliminar = p; dialogo = Dialogo.Eliminar; }">Eliminar</button>
+                                        </span>
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+                <div class="actions proc-footer">
+                    <span class="hint">@e.Revisadas pantallas revisadas</span>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || e.Total == 0)" @onclick="() => NavegarAsync(1, null)">Continuar a evaluación →</button>
+                </div>
+                <div class="actions">
+                    <button class="btn danger" type="button" disabled="@(Ocupado || e.Total == 0)" @onclick="() => dialogo = Dialogo.Vaciar">Vaciar inventario</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionPersonalizacionInterfaz.PasoEvaluacion:
+            <section class="stage" aria-labelledby="@Id("h1")">
+                <div class="proc-head">
+                    <div>
+                        <h2 id="@Id("h1")" tabindex="-1">User interface customizability</h2>
+                        <p class="muted">@(e.Sistema.Length > 0 ? e.Sistema : "Evaluación de interfaces")</p>
+                    </div>
+                    <span class="chip">Usuario avanzado</span>
+                </div>
+                @if (Actual is not { } s)
+                {
+                    <div class="panel empty">
+                        <h2>No hay pantallas en el inventario</h2>
+                        <p>Vuelve al inventario de interfaces para continuar.</p>
+                        <button class="btn primary" type="button" @onclick="() => NavegarAsync(0, null)">Volver al inventario</button>
+                    </div>
+                }
+                else
+                {
+                    var i = Math.Clamp(e.Indice, 0, e.Total - 1);
+                    <div class="panel proc-head">
+                        <div><b>Inventario del alcance</b> <span class="hint">@e.Total pantallas</span></div>
+                        <div class="mini-stats"><span>A <b>@e.A</b></span><span>B <b>@e.B</b></span><span>Revisadas <b>@e.Revisadas/@e.Total</b></span></div>
+                    </div>
+                    <div class="panel">
+                        <div class="progress-track" role="progressbar" aria-label="Pantallas revisadas" aria-valuenow="@e.Revisadas" aria-valuemin="0" aria-valuemax="@e.Total">
+                            <div class="progress-fill" style="width:@Ancho(e.Revisadas, e.Total)"></div>
+                        </div>
+                        <div class="proc-head" style="margin-top:12px">
+                            <div>
+                                <span class="eyebrow">@s.Modulo@(s.Submodulo.Length > 0 ? " / " + s.Submodulo : "")</span>
+                                <h3>@s.Nombre</h3>
+                                <span class="chip">Criticidad: @s.Criticidad</span> <span class="chip">Frecuencia de uso: @s.Frecuencia</span>
+                            </div>
+                            <span class="hint">@(i + 1) de @e.Total</span>
+                        </div>
+                        <div class="screen-viewer">
+                            @if (s.Captura is not null) { <img src="@UrlImagen(s.Captura)" alt="@s.Nombre" /> }
+                            else { <div class="empty">Sin captura disponible</div> }
+                            <button class="arrow left" type="button" aria-label="Pantalla anterior" disabled="@(i == 0 || Ocupado)" @onclick="() => NavegarAsync(1, i - 1)">◀</button>
+                            <button class="arrow right" type="button" aria-label="Pantalla siguiente" disabled="@(i == e.Total - 1 || Ocupado)" @onclick="() => NavegarAsync(1, i + 1)">▶</button>
+                            <button class="btn compact expand" type="button" disabled="@(s.Captura is null)" @onclick="() => dialogo = Dialogo.Ampliar">Ampliar ↗</button>
+                        </div>
+                        <div class="filmstrip" aria-label="Seleccionar pantalla">
+                            @for (var k = 0; k < e.Pantallas.Count; k++)
+                            {
+                                var idx = k;
+                                var v = e.Pantallas[k];
+                                <button type="button" class="@((idx == i ? "current " : "") + (v.Respuesta is not null ? "answered" : ""))" title="@v.Nombre"
+                                        aria-label="@($"{idx + 1}. {v.Nombre}{(v.Respuesta is not null ? ", revisada" : "")}")" aria-current="@(idx == i ? "true" : null)"
+                                        @onclick="() => NavegarAsync(1, idx)">@(idx + 1)</button>
+                            }
+                        </div>
+                        <fieldset class="question" @key="s.Id">
+                            <legend><h3>¿Cuál es la situación de esta pantalla respecto a su personalización?</h3></legend>
+                            @foreach (var (k, texto) in Etiquetas)
+                            {
+                                var opcion = k;
+                                <label class="choice @(s.Respuesta == opcion ? "selected" : "")">
+                                    <input type="radio" name="@Id("ans")" checked="@(s.Respuesta == opcion)" disabled="@Ocupado"
+                                           @onchange="() => EjecutarAsync(new PiResponder(s.Id, opcion))" />
+                                    <span>@texto</span>
+                                </label>
+                            }
+                            <div class="proc-form" style="margin-top:12px">
+                                <label for="@Id("obs")">Observaciones <span class="muted">(opcional)</span></label>
+                                <textarea id="@Id("obs")" rows="3" maxlength="3000" placeholder="Añadir una observación" value="@s.Observacion"
+                                          @onchange="ev => ObservarAsync(s, Txt(ev))"></textarea>
+                            </div>
+                            <button class="link-btn" type="button" style="margin-top:12px" disabled="@(Ocupado || (s.Respuesta is null && s.Observacion.Length == 0))"
+                                    @onclick="() => EjecutarAsync(new PiLimpiarRespuesta(s.Id))">Limpiar respuesta</button>
+                        </fieldset>
+                    </div>
+                    <div class="actions proc-footer">
+                        <button class="btn" type="button" @onclick="() => NavegarAsync(0, null)">← Volver al inventario</button>
+                        <span class="tools">
+                            <button class="btn" type="button" disabled="@(i == 0 || Ocupado)" @onclick="() => NavegarAsync(1, i - 1)">Anterior</button>
+                            @if (i < e.Total - 1)
+                            {
+                                <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => NavegarAsync(1, i + 1)">Siguiente →</button>
+                            }
+                            else
+                            {
+                                <button class="btn primary" type="button" disabled="@(Ocupado || e.Pendientes > 0)" @onclick="() => NavegarAsync(2, null)">Ver resultado →</button>
+                            }
+                        </span>
+                    </div>
+                }
+            </section>
+            break;
+
+        default:
+            var completa = e.Pendientes == 0 && e.Total > 0;
+            <section class="stage" aria-labelledby="@Id("h2")">
+                <div class="proc-head">
+                    <div>
+                        <h2 id="@Id("h2")" tabindex="-1">Resultado de la evaluación</h2>
+                    </div>
+                    <span class="chip">@(completa ? "Evaluación completada" : "En curso")</span>
+                </div>
+                @if (!completa)
+                {
+                    <p class="notice">@(e.Total > 0 ? $"Quedan {e.Pendientes} pantallas por revisar." : "No hay pantallas en el inventario.") Completa la evaluación para obtener el resultado.</p>
+                }
+                <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="@(completa ? MetricResult.EstadoDe(e.Resultado?.Aplica) : MetricResult.EstadoResultado.Pendiente)" Valor="@e.Resultado?.Valor" Formula="X = A / B"
+                              Sustitucion="@($"X = {e.A} / {e.B}")" Escala="Proporción de 0 % a 100 %; más alto es mejor."
+                              Variables="@([new("A · Personalizables", $"{e.A}", "Permiten personalización"), new("B · Se benefician", $"{e.B}", "Personalizables + deberían serlo"), new("Pantallas revisadas", $"{e.Revisadas} / {e.Total}", "Inventario del alcance")])" />
+                <div class="panel">
+                    <div class="proc-head">
+                        <h3>@(e.Sistema.Length > 0 ? e.Sistema : "Distribución de respuestas")</h3>
+                        <span class="hint">@e.Evaluador</span>
+                    </div>
+                    <div class="dist-bar" role="img" aria-label="@($"Personalizables {e.A}, deberían serlo {e.Deberian}, no requieren {e.NoRequieren} de {e.Total} pantallas")">
+                        <span style="width:@Ancho(e.A, e.Total);background:#4f46e5"></span>
+                        <span style="width:@Ancho(e.Deberian, e.Total);background:#d99943"></span>
+                        <span style="width:@Ancho(e.NoRequieren, e.Total);background:#aab5c6"></span>
+                    </div>
+                    <div class="legend">
+                        <span><i style="background:#4f46e5"></i>Personalizables: @e.A</span>
+                        <span><i style="background:#d99943"></i>Deberían serlo: @e.Deberian</span>
+                        <span><i style="background:#aab5c6"></i>No requieren: @e.NoRequieren</span>
+                        @if (e.Pendientes > 0) { <span>Pendientes: @e.Pendientes</span> }
+                    </div>
+                    <p class="hint" style="margin-top:18px">Unidad de evaluación: pantalla. Resultado calculado sobre las pantallas incluidas en el alcance.</p>
+                </div>
+                <div class="panel">
+                    <div class="proc-head">
+                        <h3>Detalle por pantalla</h3>
+                        <span class="tools">
+                            @if (e.Total > 0) { <a class="btn" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha CSV</a> }
+                            <button class="btn" type="button" @onclick="ImprimirAsync">Imprimir</button>
+                        </span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col">Pantalla / Módulo</th><th scope="col">Clasificación</th><th scope="col">A</th><th scope="col">B</th><th scope="col">Observaciones</th><th scope="col"><span class="sr-only">Acción</span></th></tr></thead>
+                            <tbody>
+                                @for (var k = 0; k < e.Pantallas.Count; k++)
+                                {
+                                    var idx = k;
+                                    var p = e.Pantallas[k];
+                                    <tr>
+                                        <td><b>@p.Nombre</b><div class="muted">@p.Modulo@(p.Submodulo.Length > 0 ? " / " + p.Submodulo : "")</div></td>
+                                        <td>@(p.Respuesta is { } r ? EtiquetaDe(r) : "Pendiente")</td>
+                                        <td>@(p.Respuesta == SituacionPersonalizacion.Personalizable ? 1 : 0)</td>
+                                        <td>@(p.Respuesta is SituacionPersonalizacion.Personalizable or SituacionPersonalizacion.DeberiaSerlo ? 1 : 0)</td>
+                                        <td class="pre-wrap">@(p.Observacion.Length > 0 ? p.Observacion : "—")</td>
+                                        <td><button class="link-btn" type="button" @onclick="() => NavegarAsync(1, idx)">Revisar</button></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(1, null)">← Volver a evaluación</button>
+                </div>
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Aceptar</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Ampliar" OnCerrar="Cerrar" Titulo="@(Actual?.Nombre ?? "Captura")" Clase="wide-dialog">
+    @if (Actual?.Captura is { } cap) { <img src="@UrlImagen(cap)" style="width:100%" alt="@Actual.Nombre" /> }
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Editar" OnCerrar="Cerrar" Titulo="@(editando is null ? "Añadir pantalla" : "Editar pantalla")">
+    <ChildContent>
+        <div class="proc-form form-grid">
+            <span class="eyebrow">Inventario del alcance</span>
+            <div class="span2">
+                <label for="@Id("eNom")">Nombre de la pantalla</label>
+                <input id="@Id("eNom")" type="text" maxlength="180" required @bind="fNombre" />
+            </div>
+            <div><label for="@Id("eMod")">Módulo</label><input id="@Id("eMod")" type="text" maxlength="200" required @bind="fModulo" /></div>
+            <div><label for="@Id("eSub")">Submódulo</label><input id="@Id("eSub")" type="text" maxlength="200" @bind="fSubmodulo" /></div>
+            <div>
+                <label for="@Id("eCri")">Criticidad</label>
+                <select id="@Id("eCri")" @onchange="ev => fCriticidad = Txt(ev)">
+                    @foreach (var n in EvaluacionPersonalizacionInterfaz.Niveles) { <option value="@n" selected="@(n == fCriticidad)">@n</option> }
+                </select>
+            </div>
+            <div>
+                <label for="@Id("eFre")">Frecuencia de uso</label>
+                <select id="@Id("eFre")" @onchange="ev => fFrecuencia = Txt(ev)">
+                    @foreach (var n in EvaluacionPersonalizacionInterfaz.Niveles) { <option value="@n" selected="@(n == fFrecuencia)">@n</option> }
+                </select>
+            </div>
+            <div class="span2">
+                <label for="@Id("eImg")">Captura de pantalla</label>
+                <InputFile id="@Id("eImg")" accept="image/png,image/jpeg,image/webp,image/gif" OnChange="ElegirCapturaAsync" />
+                @if (fCaptura is not null) { <p class="hint">Nueva captura: @fCaptura.Value.Nombre</p> }
+                else if (editando?.Captura is { } actual) { <img class="preview-upload" src="@UrlImagen(actual)" alt="Vista previa" /> }
+            </div>
+            <p class="status error span2" role="alert">@errorEdicion</p>
+        </div>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="GuardarEdicionAsync">Guardar cambios</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Eliminar" OnCerrar="Cerrar" Titulo="Eliminar pantalla">
+    <ChildContent><p class="muted">Se eliminará «@eliminar?.Nombre» y su respuesta.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="EliminarAsync">Eliminar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Vaciar" OnCerrar="Cerrar" Titulo="Vaciar inventario">
+    <ChildContent><p class="muted">Se eliminarán todas las pantallas y sus respuestas.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => AccionYCerrarAsync(new PiVaciar())">Vaciar inventario</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Reiniciar" OnCerrar="Cerrar" Titulo="Reiniciar evaluación">
+    <ChildContent><p class="muted">Se borrarán todas las respuestas y observaciones. Se conservará el inventario de pantallas.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => AccionYCerrarAsync(new PiReiniciar())">Reiniciar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Importar" OnCerrar="Cerrar" Titulo="Cargar inventario / avance">
+    <ChildContent>
+        <p>Se reemplazarán el inventario y las respuestas actuales por el inventario configurado en los datos de demostración (pantallas y capturas).</p>
+        <p class="hint">El avance se guarda automáticamente en KEM; no es necesario importarlo. Reinicio controlado: solo afecta a esta métrica de esta ejecución.</p>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => AccionYCerrarAsync(new PiCargarAlcance())">Cargar archivo</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static readonly string[] Pasos = ["Inventario de interfaces", "Evaluación", "Resultados"];
+
+    private static readonly IReadOnlyList<(SituacionPersonalizacion, string)> Etiquetas =
+    [
+        (SituacionPersonalizacion.Personalizable, "Es personalizable"),
+        (SituacionPersonalizacion.DeberiaSerlo, "No es personalizable, pero debería serlo"),
+        (SituacionPersonalizacion.NoRequiere, "No es personalizable y no requiere personalización"),
+    ];
+
+    private static string EtiquetaDe(SituacionPersonalizacion s) => Etiquetas.First(x => x.Item1 == s).Item2;
+
+    private enum Dialogo { Ninguno, Ampliar, Editar, Eliminar, Vaciar, Reiniciar, Importar }
+
+    private Dialogo dialogo;
+    private bool enfocar;
+    private PantallaPersonalizacion? editando, eliminar;
+    private string fNombre = "", fModulo = "", fSubmodulo = "", fCriticidad = "Media", fFrecuencia = "Media";
+    private (byte[] Contenido, string Nombre)? fCaptura;
+    private string? errorEdicion;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionPersonalizacionInterfazDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionPersonalizacionInterfazDto dto) => dto.IndicacionesVistas;
+    protected override AccionPersonalizacionInterfaz AccionIndicacionesVistas() => new PiIndicacionesVistas();
+    protected override void ReiniciarEstadoLocal() { dialogo = Dialogo.Ninguno; editando = eliminar = null; fCaptura = null; }
+
+    private PantallaPersonalizacion? Actual => Dto is { Total: > 0 } d ? d.Pantallas[Math.Clamp(d.Indice, 0, d.Total - 1)] : null;
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? "";
+
+    private static string Ancho(int parte, int total) =>
+        (total <= 0 ? 0 : parte * 100m / total).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    private void Cerrar() => dialogo = Dialogo.Ninguno;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!enfocar || Dto is null) return;
+        enfocar = false;
+        await EnfocarAsync(Id($"h{Math.Clamp(Dto.Paso, 0, 2)}"));
+    }
+
+    private async Task NavegarAsync(int paso, int? indice)
+    {
+        var cambiaEtapa = Dto?.Paso != paso;
+        if (await EjecutarAsync(new PiNavegar(paso, indice)) && cambiaEtapa) enfocar = true;
+    }
+
+    private async Task ObservarAsync(PantallaPersonalizacion p, string texto)
+    {
+        if (texto.Trim() == p.Observacion) return;
+        await EjecutarAsync(new PiObservar(p.Id, texto));
+    }
+
+    private async Task AccionYCerrarAsync(AccionPersonalizacionInterfaz accion)
+    {
+        if (await EjecutarAsync(accion)) dialogo = Dialogo.Ninguno;
+    }
+
+    private void AbrirEdicion(PantallaPersonalizacion? p)
+    {
+        editando = p;
+        fNombre = p?.Nombre ?? "";
+        fModulo = p?.Modulo ?? "";
+        fSubmodulo = p?.Submodulo ?? "";
+        fCriticidad = p?.Criticidad ?? "Media";
+        fFrecuencia = p?.Frecuencia ?? "Media";
+        fCaptura = null;
+        errorEdicion = null;
+        dialogo = Dialogo.Editar;
+    }
+
+    private async Task ElegirCapturaAsync(InputFileChangeEventArgs ev)
+    {
+        errorEdicion = null;
+        fCaptura = await LeerImagenAsync(ev.File);
+        if (fCaptura is null) errorEdicion = "Selecciona una imagen PNG, JPG, WEBP o GIF de hasta 12 MB.";
+    }
+
+    private async Task GuardarEdicionAsync()
+    {
+        errorEdicion = null;
+        if (fNombre.Trim().Length == 0 || fModulo.Trim().Length == 0) { errorEdicion = "Completa el nombre y el módulo."; return; }
+        if (editando is null && fCaptura is null) { errorEdicion = "Selecciona una captura de pantalla."; return; }
+        AccionPersonalizacionInterfaz accion = editando is null
+            ? new PiAgregarPantalla(fNombre, fModulo, fSubmodulo, fCriticidad, fFrecuencia)
+            : new PiEditarPantalla(editando.Id, fNombre, fModulo, fSubmodulo, fCriticidad, fFrecuencia);
+        var ok = fCaptura is { } c
+            ? await EjecutarConImagenAsync(accion, c.Contenido, c.Nombre, m => errorEdicion = m)
+            : await EjecutarAsync(accion, m => errorEdicion = m);
+        if (ok) dialogo = Dialogo.Ninguno;
+    }
+
+    private async Task EliminarAsync()
+    {
+        if (eliminar is not null && await EjecutarAsync(new PiEliminarPantalla(eliminar.Id))) dialogo = Dialogo.Ninguno;
+    }
+}

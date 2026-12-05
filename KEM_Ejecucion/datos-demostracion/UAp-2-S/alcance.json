@@ -1,0 +1,21 @@
+{
+ "metrica": "UAp-2-S",
+ "etiqueta": "Tareas del SRS de referencia recuperadas del prototipo UAp-2-S (borrador, no validado por el Product Owner)",
+ "ilustrativo": false,
+ "sintetico": false,
+ "sistema": "SIGES – Gestión Comercial",
+ "prioridades": [
+  "RF-SIG-001",
+  "RF-SIG-002",
+  "RF-SIG-003",
+  "RF-SIG-004",
+  "RF-SIG-005",
+  "RF-SIG-010",
+  "RF-SIG-013",
+  "RF-SIG-017",
+  "RF-SIG-018",
+  "RF-SIG-019",
+  "RF-SIG-021",
+  "RF-SIG-022"
+ ]
+}

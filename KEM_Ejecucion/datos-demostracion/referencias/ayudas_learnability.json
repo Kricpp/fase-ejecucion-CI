@@ -1,0 +1,160 @@
+{
+  "sistema": "SIGES Gestión Comercial",
+  "url_sistema": "https://plazafer-qa.sigesonline.com//Compra/Compras?idSucursal=0&area=",
+  "tareas": [
+    {
+      "id": "T01",
+      "nombre": "Registrar una venta con factura",
+      "manual_url": "https://soportesiges.tsolperu.com/soporte/registrar-una-venta-con-factura/",
+      "pasos": [
+        {
+          "orden": 1,
+          "ayuda_texto_propuesta": "Abrir Nueva venta.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/venta.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 2,
+          "ayuda_texto_propuesta": "Buscar y seleccionar un producto; indicar cantidad y tarifa.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/venta.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 3,
+          "ayuda_texto_propuesta": "Identificar al cliente mediante RUC y seleccionar Factura electrónica.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/venta.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 4,
+          "ayuda_texto_propuesta": "Completar el pago y guardar la venta.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/venta.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "nombre": "Registrar una venta a crédito",
+      "manual_url": "https://soportesiges.tsolperu.com/soporte/registrar-una-venta-al-credito-rapido/?seq_no=2",
+      "pasos": [
+        {
+          "orden": 1,
+          "ayuda_texto_propuesta": "Abrir Nueva venta.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/venta.png",
+          "captura_especifica_url": "https://soportesiges.tsolperu.com/wp-content/uploads/2022/10/Screenshot_52.jpg",
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 2,
+          "ayuda_texto_propuesta": "Seleccionar producto, cantidad y cliente; elegir comprobante.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/venta.png",
+          "captura_especifica_url": "https://soportesiges.tsolperu.com/wp-content/uploads/2022/10/Screenshot_54-1.jpg",
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 3,
+          "ayuda_texto_propuesta": "Seleccionar crédito rápido o configurado según la consigna y completar sus datos.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/venta.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 4,
+          "ayuda_texto_propuesta": "Guardar y comprobar el registro.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/venta.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "nombre": "Registrar una compra con entrega inmediata",
+      "manual_url": "https://soportesiges.tsolperu.com/soporte/registrar-compra-con-factura/",
+      "pasos": [
+        {
+          "orden": 1,
+          "ayuda_texto_propuesta": "Abrir Nueva compra.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 2,
+          "ayuda_texto_propuesta": "Identificar proveedor y completar documento y fecha.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 3,
+          "ayuda_texto_propuesta": "Seleccionar entrega inmediata y almacén de destino.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 4,
+          "ayuda_texto_propuesta": "Agregar producto, cantidad y precio; completar tipo de compra y pago.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 5,
+          "ayuda_texto_propuesta": "Guardar y comprobar el registro.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "nombre": "Registrar una compra con entrega diferida",
+      "manual_url": "https://soportesiges.tsolperu.com/soporte/registrar-compra-con-factura/",
+      "pasos": [
+        {
+          "orden": 1,
+          "ayuda_texto_propuesta": "Abrir Nueva compra.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 2,
+          "ayuda_texto_propuesta": "Identificar proveedor y completar documento y fecha.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 3,
+          "ayuda_texto_propuesta": "Seleccionar entrega diferida.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 4,
+          "ayuda_texto_propuesta": "Agregar producto, cantidad y precio; completar tipo de compra y pago.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        },
+        {
+          "orden": 5,
+          "ayuda_texto_propuesta": "Guardar y comprobar el registro.",
+          "captura_contexto_local": "datos-demostracion/ULe-4-S/imagenes/compra.png",
+          "captura_especifica_url": null,
+          "estado": "validar paso y correspondencia visual"
+        }
+      ]
+    }
+  ]
+}

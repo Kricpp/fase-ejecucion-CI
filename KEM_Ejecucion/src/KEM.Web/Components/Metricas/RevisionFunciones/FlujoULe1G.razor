@@ -1,0 +1,10 @@
+@* ULe-1-G · Completitud de la orientación al usuario (L_M1). Reutiliza el procedimiento compartido sin fusionar metodologías: las reglas propias llegan del Dominio. *@
+<FlujoRevisionFunciones EjecucionId="EjecucionId" MetricaId="@MetricaId" Navegacion="Navegacion"
+                        Perfil="PerfilFlujoFunciones.CompletitudOrientacionUsuario" OnEstadoCambiado="OnEstadoCambiado" />
+
+@code {
+    [Parameter, EditorRequired] public Guid EjecucionId { get; set; }
+    [Parameter, EditorRequired] public string MetricaId { get; set; } = "";
+    [Parameter, EditorRequired] public NavegacionMetricaDto Navegacion { get; set; } = default!;
+    [Parameter] public EventCallback<EstadoMetricaEjecucion> OnEstadoCambiado { get; set; }
+}

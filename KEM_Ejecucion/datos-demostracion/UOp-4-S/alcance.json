@@ -1,0 +1,45 @@
+{
+  "metrica": "UOp-4-S",
+  "etiqueta": "Alcance preconfigurado con capturas reales de SIGES – Flota Vehicular",
+  "ilustrativo": false,
+  "sintetico": false,
+  "sistema": "SIGES – Flota Vehicular",
+  "pantallas": [
+    {
+      "id": "UI-01",
+      "nombre": "Listado de vehículos",
+      "modulo": "Vehículo",
+      "submodulo": "Ver vehículos",
+      "captura": "listado-vehiculos.png",
+      "criticidad": "Alta",
+      "frecuencia": "Alta"
+    },
+    {
+      "id": "UI-02",
+      "nombre": "Listado de mantenimientos",
+      "modulo": "Mantenimiento",
+      "submodulo": "Ver mantenimiento",
+      "captura": "listado-mantenimiento.png",
+      "criticidad": "Alta",
+      "frecuencia": "Alta"
+    },
+    {
+      "id": "UI-03",
+      "nombre": "Catálogos de actividades de mantenimiento preventivo",
+      "modulo": "Mantenimiento",
+      "submodulo": "Ver catálogo",
+      "captura": "listado-catalogos.png",
+      "criticidad": "Media",
+      "frecuencia": "Media"
+    },
+    {
+      "id": "UI-04",
+      "nombre": "Plan de mantenimiento",
+      "modulo": "Mantenimiento",
+      "submodulo": "Ver plan de mantenimiento",
+      "captura": "plan.png",
+      "criticidad": "Media",
+      "frecuencia": "Media"
+    }
+  ]
+}

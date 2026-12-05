@@ -1,0 +1,28 @@
+@* Fila/tarjeta de métrica seleccionable (patrón L_M1 .choice). *@
+<div class="metric-row @(Seleccionada ? "checked" : null)">
+    <label>
+        <input type="checkbox" checked="@Seleccionada" disabled="@(!Habilitada)"
+               @onchange="e => OnCambio.InvokeAsync(e.Value is true)"
+               aria-label="@($"{Metrica.Id} · {Metrica.Nombre}")" aria-describedby="@($"disp-{Metrica.Id}")" />
+        <span>
+            <span class="metric-name">@Metrica.Id · @Metrica.Nombre</span>
+            @if (!string.Equals(Metrica.Nombre, Metrica.NombreIso, StringComparison.Ordinal))
+            {
+                <span class="metric-iso">@Metrica.NombreIso</span>
+            }
+        </span>
+    </label>
+    <div class="metric-side">
+        <span id="@($"disp-{Metrica.Id}")"><AvailabilityBadge Disponibilidad="Metrica.Disponibilidad" /></span>
+        <button type="button" class="btn compact" @onclick="() => OnVerIndicaciones.InvokeAsync(Metrica)"
+                aria-label="@($"Ver indicaciones de {Metrica.Id}")">Indicaciones</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MetricaDto Metrica { get; set; } = default!;
+    [Parameter] public bool Seleccionada { get; set; }
+    [Parameter] public bool Habilitada { get; set; } = true;
+    [Parameter] public EventCallback<bool> OnCambio { get; set; }
+    [Parameter] public EventCallback<MetricaDto> OnVerIndicaciones { get; set; }
+}

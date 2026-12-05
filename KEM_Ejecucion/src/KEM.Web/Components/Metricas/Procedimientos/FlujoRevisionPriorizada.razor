@@ -1,0 +1,700 @@
+@*
+    Incremento 7 · Flujo común de UAp-2-S, UAp-3-S, ULe-3-S y UOp-2-G (prototipos con etapas «preparar alcance → revisar
+    cada elemento → resultado»). Los textos, preguntas y opciones son los literales de cada prototipo (Perfil). El alcance,
+    la priorización y la clasificación precargados se consultan en la API; no se ejecuta ninguna extracción ni LLM.
+    Los cálculos (A, B, X) llegan hechos desde el Dominio.
+*@
+@using System.Text.Json
+@using KEM.Dominio.Metricas.Comun
+@using KEM.Dominio.Metricas.RevisionPriorizada
+@inherits FlujoProcedimientoBase<EvaluacionRevisionDto, AccionRevision>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">ⓘ Indicaciones</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < 3; i++)
+        {
+            var paso = i + 1;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)" disabled="@(Dto is null || !Dto.PasosPermitidos[paso])" @onclick="() => NavegarAsync(paso, null)">
+                <span class="circle">@paso</span> @P.Pasos[i]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    <p class="muted">@P.Subtitulo <span class="chip">X = A / B</span></p>
+    <p class="status error" role="alert">@Error</p>
+    @if (Aviso is not null) { <p class="status" role="status">@Aviso</p> }
+
+    @switch (e.Paso)
+    {
+        case EvaluacionRevisionPriorizada.PasoAlcance:
+            <section class="stage" aria-labelledby="@Id("h1")">
+                @if (P.Tipo == TipoPerfil.Paginas)
+                {
+                    <div class="panel">
+                        <div class="proc-head"><h2 id="@Id("h1")" tabindex="-1">1. @P.Pasos[0]</h2><span class="chip">@e.Seleccion.Count de @e.Items.Count páginas</span></div>
+                        <p class="hint">Confirma las páginas que incluirás en la evaluación.</p>
+                        <div class="rv-cards">
+                            @foreach (var i in e.Items)
+                            {
+                                var elegido = e.Seleccion.Contains(i.Id);
+                                <label class="rv-card @(elegido ? "chosen" : "")">
+                                    <input type="checkbox" checked="@elegido" disabled="@Ocupado" @onchange="ev => SeleccionarAsync(i.Id, ev)" />
+                                    <span><small class="hint">@i.Texto("type")</small><b>@i.Texto("title")</b><span class="rv-url">@i.Texto("url")</span></span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                    <div class="actions proc-footer">
+                        <span class="hint">Avance guardado en KEM.</span>
+                        <button class="btn primary" type="button" disabled="@(Ocupado || e.Seleccion.Count == 0)" @onclick="ComenzarAsync">Confirmar y revisar →</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="panel">
+                        <h2 id="@Id("h1")" tabindex="-1">1. @P.Pasos[0]</h2>
+                        @if (P.Tipo == TipoPerfil.Mensajes) { <p class="hint">Consulta los resultados y prioriza los mensajes que vas a evaluar.</p> }
+                        <div class="rv-stages">
+                            @for (var k = 0; k < P.Cargas.Length; k++)
+                            {
+                                var c = P.Cargas[k];
+                                var hecho = e.Cargas > k;
+                                <div class="rv-stage @(hecho ? "done" : "")">
+                                    <h3>@c.Titulo</h3>
+                                    <p class="hint">@c.Descripcion</p>
+                                    <div class="tools">
+                                        <button class="btn @(hecho ? "" : "primary")" type="button" disabled="@(Ocupado || hecho || e.Cargas != k)" @onclick="CargarAsync">@(hecho ? "✓ " : "")@c.Boton</button>
+                                        @if (P.Tipo == TipoPerfil.Tareas) { <a class="btn" href="@RutaExportar("srs")" download>Descargar SRS</a> }
+                                    </div>
+                                    <p class="status" role="status">@(hecho ? c.Hecho : e.Cargas == k ? (k == 0 ? c.Inicial : c.Listo) : c.Inicial)</p>
+                                </div>
+                            }
+                            @if (P.Tipo == TipoPerfil.Tareas)
+                            {
+                                <div class="rv-stage @(e.Priorizada ? "done" : "")">
+                                    <h3>Priorizar la evaluación</h3>
+                                    <p class="hint">Selecciona tareas de distintos módulos para revisar sus demostraciones.</p>
+                                    <button class="btn @(e.Priorizada ? "" : "primary")" type="button" disabled="@(Ocupado || e.Priorizada || e.Cargas < e.CargasRequeridas)" @onclick="PriorizarAsync">Priorizar tareas · seleccionar 12</button>
+                                    <p class="status" role="status">@(e.Priorizada ? $"{e.Seleccion.Count} tareas seleccionadas para revisar." : e.Cargas >= e.CargasRequeridas ? "Ya puedes priorizar las tareas." : "Primero carga las tareas.")</p>
+                                </div>
+                            }
+                        </div>
+                        @if (P.InfoExtraccion is not null && e.Cargas >= 1) { <div class="notice">@P.InfoExtraccion</div> }
+                    </div>
+
+                    @if (e.Cargas >= e.CargasRequeridas)
+                    {
+                        <div class="panel">
+                            <h3>@(P.Tipo == TipoPerfil.Tareas ? "Tareas identificadas" : "Mensajes identificados")</h3>
+                            @if (catalogo is { } cat)
+                            {
+                                <div class="metrics metrics-4">
+                                    @if (P.Tipo == TipoPerfil.Tareas)
+                                    {
+                                        <div class="metric"><span>Tareas del SRS</span><strong>24</strong></div>
+                                        <div class="metric"><span>Áreas funcionales</span><strong>6</strong></div>
+                                        <div class="metric"><span>Seleccionadas</span><strong>@e.Seleccion.Count</strong></div>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var (clave, etiqueta) in P.Tarjetas)
+                                        {
+                                            <div class="metric"><span>@etiqueta</span><strong>@cat.Categorias.GetValueOrDefault(clave).ToString("N0", Cultura)</strong></div>
+                                        }
+                                    }
+                                </div>
+                                @if (P.Tipo == TipoPerfil.Mensajes) { <p class="hint">Totales del catálogo, sin contar las repeticiones de un mismo texto.</p> }
+                            }
+                            @if (P.Tipo == TipoPerfil.Mensajes)
+                            {
+                                @if (!e.Priorizada)
+                                {
+                                    <div class="notice">
+                                        <h3>Priorizar la evaluación</h3>
+                                        <p>@P.TextoPriorizar</p>
+                                        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="PriorizarAsync">Priorizar mensajes · seleccionar 12</button>
+                                        <p class="status" role="status">@P.EstadoSinPriorizar</p>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="notice">
+                                        <h3>Selección priorizada</h3>
+                                        <div class="metrics">
+                                            @foreach (var (etq, valor) in P.ResumenPriorizado) { <div class="metric"><span>@etq</span><strong>@valor</strong></div> }
+                                        </div>
+                                        <p class="hint">@P.NotaPriorizado</p>
+                                        <p class="status" role="status">@e.Seleccion.Count mensajes seleccionados en el alcance actual. El resto queda disponible para consulta.</p>
+                                    </div>
+                                }
+                            }
+                            <div class="proc-select">
+                                <div>
+                                    <label for="@Id("q")">Buscar</label>
+                                    <input id="@Id("q")" type="search" placeholder="@P.PlaceholderBusqueda" value="@texto" @onchange="BuscarAsync" />
+                                </div>
+                                <div>
+                                    <label for="@Id("cat")">Vista</label>
+                                    <select id="@Id("cat")" value="@categoria" @onchange="FiltrarAsync">
+                                        @foreach (var (v, etq) in P.Filtros)
+                                        {
+                                            <option value="@v" disabled="@(v == "PRIORITY" && !e.Priorizada)">@etq</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            @if (e.Priorizada)
+                            {
+                                <div class="tools">
+                                    <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => EjecutarAsync(new RvSeleccionarTodos())">@P.Restablecer</button>
+                                    @if (P.Tipo == TipoPerfil.Mensajes) { <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => EjecutarAsync(new RvLimpiarSeleccion())">Desmarcar selección</button> }
+                                    <span class="hint">@(P.Tipo == TipoPerfil.Tareas ? $"{e.Seleccion.Count} tareas seleccionadas." : $"B de la evaluación: {e.Seleccion.Count}")</span>
+                                </div>
+                            }
+                            @if (catalogo is { } cat2)
+                            {
+                                <p class="hint">@(P.Tipo == TipoPerfil.Tareas ? $"{cat2.Total} tareas en esta vista." : $"{cat2.Total} mensajes en esta vista. {e.Seleccion.Count} {P.Seleccionados} seleccionados.")</p>
+                                <div class="table-wrap">
+                                    <table>
+                                        <thead><tr><th scope="col">Incluir</th><th scope="col">@(P.Tipo == TipoPerfil.Tareas ? "Tarea" : "Mensaje")</th>
+                                            @if (P.Tipo == TipoPerfil.Tareas) { <th scope="col">Módulo</th> } else { <th scope="col">Categoría</th><th scope="col">Origen</th> }</tr></thead>
+                                        <tbody>
+                                            @if (cat2.Elementos.Count == 0) { <tr><td colspan="4">@(P.Tipo == TipoPerfil.Tareas ? "No hay tareas para esta búsqueda." : "No hay mensajes para este filtro.")</td></tr> }
+                                            @foreach (var m in cat2.Elementos)
+                                            {
+                                                var priorizable = e.Priorizada && e.Items.Any(x => x.Id == m.Id);
+                                                <tr @key="m.Id">
+                                                    <td>
+                                                        @if (priorizable) { <input type="checkbox" aria-label="@($"Incluir {m.Id}")" checked="@e.Seleccion.Contains(m.Id)" disabled="@Ocupado" @onchange="ev => SeleccionarAsync(m.Id, ev)" /> }
+                                                        else { <span class="hint">@(P.Tipo == TipoPerfil.Tareas || e.Priorizada ? "Consulta" : "Sin seleccionar")</span> }
+                                                    </td>
+                                                    @if (P.Tipo == TipoPerfil.Tareas)
+                                                    {
+                                                        <th scope="row"><span class="hint">@m.Id</span><br />@m.Texto("task")</th>
+                                                        <td>@m.Texto("module")</td>
+                                                    }
+                                                    else
+                                                    {
+                                                        var t = m.Texto("text");
+                                                        <th scope="row" style="font-weight:normal">
+                                                            <span class="hint">@m.Id · @m.Texto("module")</span><br />@(t.Length > 0 ? t : m.Texto("expression") is { Length: > 0 } x ? x : "[Texto vacío]")
+                                                            <details><summary>Ver detalle</summary><p class="hint">@m.Texto("reason")</p><pre class="rv-pre">@m.Texto("context")</pre>
+                                                                <p class="hint">@m.Texto("count") ubicación(es) en el código. @P.NotaAgrupacion</p></details>
+                                                        </th>
+                                                        <td><span class="badge">@Categoria(m.Texto("category"))</span></td>
+                                                        <td><span class="hint rv-url">@m.Texto("file"):@m.Texto("line")</span></td>
+                                                    }
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                                @if (cat2.Paginas > 1)
+                                {
+                                    <div class="tools">
+                                        <button class="btn compact" type="button" disabled="@(cat2.Pagina == 0)" @onclick="() => PaginarAsync(cat2.Pagina - 1)">Anterior</button>
+                                        <span class="hint">Página @(cat2.Pagina + 1) de @cat2.Paginas</span>
+                                        <button class="btn compact" type="button" disabled="@(cat2.Pagina >= cat2.Paginas - 1)" @onclick="() => PaginarAsync(cat2.Pagina + 1)">Siguiente</button>
+                                    </div>
+                                }
+                            }
+                            @if (e.Priorizada)
+                            {
+                                <label class="choice" style="margin-top:12px">
+                                    <input type="checkbox" checked="@e.Confirmada" disabled="@(Ocupado || e.Seleccion.Count == 0)" @onchange="ConfirmarAsync" />
+                                    <span>@P.Confirmo</span>
+                                </label>
+                            }
+                        </div>
+                    }
+                    <div class="actions proc-footer">
+                        <span class="hint">Avance guardado en KEM.</span>
+                        <button class="btn primary" type="button" disabled="@(Ocupado || !e.PasosPermitidos[2])" @onclick="ComenzarAsync">@P.BotonComenzar</button>
+                    </div>
+                }
+            </section>
+            break;
+
+        case EvaluacionRevisionPriorizada.PasoRevision:
+            var sel = Seleccionados(e);
+            var idx = Math.Max(0, sel.FindIndex(x => x.Id == e.ItemActual));
+            var it = sel[idx];
+            var r = e.Respuestas.GetValueOrDefault(it.Id) ?? RespuestaItem.Vacia;
+            var pendientes = sel.Count - e.Contestados.Count;
+            <section class="stage" aria-labelledby="@Id("h2")">
+                <h2 id="@Id("h2")" tabindex="-1">2. @P.Pasos[1]</h2>
+                <div class="proc-grid rv-review">
+                    <div class="panel" @key="it.Id">
+                        <div class="proc-head"><span class="chip">@P.Unidad @(idx + 1) de @sel.Count</span><span class="hint">@e.Contestados.Count de @sel.Count @P.Respondidos</span></div>
+                        <ProgressBar Valor="e.Contestados.Count" Maximo="sel.Count" Etiqueta="Avance de la revisión" />
+                        @switch (P.Tipo)
+                        {
+                            case TipoPerfil.Tareas:
+                                <div class="rv-item">
+                                    <span class="hint">@it.Id · @it.Texto("module")</span>
+                                    <h3>@it.Texto("task")</h3>
+                                    <p>@it.Texto("requirement")</p>
+                                </div>
+                                <a class="btn primary" href="@Manual(it)" target="_blank" rel="noopener noreferrer">Consultar manual ↗</a>
+                                <p class="hint">El manual se abre en otra pestaña. Revisa el ejemplo, los pasos o las capturas y vuelve para responder.</p>
+                                break;
+                            case TipoPerfil.Paginas:
+                                <div class="rv-item">
+                                    <span class="hint">@it.Texto("type")</span>
+                                    <h3>@it.Texto("title")</h3>
+                                    <a class="rv-url" href="@it.Texto("url")" target="_blank" rel="noopener noreferrer">@it.Texto("url")</a>
+                                </div>
+                                <a class="btn primary" href="@it.Texto("url")" target="_blank" rel="noopener noreferrer">Consultar página ↗</a>
+                                break;
+                            default:
+                                @if (MetricaId == "UOp-2-G") { <div class="notice"><b>Situación</b><p style="margin:4px 0 0">@it.Texto("scenario")</p></div> }
+                                <div class="rv-item">
+                                    <span class="hint">@it.Id · @it.Texto("module")</span>
+                                    @{ var titulo = it.Texto("title"); }
+                                    @if (titulo.Length > 0) { <p><b>@(MetricaId == "ULe-3-S" ? "Título de referencia: " + titulo : titulo)</b></p> }
+                                    <blockquote class="rv-quote">@it.Texto("text")</blockquote>
+                                </div>
+                                <details><summary>Consultar contexto del mensaje</summary><p class="hint rv-url">@it.Texto("file"):@it.Texto("line")</p><pre class="rv-pre">@it.Texto("context")</pre></details>
+                                break;
+                        }
+
+                        @foreach (var pid in it.Preguntas)
+                        {
+                            var q = e.Preguntas.First(x => x.Id == pid);
+                            <fieldset class="question">
+                                <legend>@q.Texto</legend>
+                                <div class="answer-options">
+                                    @foreach (var o in q.Opciones)
+                                    {
+                                        <label class="choice">
+                                            <input type="radio" name="@Id($"{it.Id}-{pid}")" checked="@(r.Valor(pid) == o.Valor)" disabled="@Ocupado"
+                                                   @onchange="() => ResponderAsync(it.Id, pid, o.Valor)" />
+                                            <span>@o.Texto</span>
+                                        </label>
+                                    }
+                                </div>
+                                @if (pid == "solution") { <p class="hint">Evalúa lo que dice el mensaje, sin añadir información que no contiene.</p> }
+                            </fieldset>
+                        }
+                        @if (MetricaId == "UOp-2-G") { <p class="hint">Responde considerando el título, el texto y la situación presentada.</p> }
+
+                        <div class="proc-form">
+                            @if (P.Tipo == TipoPerfil.Tareas)
+                            {
+                                <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => EjecutarAsync(new RvDejarPendiente(it.Id))">No pude comprobarlo · dejar pendiente</button>
+                                <p class="hint">Un enlace que no abre no confirma que falte una demostración.</p>
+                            }
+                            @if (r.Valor("solution") == "na")
+                            {
+                                <label for="@Id("na")">Justifica por qué no es posible sugerir una solución</label>
+                                <textarea id="@Id("na")" rows="2" maxlength="1000" placeholder="Explica por qué no existe una vía de resolución aplicable…" value="@r.Justificacion"
+                                          @onchange="ev => EjecutarAsync(new RvAnotar(it.Id, Txt(ev), null))"></textarea>
+                            }
+                            @if (P.Tipo != TipoPerfil.Paginas || r.Valor("purpose") == "yes")
+                            {
+                                @if (P.Tipo == TipoPerfil.Paginas)
+                                {
+                                    <div class="paste-zone" id="@Id("pegar")" tabindex="0" aria-describedby="@Id("pegarEstado")">
+                                        <p class="field" style="margin:0">Captura de la parte que lo explica <span class="hint">(opcional)</span></p>
+                                        @if (r.Evidencia is { } ev)
+                                        {
+                                            <img class="rv-evidencia" src="@UrlImagen(ImagenRef.DeEvidencia(ev.Id))" alt="Captura del propósito de la página" />
+                                        }
+                                        else
+                                        {
+                                            <p style="margin:4px 0"><b>Pega tu captura con Ctrl + V</b></p>
+                                            <p class="hint" style="margin:0 0 8px">Recorta la parte que explica el propósito y pégala aquí.</p>
+                                        }
+                                        <div class="tools">
+                                            <div class="file-control">
+                                                <InputFile id="@Id("evid")" accept="image/png,image/jpeg,image/webp" disabled="@Ocupado" OnChange="ev => AdjuntarAsync(it.Id, ev)" />
+                                                <label class="btn file-trigger" for="@Id("evid")">Elegir imagen</label>
+                                            </div>
+                                            @if (r.Evidencia is not null) { <button class="btn danger compact" type="button" disabled="@Ocupado" @onclick="() => EjecutarAsync(new RvQuitarEvidencia(it.Id))">Quitar captura</button> }
+                                        </div>
+                                        <p class="status" role="status" id="@Id("pegarEstado")"></p>
+                                    </div>
+                                }
+                                <label for="@Id("obs")">@P.EtiquetaObservacion <span class="hint">(opcional)</span></label>
+                                <textarea id="@Id("obs")" rows="2" maxlength="1500" placeholder="@P.PlaceholderObservacion" value="@r.Observacion"
+                                          @onchange="ev => EjecutarAsync(new RvAnotar(it.Id, null, Txt(ev)))"></textarea>
+                            }
+                            @if (P.Tipo == TipoPerfil.Paginas)
+                            {
+                                <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => EjecutarAsync(new RvDejarPendiente(it.Id))">No pude revisar la página · dejar pendiente</button>
+                            }
+                        </div>
+                        <p class="status" role="status">@Decision(e, it, r)</p>
+                        @if (P.Tipo == TipoPerfil.Tareas)
+                        {
+                            <details><summary>Ver requisito del SRS</summary><p class="hint">@it.Id · SRS de referencia, versión 0.1</p><p>@it.Texto("acceptance_criterion")</p></details>
+                        }
+                        <div class="actions">
+                            <button class="btn" type="button" disabled="@(idx == 0)" @onclick="() => IrAAsync(sel[idx - 1].Id)">← Anterior</button>
+                            <button class="btn" type="button" disabled="@(idx == sel.Count - 1)" @onclick="() => IrAAsync(sel[idx + 1].Id)">Siguiente →</button>
+                        </div>
+                        <div class="actions">
+                            @if (P.Tipo == TipoPerfil.Paginas) { <span class="hint">@(pendientes > 0 ? $"{pendientes} páginas pendientes" : "Todas las páginas respondidas")</span> }
+                            else { <button class="btn" type="button" disabled="@(pendientes == 0)" @onclick="() => SiguientePendienteAsync(sel, idx)">@P.SiguientePendiente</button> }
+                            <button class="btn primary" type="button" disabled="@(Ocupado || !e.PasosPermitidos[3])" @onclick="() => NavegarAsync(3, null)">Ver resultado →</button>
+                        </div>
+                    </div>
+                    <aside class="panel rv-aside">
+                        <h3>@P.TituloLateral</h3>
+                        @if (P.Tipo != TipoPerfil.Paginas)
+                        {
+                            <p class="hint">@e.Contestados.Count @P.Respondidos · @pendientes pendientes</p>
+                            <div class="notice"><b>A provisional = @e.A · B@(P.Tipo == TipoPerfil.Tareas ? " provisional" : "") = @e.B</b>
+                                <p class="hint" style="margin:4px 0 0">@(P.Tipo == TipoPerfil.Tareas ? "B cuenta las tareas que necesitan demostración." : "Completa todos los mensajes para ver el resultado.")</p></div>
+                            <label for="@Id("rq")">@(P.Tipo == TipoPerfil.Tareas ? "Buscar tarea" : "Buscar en la selección")</label>
+                            <input id="@Id("rq")" type="search" placeholder="@(P.Tipo == TipoPerfil.Tareas ? "Nombre o código" : "Texto o ID")" @bind="filtroLista" @bind:event="oninput" />
+                        }
+                        <div class="rv-list">
+                            @for (var k = 0; k < sel.Count; k++)
+                            {
+                                var x = sel[k];
+                                var n = k + 1;
+                                var etiqueta = P.Tipo switch { TipoPerfil.Tareas => $"{n}. {x.Texto("task")}", TipoPerfil.Paginas => x.Texto("title"), _ => x.Id };
+                                var detalle = P.Tipo switch { TipoPerfil.Tareas => x.Id, TipoPerfil.Paginas => x.Texto("type"), _ => x.Texto("text") };
+                                if (filtroLista.Length > 0 && !$"{etiqueta} {detalle} {x.Id}".Contains(filtroLista, StringComparison.OrdinalIgnoreCase)) continue;
+                                <button type="button" class="rv-entry @(x.Id == it.Id ? "current" : "")" aria-current="@(x.Id == it.Id ? "true" : null)" @onclick="() => IrAAsync(x.Id)">
+                                    <span class="@(e.Contestados.Contains(x.Id) ? "pass" : "")">@(e.Contestados.Contains(x.Id) ? "✓" : "○") @etiqueta</span>
+                                    <small class="hint">@detalle</small>
+                                </button>
+                            }
+                        </div>
+                        @if (P.Tipo == TipoPerfil.Paginas) { <p class="hint">A provisional = @e.A · B = @e.B</p> }
+                        <button class="btn" type="button" style="margin-top:12px" @onclick="() => NavegarAsync(1, null)">Ajustar selección</button>
+                    </aside>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionRevisionPriorizada.PasoResultado:
+            var res = e.Resultado;
+            var lista = Seleccionados(e);
+            <section class="stage" aria-labelledby="@Id("h3")">
+                <h2 id="@Id("h3")" class="sr-only" tabindex="-1">3. Resultado</h2>
+                <p class="muted">@P.AlcanceResultado</p>
+                <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(res?.Aplica)" Valor="@res?.Valor" EtiquetaResultado="@P.EtiquetaX" Formula="X = A / B"
+                              Sustitucion="@(res is { B: > 0 } ? $"X = {res.A} / {res.B}" : null)" Escala="0 a 1; más alto es mejor."
+                              Variables="@([new(P.EtiquetaA, $"{e.A}"), new(P.EtiquetaB, $"{e.B}", P.Tipo == TipoPerfil.Tareas ? $"{lista.Count} tareas revisadas · {e.Excluidos} excluidas por no necesitar demostración." : null)])"
+                              Resumen="@(res is null ? null : Interpretacion(e, res))" MotivoNoAplica="@(P.Tipo == TipoPerfil.Tareas ? "Ninguna tarea del conjunto fue marcada como necesaria para una demostración." : null)" />
+                <div class="panel">
+                    <div class="proc-head">
+                        <div><h3>Ficha y exportaciones</h3><p class="muted">@P.NotaExportacion</p></div>
+                        @if (res is not null)
+                        {
+                            <span class="tools">
+                                <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a>
+                                <a class="btn" href="@RutaExportar("csv")" download>Descargar resultados CSV</a>
+                                <a class="btn" href="@RutaExportar("json")" download>Guardar evaluación JSON</a>
+                                <button class="btn" type="button" @onclick="ImprimirAsync">Imprimir / guardar PDF</button>
+                            </span>
+                        }
+                    </div>
+                    <details open="@(P.Tipo == TipoPerfil.Paginas)">
+                        <summary>@P.VerRespuestas</summary>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr>@foreach (var h in P.Columnas) { <th scope="col">@h</th> }</tr></thead>
+                                <tbody>
+                                    @foreach (var x in lista)
+                                    {
+                                        var rx = e.Respuestas.GetValueOrDefault(x.Id) ?? RespuestaItem.Vacia;
+                                        <tr>
+                                            @foreach (var celda in Celdas(e, x, rx)) { <td class="pre-wrap">@celda</td> }
+                                            @if (P.Tipo == TipoPerfil.Paginas)
+                                            {
+                                                <td>@if (rx.Evidencia is { } ev) { <a href="@UrlImagen(ImagenRef.DeEvidencia(ev.Id))" target="_blank" rel="noopener"><img class="rv-mini" src="@UrlImagen(ImagenRef.DeEvidencia(ev.Id))" alt="@($"Evidencia de {x.Texto("title")}")" /></a> } else { <span>—</span> }</td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(2, null)">← Revisar respuestas</button>
+                    <button class="btn danger" type="button" @onclick="() => confirmarNueva = true">Nueva evaluación</button>
+                </div>
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Comenzar</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="confirmarNueva" OnCerrar="() => confirmarNueva = false" Titulo="¿Iniciar una nueva evaluación?">
+    <ChildContent><p>@P.TextoNueva</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="() => confirmarNueva = false">Cancelar</button>
+        @if (Dto?.Resultado is not null) { <a class="btn" href="@RutaFicha" download>Descargar ficha</a> }
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="NuevaAsync">Iniciar nueva evaluación</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private enum TipoPerfil { Tareas, Paginas, Mensajes }
+
+    private sealed record Carga(string Titulo, string Descripcion, string Boton, string Inicial, string Listo, string Hecho);
+
+    private sealed record Perfil(
+        TipoPerfil Tipo, string[] Pasos, string Subtitulo, string Unidad, string Respondidos, string Seleccionados,
+        Carga[] Cargas, RenderFragment? InfoExtraccion, (string, string)[] Tarjetas, string TextoPriorizar, string EstadoSinPriorizar,
+        (string, string)[] ResumenPriorizado, string NotaPriorizado, string NotaAgrupacion, string PlaceholderBusqueda,
+        (string, string)[] Filtros, string FiltroInicial, string Restablecer, string Confirmo, string BotonComenzar,
+        string EtiquetaObservacion, string PlaceholderObservacion, string SiguientePendiente, string TituloLateral,
+        string AlcanceResultado, string EtiquetaA, string EtiquetaB, string EtiquetaX, string VerRespuestas, string[] Columnas,
+        string NotaExportacion, string TextoNueva);
+
+    private static readonly Dictionary<string, string> Etiquetas = new()
+    {
+        ["ERROR"] = "Error", ["EXITO"] = "Éxito", ["INFORMACION"] = "Información", ["ADVERTENCIA"] = "Advertencia",
+        ["ERROR_TECNICO"] = "Error técnico", ["REVISAR"] = "Revisar", ["PENDIENTE"] = "Pendiente"
+    };
+
+    private static readonly System.Globalization.CultureInfo Cultura = System.Globalization.CultureInfo.GetCultureInfo("es-PE");
+
+    private const string TextoNuevaMensajes = "Se borrarán la selección y las respuestas de esta métrica. Puedes cancelar y exportar el JSON antes de continuar.";
+
+    private static Carga[] CargasMensajes(string descripcion, string clasificado) =>
+    [
+        new("01 · Mensajes extraídos con Semgrep", descripcion, "Consultar mensajes", "Mensajes disponibles para consultar.", "Mensajes disponibles para consultar.", "Mensajes disponibles con su contexto de origen."),
+        new("02 · Clasificación de mensajes con LLM", "Errores, éxitos y mensajes pendientes de revisión.", "Consultar clasificación", "Primero consulta los mensajes.", "Ya puedes consultar la clasificación de los mensajes.", clasificado),
+    ];
+
+    private Perfil P => MetricaId switch
+    {
+        "UAp-2-S" => new(TipoPerfil.Tareas, ["Identificar tareas", "Revisar demostraciones", "Resultado"], "SIGES – Gestión Comercial", "Tarea", "respondidas", "tareas",
+            [new("Tareas del SRS", "SRS de SIGES Gestión Comercial · Documento de referencia, versión 0.1", "Cargar tareas del SRS", "Lista de tareas disponible para cargar.", "Lista de tareas disponible para cargar.", "24 tareas identificadas en 6 áreas funcionales.")],
+            null, [], "", "", [], "", "", "Buscar tarea, módulo o código", [("ALL", "Todas las tareas"), ("PRIORITY", "Solo las priorizadas")], "ALL",
+            "Restablecer las 12 priorizadas", "Confirmo las tareas que voy a evaluar.", "Revisar demostraciones →",
+            "Observación o referencia", "Anota la sección revisada o lo que falta comprobar…", "Ir a la siguiente pendiente", "Tu revisión",
+            "SIGES Gestión Comercial · Tareas priorizadas", "A · Con demostración", "B · Necesitan demostración", "X · Cobertura", "Ver respuestas y cálculo por tarea",
+            ["Tarea", "Respuesta", "A", "B", "Observación"], "CSV y JSON con los mismos campos del prototipo; ficha HTML imprimible.",
+            "Se borrarán la selección y las respuestas de esta métrica."),
+        "UAp-3-S" => new(TipoPerfil.Paginas, ["Puntos de entrada", "Revisar páginas", "Resultado"], "SIGES – Gestión Comercial", "Página", "respondidas", "páginas",
+            [], null, [], "", "", [], "", "", "", [], "", "", "", "Confirmar y revisar →", "Observación", "¿En qué parte se explica el propósito?", "", "Páginas seleccionadas",
+            "Claridad de los puntos de entrada", "A · Explican su propósito", "B · Páginas evaluadas", "X · Proporción", "Respuestas por página",
+            ["Página", "URL", "Respuesta", "Observación", "Captura"], "El JSON incluye las capturas. El resultado corresponde a las páginas seleccionadas.",
+            "Se borrarán las respuestas y capturas guardadas de esta métrica."),
+        "ULe-3-S" => new(TipoPerfil.Mensajes, ["Identificar mensajes", "Evaluar errores", "Resultado"], "SIGES – Gestión Comercial · Backend aportado · Evaluación priorizada", "Mensaje", "respondidos", "errores",
+            CargasMensajes("Mensajes localizados en el backend aportado.", "Clasificación disponible: 745 errores candidatos identificados en el catálogo."),
+            @<span><b>4.007 ubicaciones candidatas</b> en 2.786 archivos · <b>804 textos recuperados</b> · 399 expresiones agrupadas pendientes.<details><summary>Alcance del análisis</summary><p class="hint">Application, PublicAPI y Domain del backend aportado. Semgrep emitió avisos de análisis parcial en 725 archivos. No se incluye el frontend ni se reconstruyen valores guardados en base de datos. Los textos son candidatos del código; su presentación final al usuario debe verificarse.</p></details></span>,
+            [("ERROR", "Error"), ("EXITO", "Éxito"), ("INFORMACION", "Información"), ("ADVERTENCIA", "Advertencia"), ("ERROR_TECNICO", "Error técnico"), ("PENDIENTE", "Pendientes")],
+            "De los 745 errores candidatos, se seleccionarán 12 de SIGES Gestión Comercial, sin repetir casos similares.", "La evaluación todavía no tiene mensajes seleccionados.",
+            [("Errores prioritarios", "12"), ("Áreas cubiertas", "6"), ("Origen", "Backend")], "Selección por relevancia de las tareas y variedad de errores.",
+            "Agrupación por texto o expresión exacta.", "Buscar mensaje, módulo o identificador",
+            [("ERROR", "Mensajes de error detectados"), ("PRIORITY", "Solo errores priorizados"), ("ALL", "Consultar catálogo completo (opcional)"), ("EXITO", "Éxito"), ("ERROR_TECNICO", "Error técnico"), ("INFORMACION", "Información"), ("ADVERTENCIA", "Advertencia"), ("PENDIENTE", "Pendiente de resolver")], "ERROR",
+            "Seleccionar los prioritarios", "Confirmo los mensajes seleccionados para evaluar.", "Evaluar los mensajes seleccionados →",
+            "Observación del evaluador", "Anota dudas sobre el texto, su contexto o una posible mejora…", "Ir al siguiente pendiente", "Tu evaluación",
+            "SIGES – Gestión Comercial · Backend aportado", "A · Mensajes que cumplen", "B · Mensajes evaluados", "X · Proporción", "Ver respuestas y cálculo por mensaje",
+            ["ID y mensaje", "Causa", "Solución", "Cuenta en A", "Observación / justificación"], "Resultado de los mensajes priorizados.", TextoNuevaMensajes),
+        _ => new(TipoPerfil.Mensajes, ["Identificar mensajes", "Evaluar mensajes", "Resultado"], "SIGES – Flota Vehicular · Mensajes del sistema · Evaluación priorizada", "Mensaje", "respondidos", "mensajes",
+            CargasMensajes("Mensajes localizados en el código fuente.", "Clasificación disponible: 166 textos recuperados de distintas categorías."),
+            @<span><b>778 ubicaciones detectadas</b> en 1.388 archivos · <b>166 textos recuperados</b> · 188 expresiones o claves pendientes. Los textos repetidos se agrupan en un solo candidato.</span>,
+            [("ERROR", "Mensajes de error"), ("EXITO", "Éxito"), ("ERROR_TECNICO", "Errores técnicos"), ("REVISAR", "Para revisar"), ("PENDIENTE", "Pendientes")],
+            "Se seleccionarán 12 mensajes de distintas funciones: 5 de éxito, 5 de error y 2 con indicaciones al usuario.", "Pulsa Priorizar mensajes para crear la selección.",
+            [("Mensajes prioritarios", "12"), ("Éxito / error", "5 / 5"), ("Con indicaciones", "2")], "Selección por relevancia de las tareas y variedad de mensajes.",
+            "Agrupación por texto o expresión exacta, no por clustering.", "Buscar mensaje, módulo o identificador",
+            [("RECOVERED", "Todos los textos recuperados"), ("ERROR", "Mensajes de error"), ("PRIORITY", "Solo mensajes priorizados"), ("ALL", "Consultar catálogo completo (opcional)"), ("EXITO", "Éxito"), ("INSTRUCTION", "Con indicaciones al usuario"), ("ERROR_TECNICO", "Error técnico"), ("REVISAR", "Revisar"), ("PENDIENTE", "Pendiente de resolver")], "RECOVERED",
+            "Seleccionar los prioritarios", "Confirmo los mensajes seleccionados para evaluar.", "Evaluar los mensajes seleccionados →",
+            "Observación del evaluador", "Anota dudas sobre el texto, su contexto o una posible mejora…", "Ir al siguiente pendiente", "Tu evaluación",
+            "SIGES – Flota Vehicular · Mensajes del sistema", "A · Mensajes claros", "B · Mensajes evaluados", "X · Proporción", "Ver respuestas y cálculo por mensaje",
+            ["ID y mensaje", "Resultado", "Instrucciones", "Cuenta en A", "Observación"], "Resultado del conjunto priorizado. Se requiere una respuesta favorable en cada función aplicable al mensaje.", TextoNuevaMensajes),
+    };
+
+    private CatalogoRevisionDto? catalogo;
+    private string categoria = "", texto = "", filtroLista = "";
+    private int pagina;
+    private bool confirmarNueva, enfocar;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionRevisionDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionRevisionDto dto) => dto.IndicacionesVistas;
+    protected override AccionRevision AccionIndicacionesVistas() => new RvIndicacionesVistas();
+    protected override string? MensajeDe(EvaluacionRevisionDto dto) => dto.Mensaje;
+
+    protected override void ReiniciarEstadoLocal()
+    {
+        catalogo = null;
+        categoria = P.FiltroInicial;
+        texto = filtroLista = "";
+        pagina = 0;
+        confirmarNueva = false;
+    }
+
+    protected override void AlCargar() => _ = CargarCatalogoAsync();
+
+    private string RutaExportar(string formato) =>
+        $"/descargas/ejecuciones/{EjecucionId}/procedimientos/{Uri.EscapeDataString(MetricaId)}/exportar/{formato}";
+
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? "";
+
+    private static string Categoria(string c) => Etiquetas.GetValueOrDefault(c, c);
+
+    private static string Manual(ItemRevision i) => i.Texto("manual_url") is { Length: > 0 } m ? m : i.Texto("manual_index_url");
+
+    private static List<ItemRevision> Seleccionados(EvaluacionRevisionDto e) => e.Items.Where(i => e.Seleccion.Contains(i.Id)).ToList();
+
+    private async Task CargarCatalogoAsync()
+    {
+        if (Dto is not { Paso: 1 } e || P.Tipo == TipoPerfil.Paginas || e.Cargas < e.CargasRequeridas) return;
+        try
+        {
+            catalogo = await Api.ObtenerCatalogoRevisionAsync(EjecucionId, MetricaId, categoria, texto, pagina);
+            pagina = catalogo.Pagina;
+        }
+        catch (ErrorApiKem ex) { Error = ex.Message; }
+        StateHasChanged();
+    }
+
+    private async Task CargarAsync() { if (await EjecutarAsync(new RvCargar())) await CargarCatalogoAsync(); }
+
+    private async Task PriorizarAsync()
+    {
+        if (!await EjecutarAsync(new RvPriorizar())) return;
+        if (P.Tipo == TipoPerfil.Mensajes) categoria = "PRIORITY";
+        pagina = 0;
+        await CargarCatalogoAsync();
+    }
+
+    private async Task BuscarAsync(ChangeEventArgs ev) { texto = ev.Value?.ToString() ?? ""; pagina = 0; await CargarCatalogoAsync(); }
+    private async Task FiltrarAsync(ChangeEventArgs ev) { categoria = ev.Value?.ToString() ?? ""; pagina = 0; await CargarCatalogoAsync(); }
+    private async Task PaginarAsync(int p) { pagina = p; await CargarCatalogoAsync(); }
+
+    private Task SeleccionarAsync(string id, ChangeEventArgs ev) => EjecutarAsync(new RvSeleccionar(id, ev.Value is true));
+    private Task ConfirmarAsync(ChangeEventArgs ev) => EjecutarAsync(new RvConfirmar(ev.Value is true));
+
+    private async Task ComenzarAsync() { if (await EjecutarAsync(new RvComenzar())) enfocar = true; }
+
+    private async Task NavegarAsync(int paso, string? itemId)
+    {
+        if (Dto is null || !Dto.PasosPermitidos[paso]) return;
+        if (await EjecutarAsync(new RvNavegar(paso, itemId)))
+        {
+            enfocar = true;
+            if (paso == 1) await CargarCatalogoAsync();
+        }
+    }
+
+    private Task IrAAsync(string id) => NavegarAsync(2, id);
+
+    private Task SiguientePendienteAsync(List<ItemRevision> sel, int idx)
+    {
+        var siguiente = sel.Skip(idx + 1).Concat(sel.Take(idx + 1)).FirstOrDefault(x => !Dto!.Contestados.Contains(x.Id));
+        return siguiente is null ? Task.CompletedTask : IrAAsync(siguiente.Id);
+    }
+
+    private Task ResponderAsync(string id, string pregunta, string valor) => EjecutarAsync(new RvResponder(id, pregunta, valor));
+
+    private async Task AdjuntarAsync(string id, InputFileChangeEventArgs ev)
+    {
+        var leido = await LeerImagenAsync(ev.File);
+        if (leido is { } l)
+        {
+            if (l.Contenido.LongLength > 5 * 1024 * 1024) { Error = "La imagen debe pesar como máximo 5 MB."; return; }
+            await EjecutarConImagenAsync(new RvAdjuntarEvidencia(id, l.Nombre), l.Contenido, l.Nombre);
+        }
+    }
+
+    private async Task NuevaAsync()
+    {
+        if (!await EjecutarAsync(new RvReiniciar())) return;
+        ReiniciarEstadoLocal();
+        IndicacionesAbiertas = true;
+    }
+
+    private string Decision(EvaluacionRevisionDto e, ItemRevision i, RespuestaItem r)
+    {
+        var contestado = e.Contestados.Contains(i.Id);
+        var cumple = e.Cumplen.Contains(i.Id);
+        return MetricaId switch
+        {
+            "UAp-2-S" => r.Valor("demo") switch
+            {
+                "covered" => "Cuenta en A y en B.",
+                "missing" => "Cuenta solo en B: falta una demostración necesaria.",
+                "not_needed" => "Queda fuera de A y B.",
+                _ => "Pendiente: consulta el manual y elige una respuesta."
+            },
+            "UAp-3-S" => !contestado ? "Pendiente: abre la página y responde." : cumple ? "Cuenta en A y en B." : "Cuenta solo en B.",
+            "ULe-3-S" => !contestado ? "Pendiente: responde las dos preguntas" + (r.Valor("solution") == "na" ? " y justifica por qué no es posible sugerir una solución." : ".")
+                : cumple ? "Cumple: este mensaje cuenta en A y en B." : "No cumple: este mensaje cuenta en B, pero no en A.",
+            _ => !contestado ? "Pendiente: responde las preguntas que aparecen."
+                : cumple ? "Cumple: este mensaje cuenta en A y en B." : "No cumple: este mensaje cuenta en B, pero no en A."
+        };
+    }
+
+    private string Interpretacion(EvaluacionRevisionDto e, ResultadoMedidaDto r) => MetricaId switch
+    {
+        "UAp-2-S" => r.B == 0 ? "Ninguna tarea del conjunto fue marcada como necesaria para una demostración." : $"{r.A} de {r.B} tareas que necesitan demostración cuentan con ella. {r.Detalle}",
+        "UAp-3-S" => $"{r.A} de {r.B} páginas explican para qué sirve el sitio o sistema. {r.Detalle}",
+        "ULe-3-S" => $"{r.A} de {r.B} mensajes seleccionados explican la causa y ofrecen una orientación de resolución o una excepción justificada. {r.Detalle}",
+        _ => $"{r.A} de {r.B} mensajes comunican correctamente el resultado o las instrucciones que corresponden. {r.Detalle}"
+    };
+
+    private static string Si(string? v) => v switch { "yes" => "Sí", "no" => "No", _ => "—" };
+
+    private string Opcion(EvaluacionRevisionDto e, ItemRevision i, RespuestaItem r, string pregunta) =>
+        !i.Preguntas.Contains(pregunta) ? "No aplica"
+        : e.Preguntas.First(p => p.Id == pregunta).Opciones.FirstOrDefault(o => o.Valor == r.Valor(pregunta))?.Texto ?? "Pendiente";
+
+    private IEnumerable<string> Celdas(EvaluacionRevisionDto e, ItemRevision i, RespuestaItem r)
+    {
+        var cumple = e.Cumplen.Contains(i.Id);
+        var obs = r.Observacion.Length > 0 ? r.Observacion : "—";
+        switch (MetricaId)
+        {
+            case "UAp-2-S":
+                var excluida = r.Valor("demo") == "not_needed";
+                return [$"{i.Id} · {i.Texto("task")}", Opcion(e, i, r, "demo"), cumple ? "1" : "0", excluida ? "0" : "1", obs];
+            case "UAp-3-S":
+                return [i.Texto("title"), i.Texto("url"), r.Valor("purpose") == "yes" ? "Sí · cuenta en A" : "No", obs];
+            case "ULe-3-S":
+                var nota = string.Join(" · ", new[] { r.Valor("solution") == "na" ? r.Justificacion : "", r.Observacion }.Where(s => s.Length > 0));
+                return [$"{i.Id} · {i.Texto("text")}", Si(r.Valor("cause")), r.Valor("solution") == "na" ? "No es posible (justificado)" : Si(r.Valor("solution")),
+                    cumple ? "Sí" : "No", nota.Length > 0 ? nota : "—"];
+            default:
+                return [$"{i.Id} · {i.Texto("text")}", Opcion(e, i, r, "outcome"), Opcion(e, i, r, "instruction"), cumple ? "Sí" : "No", obs];
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (Dto?.Paso == EvaluacionRevisionPriorizada.PasoRevision && P.Tipo == TipoPerfil.Paginas)
+                await JS.InvokeVoidAsync("kemPegado", Id("pegar"), Id("evid"), Id("pegarEstado"));
+            if (enfocar && Dto is not null)
+            {
+                enfocar = false;
+                await JS.InvokeVoidAsync("kemEnfocar", Id($"h{Dto.Paso}"));
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+}

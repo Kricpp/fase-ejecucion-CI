@@ -1,0 +1,345 @@
+{
+  "metrica": "ULe-4-S",
+  "sistemaUrl": "https://plazafer-qa.sigesonline.com/",
+  "nota": "Cada paso tiene al menos una imagen real local o URL directa de imagen del soporte. Las URL fueron verificadas visualmente, pero no se pudieron descargar desde este entorno. Las capturas de soporte son de versiones anteriores; validar contra Plazafer QA. No son evidencia de ejecución.",
+  "tareas": [
+    {
+      "id": "T01",
+      "nombre": "Registrar una venta con factura",
+      "fuenteManual": "https://soportesiges.tsolperu.com/soporte/registrar-una-venta-con-factura/",
+      "pasos": [
+        {
+          "id": "T01-P01",
+          "orden": 1,
+          "esperado": "Abrir Nueva venta",
+          "ayuda": "En el menú Ventas, selecciona Nueva venta.",
+          "imagenes": [],
+          "fundamento": "manual",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/10/Screenshot_51.jpg"
+          ],
+          "imagenesExternasArchivos": [
+            "venta-menu.jpg"
+          ]
+        },
+        {
+          "id": "T01-P02",
+          "orden": 2,
+          "esperado": "Seleccionar producto y cantidad",
+          "ayuda": "Busca un concepto por nombre o código. Selecciona la tarifa y cantidad cuando aparezca el producto.",
+          "imagenes": [
+            "venta-producto.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/10/Screenshot_55.jpg"
+          ],
+          "imagenesExternasArchivos": [
+            "venta-fila.jpg"
+          ]
+        },
+        {
+          "id": "T01-P03",
+          "orden": 3,
+          "esperado": "Identificar cliente",
+          "ayuda": "En Facturación, usa Cliente para buscar el cliente por RUC.",
+          "imagenes": [
+            "venta-cliente.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [],
+          "imagenesExternasArchivos": []
+        },
+        {
+          "id": "T01-P04",
+          "orden": 4,
+          "esperado": "Elegir factura electrónica",
+          "ayuda": "En Facturación, abre DOC. y selecciona Factura electrónica.",
+          "imagenes": [],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/10/Screenshot_72.jpg"
+          ],
+          "imagenesExternasArchivos": [
+            "factura.jpg"
+          ]
+        },
+        {
+          "id": "T01-P05",
+          "orden": 5,
+          "esperado": "Completar pago y guardar",
+          "ayuda": "Revisa el pago de la consigna y confirma el registro con Guardar venta. La captura muestra el panel de pago, no el botón de guardado.",
+          "imagenes": [
+            "venta-pago.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/06/guardarr.png"
+          ],
+          "imagenesExternasArchivos": [
+            "venta-guardar.png"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "nombre": "Registrar una venta a crédito",
+      "fuenteManual": "https://soportesiges.tsolperu.com/soporte/registrar-una-venta-al-credito-rapido/?seq_no=3",
+      "pasos": [
+        {
+          "id": "T02-P01",
+          "orden": 1,
+          "esperado": "Abrir Nueva venta",
+          "ayuda": "En el menú Ventas, selecciona Nueva venta.",
+          "imagenes": [],
+          "fundamento": "manual",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/10/Screenshot_51.jpg"
+          ],
+          "imagenesExternasArchivos": [
+            "venta-menu.jpg"
+          ]
+        },
+        {
+          "id": "T02-P02",
+          "orden": 2,
+          "esperado": "Seleccionar producto y cantidad",
+          "ayuda": "Busca un concepto por nombre o código. Selecciona la tarifa y cantidad cuando aparezca el producto.",
+          "imagenes": [
+            "venta-producto.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/10/Screenshot_55.jpg"
+          ],
+          "imagenesExternasArchivos": [
+            "venta-fila.jpg"
+          ]
+        },
+        {
+          "id": "T02-P03",
+          "orden": 3,
+          "esperado": "Identificar cliente y comprobante",
+          "ayuda": "En Facturación, selecciona el cliente y el comprobante de la consigna.",
+          "imagenes": [
+            "venta-cliente.png"
+          ],
+          "fundamento": "captura y manual de factura; verificar crédito",
+          "imagenesExternas": [],
+          "imagenesExternasArchivos": []
+        },
+        {
+          "id": "T02-P04",
+          "orden": 4,
+          "esperado": "Configurar crédito rápido",
+          "ayuda": "En Pago, selecciona CR. Ingresa el pago inicial indicado en la consigna y revisa el saldo pendiente.",
+          "imagenes": [],
+          "fundamento": "captura inicial; importe inicial pendiente de validar en QA",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/10/Screenshot_73.jpg"
+          ],
+          "imagenesExternasArchivos": [
+            "credito.jpg"
+          ]
+        },
+        {
+          "id": "T02-P05",
+          "orden": 5,
+          "esperado": "Guardar y comprobar el registro",
+          "ayuda": "Pulsa Guardar en la venta y comprueba que se registre correctamente.",
+          "imagenes": [],
+          "fundamento": "manual; botón no visible en captura",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/06/guardarr.png"
+          ],
+          "imagenesExternasArchivos": [
+            "venta-guardar.png"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "nombre": "Registrar una compra con entrega inmediata",
+      "fuenteManual": "https://soportesiges.tsolperu.com/soporte/registrar-compra-con-factura/",
+      "pasos": [
+        {
+          "id": "T03-P01",
+          "orden": 1,
+          "esperado": "Abrir Nueva compra",
+          "ayuda": "En el menú Compra, selecciona Nueva compra.",
+          "imagenes": [],
+          "fundamento": "manual",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/07/Screenshot_87.png"
+          ],
+          "imagenesExternasArchivos": [
+            "compra-menu.png"
+          ]
+        },
+        {
+          "id": "T03-P02",
+          "orden": 2,
+          "esperado": "Completar proveedor y comprobante",
+          "ayuda": "Identifica al proveedor, revisa la fecha y elige el documento. Completa serie y número si aparecen.",
+          "imagenes": [
+            "compra-proveedor.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [],
+          "imagenesExternasArchivos": []
+        },
+        {
+          "id": "T03-P03",
+          "orden": 3,
+          "esperado": "Seleccionar entrega inmediata",
+          "ayuda": "En Entrega, marca Inmediata. Revisa el almacén de destino.",
+          "imagenes": [
+            "compra-entrega.png",
+            "compra-almacen.png"
+          ],
+          "fundamento": "captura; flujo posterior pendiente de QA",
+          "imagenesExternas": [],
+          "imagenesExternasArchivos": []
+        },
+        {
+          "id": "T03-P04",
+          "orden": 4,
+          "esperado": "Agregar el producto",
+          "ayuda": "Busca el concepto por nombre o código y completa cantidad y valor unitario cuando aparezca la fila.",
+          "imagenes": [
+            "compra-producto.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/07/valor_unitario.png"
+          ],
+          "imagenesExternasArchivos": [
+            "compra-fila.png"
+          ]
+        },
+        {
+          "id": "T03-P05",
+          "orden": 5,
+          "esperado": "Completar pago y tipo de compra",
+          "ayuda": "Selecciona el tipo y medio de pago de la consigna y la opción de IGV aplicable.",
+          "imagenes": [
+            "compra-pago.png",
+            "compra-igv.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [],
+          "imagenesExternasArchivos": []
+        },
+        {
+          "id": "T03-P06",
+          "orden": 6,
+          "esperado": "Guardar y comprobar el registro",
+          "ayuda": "Pulsa Guardar compra y verifica el mensaje de registro correcto.",
+          "imagenes": [],
+          "fundamento": "manual; botón no visible en captura",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/07/GUARDAR_COMPRA.png"
+          ],
+          "imagenesExternasArchivos": [
+            "compra-guardar.png"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "nombre": "Registrar una compra con entrega diferida",
+      "fuenteManual": "https://soportesiges.tsolperu.com/soporte/registrar-compra-con-factura/",
+      "pasos": [
+        {
+          "id": "T04-P01",
+          "orden": 1,
+          "esperado": "Abrir Nueva compra",
+          "ayuda": "En el menú Compra, selecciona Nueva compra.",
+          "imagenes": [],
+          "fundamento": "manual",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/07/Screenshot_87.png"
+          ],
+          "imagenesExternasArchivos": [
+            "compra-menu.png"
+          ]
+        },
+        {
+          "id": "T04-P02",
+          "orden": 2,
+          "esperado": "Completar proveedor y comprobante",
+          "ayuda": "Identifica al proveedor, revisa la fecha y elige el documento. Completa serie y número si aparecen.",
+          "imagenes": [
+            "compra-proveedor.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [],
+          "imagenesExternasArchivos": []
+        },
+        {
+          "id": "T04-P03",
+          "orden": 3,
+          "esperado": "Seleccionar entrega diferida",
+          "ayuda": "En Entrega, marca Diferida. La captura muestra Inmediata seleccionada; usa la opción contigua Diferida.",
+          "imagenes": [
+            "compra-entrega.png"
+          ],
+          "fundamento": "captura; flujo posterior pendiente de QA",
+          "imagenesExternas": [],
+          "imagenesExternasArchivos": []
+        },
+        {
+          "id": "T04-P04",
+          "orden": 4,
+          "esperado": "Agregar el producto",
+          "ayuda": "Busca el concepto por nombre o código y completa cantidad y valor unitario cuando aparezca la fila.",
+          "imagenes": [
+            "compra-producto.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/07/valor_unitario.png"
+          ],
+          "imagenesExternasArchivos": [
+            "compra-fila.png"
+          ]
+        },
+        {
+          "id": "T04-P05",
+          "orden": 5,
+          "esperado": "Completar pago y tipo de compra",
+          "ayuda": "Selecciona el tipo y medio de pago de la consigna y la opción de IGV aplicable.",
+          "imagenes": [
+            "compra-pago.png",
+            "compra-igv.png"
+          ],
+          "fundamento": "manual y captura",
+          "imagenesExternas": [],
+          "imagenesExternasArchivos": []
+        },
+        {
+          "id": "T04-P06",
+          "orden": 6,
+          "esperado": "Guardar y comprobar el registro",
+          "ayuda": "Pulsa Guardar compra y verifica el mensaje de registro correcto.",
+          "imagenes": [],
+          "fundamento": "manual; botón no visible en captura",
+          "imagenesExternas": [
+            "https://soportesiges.tsolperu.com/wp-content/uploads/2022/07/GUARDAR_COMPRA.png"
+          ],
+          "imagenesExternasArchivos": [
+            "compra-guardar.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "fuentes": {
+    "credito": "https://soportesiges.tsolperu.com/soporte/registrar-una-venta-al-credito-rapido/",
+    "venta": "https://soportesiges.tsolperu.com/soporte/registrar-venta-con-boleta/",
+    "compra": "https://soportesiges.tsolperu.com/soporte/registrar-compra-con-boleta/"
+  }
+}

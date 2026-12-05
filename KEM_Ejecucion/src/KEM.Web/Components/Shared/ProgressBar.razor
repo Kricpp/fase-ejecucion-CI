@@ -1,0 +1,11 @@
+@* Barra de progreso (M4 .progress-track / .progress-fill). *@
+<div class="progress-track" role="progressbar" aria-label="@Etiqueta" aria-valuemin="0" aria-valuemax="@Maximo" aria-valuenow="@Valor">
+    <div class="progress-fill" style="width:@(Porcentaje.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+</div>
+
+@code {
+    [Parameter] public int Valor { get; set; }
+    [Parameter] public int Maximo { get; set; }
+    [Parameter] public string Etiqueta { get; set; } = "Progreso";
+    private double Porcentaje => Maximo <= 0 ? 0 : Math.Round(100.0 * Math.Clamp(Valor, 0, Maximo) / Maximo, 1);
+}

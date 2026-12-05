@@ -1,0 +1,108 @@
+@* Visor documental (L_M1/AR_M1 #manualDialog): búsqueda con resaltado, coincidencia anterior/siguiente y paginación.
+   El pintado del documento lo hace el módulo wwwroot/js/visor-documentos.js (PDF.js, JSZip); el estado se muestra aquí. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<KemDialog Abierto="Abierto" OnCerrar="CerrarAsync" Titulo="@Titulo" Clase="manual-dialog">
+    <p class="hint" style="margin:0 0 10px">@Nombre</p>
+    <form class="viewer-search" role="search" @onsubmit="BuscarAsync" @onsubmit:preventDefault>
+        <label class="sr-only" for="@idConsulta">Buscar en el documento</label>
+        <input id="@idConsulta" type="search" placeholder="Buscar palabra o frase" @bind="consulta" @bind:event="oninput" @bind:after="ConsultaCambioAsync" />
+        <button class="btn primary" type="submit">Buscar</button>
+    </form>
+    <div class="viewer-tools">
+        <p class="status" role="status">@(error ?? estado?.Info)</p>
+        <div class="tools">
+            <button class="btn compact" type="button" aria-label="Coincidencia anterior" disabled="@(estado is null || estado.Coincidencias == 0)" @onclick="() => CoincidenciaAsync(-1)">↑</button>
+            <button class="btn compact" type="button" aria-label="Coincidencia siguiente" disabled="@(estado is null || estado.Coincidencias == 0)" @onclick="() => CoincidenciaAsync(1)">↓</button>
+        </div>
+    </div>
+    @if (estado is null && error is null) { <p class="hint">Cargando documento…</p> }
+    @* Contenedor gestionado exclusivamente por el módulo JS: Blazor no renderiza hijos aquí. *@
+    <div class="manual-page-view" @ref="vista" tabindex="0" aria-label="Contenido del documento"></div>
+    @if (estado is { Paginador: true } e)
+    {
+        <div class="viewer-tools pager">
+            <button class="btn compact" type="button" disabled="@(e.Pagina <= 1)" @onclick="() => IrAsync(e.Pagina - 1)">Anterior</button>
+            <label>
+                <span>@e.Unidad </span>
+                <input type="number" min="1" max="@e.Total" step="1" value="@e.Pagina" aria-label="@($"Ir a {e.Unidad.ToLowerInvariant()}")"
+                       @onchange="PaginaCambioAsync" />
+                <span>de @e.Total</span>
+            </label>
+            <button class="btn compact" type="button" disabled="@(e.Pagina >= e.Total)" @onclick="() => IrAsync(e.Pagina + 1)">Siguiente</button>
+        </div>
+    }
+</KemDialog>
+
+@code {
+    [Parameter] public bool Abierto { get; set; }
+    [Parameter] public EventCallback OnCerrar { get; set; }
+    [Parameter, EditorRequired] public string Titulo { get; set; } = "";
+    [Parameter, EditorRequired] public string Nombre { get; set; } = "";
+    /// <summary>URL del documento en el servidor Web (mismo origen). Debe cambiar si cambia el documento.</summary>
+    [Parameter, EditorRequired] public string Url { get; set; } = "";
+    [Parameter, EditorRequired] public string Extension { get; set; } = "";
+
+    public sealed record EstadoVisor(int Pagina, int Total, string Unidad, bool Paginador, int Coincidencias, string Info, bool ConTexto);
+
+    private readonly string idConsulta = $"q-{Guid.NewGuid():N}";
+    private IJSObjectReference? modulo;
+    private ElementReference vista;
+    private EstadoVisor? estado;
+    private string? error;
+    private string consulta = "";
+    private bool abrirPendiente;
+
+    protected override void OnParametersSet()
+    {
+        if (Abierto && !abrirPendiente && estado is null && error is null) abrirPendiente = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!abrirPendiente || !Abierto) return;
+        abrirPendiente = false;
+        try
+        {
+            modulo ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/visor-documentos.js");
+            estado = await modulo.InvokeAsync<EstadoVisor>("abrir", vista, Url, Nombre, Extension);
+        }
+        catch (JSException)
+        {
+            error = $"No se pudo abrir {Nombre}.";
+        }
+        StateHasChanged();
+    }
+
+    private async Task Ejecutar(Func<IJSObjectReference, ValueTask<EstadoVisor>> accion)
+    {
+        if (modulo is null) return;
+        try { estado = await accion(modulo); error = null; }
+        catch (JSException) { error = "No se pudo mostrar esta parte del documento."; }
+    }
+
+    private Task BuscarAsync() => Ejecutar(m => m.InvokeAsync<EstadoVisor>("buscar", consulta));
+    private Task ConsultaCambioAsync() => consulta.Length == 0 ? BuscarAsync() : Task.CompletedTask;
+    private Task CoincidenciaAsync(int delta) => Ejecutar(m => m.InvokeAsync<EstadoVisor>("coincidencia", delta));
+    private Task IrAsync(int pagina) => Ejecutar(m => m.InvokeAsync<EstadoVisor>("irPagina", pagina));
+
+    private Task PaginaCambioAsync(ChangeEventArgs e) =>
+        int.TryParse(e.Value?.ToString(), out var n) ? IrAsync(n) : IrAsync(estado?.Pagina ?? 1);
+
+    private async Task CerrarAsync()
+    {
+        if (modulo is not null) { try { await modulo.InvokeVoidAsync("cerrar"); } catch (JSException) { } }
+        estado = null;
+        error = null;
+        consulta = "";
+        await OnCerrar.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (modulo is null) return;
+        try { await modulo.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+}

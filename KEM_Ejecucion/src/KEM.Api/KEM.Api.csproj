@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>KEM.Api</RootNamespace>
+    <UserSecretsId>kem-ejecucion-api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KEM.Aplicacion\KEM.Aplicacion.csproj" />
+    <!-- Solo para la composición DI (AddKemInfraestructura). -->
+    <ProjectReference Include="..\KEM.Infraestructura\KEM.Infraestructura.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Generación del documento OpenAPI nativa de ASP.NET Core 10. -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <!-- Solo la interfaz Swagger UI (el documento lo genera Microsoft.AspNetCore.OpenApi). -->
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
+  </ItemGroup>
+</Project>

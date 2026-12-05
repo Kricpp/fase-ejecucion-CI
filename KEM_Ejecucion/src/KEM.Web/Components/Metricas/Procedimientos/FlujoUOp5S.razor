@@ -1,0 +1,430 @@
+@*
+    UOp-5-S · Monitoreo del estado de funciones (prototipo M5), migrado a Blazor.
+    Etapas: 1 Funciones (B) · 2 Verificación (A) · 3 Resultados. Sin datos precargados. Ficha PDF generada en el
+    servidor con el generador propio portado del prototipo (sin bibliotecas).
+*@
+@using KEM.Dominio.Metricas.MonitoreoEstado
+@inherits FlujoProcedimientoBase<EvaluacionMonitoreoEstadoDto, AccionMonitoreoEstado>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">Indicaciones</button>
+    <details class="actions-menu" @key="menuVersion">
+        <summary class="btn">Opciones</summary>
+        <div class="actions-list">
+            <button type="button" disabled="@(Dto is null)" @onclick="AbrirReiniciar">Reiniciar respuestas</button>
+            <button type="button" disabled="@(Dto is null)" @onclick="() => Abrir(Dialogo.Nueva)">Nueva evaluación</button>
+        </div>
+    </details>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var paso = i;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)"
+                    disabled="@(Dto is null || !Dto.PasosPermitidos[paso])" @onclick="() => NavegarAsync(paso)">
+                <span class="circle">@(paso + 1)</span> @Pasos[paso]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    var contexto = string.Join(" · ", new[] { e.Sistema, e.Evaluador }.Where(x => x.Length > 0));
+    @if (contexto.Length > 0) { <p class="muted">@contexto</p> }
+    <p class="status error" role="alert">@Error</p>
+    <p class="status" role="status">@aviso</p>
+
+    @switch (e.Paso)
+    {
+        case EvaluacionMonitoreoEstado.PasoFunciones:
+            <section class="stage" aria-labelledby="@Id("h0")">
+                <div class="panel question-banner">
+                    <span class="eyebrow">IDENTIFICACIÓN · B</span>
+                    <h2 id="@Id("h0")" tabindex="-1">Con base en las actividades que usted realiza, ¿qué información debería monitorearse para asegurar el correcto desarrollo de su trabajo?</h2>
+                    <p class="muted">Considere también información que actualmente no puede consultar.</p>
+                </div>
+                <details class="panel proc-form">
+                    <summary class="hint" style="cursor:pointer">Datos de la evaluación</summary>
+                    <div class="form-grid" style="margin-top:12px">
+                        <div>
+                            <label for="@Id("sis")">Sistema</label>
+                            <input id="@Id("sis")" type="text" maxlength="200" value="@e.Sistema" disabled="@Ocupado" @onchange="ev => EjecutarAsync(new MoDatos(Txt(ev), null))" />
+                        </div>
+                        <div>
+                            <label for="@Id("eva")">Evaluador</label>
+                            <input id="@Id("eva")" type="text" maxlength="200" value="@e.Evaluador" disabled="@Ocupado" @onchange="ev => EjecutarAsync(new MoDatos(null, Txt(ev)))" />
+                        </div>
+                    </div>
+                </details>
+                <div class="panel proc-head">
+                    <div><b class="count">@e.B</b><span class="muted"> funciones que necesitan monitoreo</span></div>
+                    <span class="tools">
+                        @if (e.PropuestasDisponibles > 0)
+                        {
+                            <button class="btn" type="button" disabled="@Ocupado" @onclick="CargarPropuestasAsync">Cargar funciones propuestas (@e.PropuestasDisponibles)</button>
+                        }
+                        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => AbrirEdicion(null)">+ Añadir función</button>
+                    </span>
+                </div>
+                @if (e.PropuestasDisponibles > 0)
+                {
+                    <p class="hint">Funciones candidatas propuestas@(e.SistemaPropuesto is { } sp ? $" para {sp}" : "") (archivo local auxiliar, pendiente de validar con la autora). No se extraen de un SRS ni se asignan respuestas; puedes editarlas, quitarlas o añadir otras manualmente.</p>
+                }
+                @if (avisoPropuestas is { } ap) { <p class="status" role="status">@ap</p> }
+                <div class="panel">
+                    @if (e.B == 0)
+                    {
+                        <div class="empty" style="text-align:center">
+                            <div class="empty-symbol" aria-hidden="true">+</div>
+                            <h3>Funciones que necesitan seguimiento</h3>
+                            <p>Registre una función por cada necesidad identificada.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th scope="col">Función o proceso</th><th scope="col">Estados o avance a monitorear</th><th scope="col">Motivo</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead>
+                                <tbody>
+                                    @for (var i = 0; i < e.Funciones.Count; i++)
+                                    {
+                                        var f = e.Funciones[i];
+                                        <tr @key="f.Id">
+                                            <td><span class="chip">@Codigo(i)</span><br /><b class="pre-wrap">@f.Nombre</b></td>
+                                            <td>@Etiquetas(f.Estados)</td>
+                                            <td class="pre-wrap">@(f.Motivo.Length > 0 ? f.Motivo : "—")</td>
+                                            <td>
+                                                <span class="tools">
+                                                    <button class="link-btn" type="button" disabled="@Ocupado" @onclick="() => AbrirEdicion(f)">Editar</button>
+                                                    <button class="link-btn error" type="button" disabled="@Ocupado" @onclick="() => { eliminar = f; Abrir(Dialogo.Eliminar); }">Eliminar</button>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="actions proc-footer">
+                    <span class="hint">Cada función se cuenta una sola vez en B.</span>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || e.B == 0)" @onclick="() => NavegarAsync(1)">Siguiente: verificar →</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionMonitoreoEstado.PasoVerificacion:
+            <section class="stage" aria-labelledby="@Id("h1")">
+                <div class="panel question-banner">
+                    <span class="eyebrow">VERIFICACIÓN · A</span>
+                    <h2 id="@Id("h1")" tabindex="-1">¿El sistema permite conocer el estado de cada función?</h2>
+                    <p class="muted">Marque Sí cuando el sistema permita consultar los estados o el avance registrados para la función.</p>
+                </div>
+                <div class="panel">
+                    <div class="proc-head">
+                        <h3>Checklist de monitoreo</h3>
+                        <span class="hint">@e.Respondidas de @e.B verificadas</span>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-label="Funciones verificadas" aria-valuenow="@e.Respondidas" aria-valuemin="0" aria-valuemax="@e.B">
+                        <div class="progress-fill" style="width:@Ancho(e.Respondidas, e.B)"></div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col" style="width:26%">Función o proceso</th><th scope="col" style="width:27%">Estados o avance a monitorear</th><th scope="col" style="width:22%">¿Permite conocer su estado?</th><th scope="col" style="width:25%">Observación (opcional)</th></tr></thead>
+                            <tbody>
+                                @for (var i = 0; i < e.Funciones.Count; i++)
+                                {
+                                    var f = e.Funciones[i];
+                                    <tr @key="f.Id">
+                                        <td>
+                                            <span class="chip">@Codigo(i)</span><br /><b class="pre-wrap">@f.Nombre</b>
+                                            @if (f.Motivo.Length > 0) { <p class="hint pre-wrap" style="margin-top:8px">@f.Motivo</p> }
+                                        </td>
+                                        <td>@Etiquetas(f.Estados)</td>
+                                        <td>
+                                            <div class="binary" role="group" aria-label="@($"Monitoreo de {f.Nombre}")">
+                                                @foreach (var v in new[] { true, false })
+                                                {
+                                                    var valor = v;
+                                                    <label class="choice @(f.Respuesta == valor ? "selected" : "")">
+                                                        <input type="radio" name="@Id("r-" + f.Id)" checked="@(f.Respuesta == valor)" disabled="@Ocupado"
+                                                               aria-label="@($"{(valor ? "Sí" : "No")}: {f.Nombre}")" @onchange="() => EjecutarAsync(new MoResponder(f.Id, valor))" />
+                                                        @(valor ? "Sí" : "No")
+                                                    </label>
+                                                }
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <textarea class="notearea" rows="2" maxlength="2000" aria-label="@($"Observación de {f.Nombre}")" value="@f.Observacion"
+                                                      @onchange="ev => ObservarAsync(f, Txt(ev))"></textarea>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(0)">← Anterior</button>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || !e.PasosPermitidos[2])" @onclick="() => NavegarAsync(2)">Ver resultado →</button>
+                </div>
+            </section>
+            break;
+
+        default:
+            var r = e.Resultado;
+            <section class="stage" aria-labelledby="@Id("h2")">
+                <h2 id="@Id("h2")" class="sr-only" tabindex="-1">Resultados</h2>
+                <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(r?.Aplica)" Valor="@r?.Valor" Formula="X = A / B"
+                              Sustitucion="@($"X = {e.A} / {e.B}")" Escala="Proporción de 0 % a 100 %; más alto es mejor."
+                              Variables="@([new("A · Con monitoreo", $"{e.A}", "Funciones marcadas Sí"), new("B · Necesitan monitoreo", $"{e.B}", "Funciones identificadas"), new("Sin monitoreo", $"{e.B - e.A}", "Funciones marcadas No")])" />
+                <div class="panel">
+                    <h3>Cobertura de monitoreo</h3>
+                    <p class="muted">@e.A de @e.B funciones que necesitan seguimiento permiten conocer su estado.</p>
+                    <div class="dist-bar" role="img" aria-label="@($"Con monitoreo {e.A}, sin monitoreo {e.B - e.A}")">
+                        <span style="width:@Ancho(e.A, e.B);background:var(--primary)"></span>
+                        <span style="width:@Ancho(e.B - e.A, e.B);background:#d99943"></span>
+                    </div>
+                    <div class="legend">
+                        <span><i style="background:var(--primary)"></i>Con monitoreo · @e.A</span>
+                        <span><i style="background:#d99943"></i>Sin monitoreo · @(e.B - e.A)</span>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="proc-head">
+                        <h3>Detalle de evaluación</h3>
+                        @if (r is not null) { <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha PDF</a> }
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col">Función o proceso</th><th scope="col">Estados o avance a monitorear</th><th scope="col">Monitoreo</th><th scope="col">A</th><th scope="col">B</th><th scope="col">Observación</th></tr></thead>
+                            <tbody>
+                                @foreach (var f in e.Funciones)
+                                {
+                                    <tr>
+                                        <td><b class="pre-wrap">@f.Nombre</b></td>
+                                        <td>@Etiquetas(f.Estados)</td>
+                                        <td><span class="chip @(f.Respuesta == true ? "ok" : "warn")">@(f.Respuesta == true ? "Sí" : "No")</span></td>
+                                        <td>@(f.Respuesta == true ? 1 : 0)</td>
+                                        <td>1</td>
+                                        <td class="pre-wrap">@(f.Observacion.Length > 0 ? f.Observacion : "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(1)">← Revisar respuestas</button>
+                </div>
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Comenzar</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Editar" OnCerrar="Cerrar" Titulo="@(editando is null ? "Añadir función" : "Editar función")">
+    <ChildContent>
+        <div class="proc-form">
+            <label for="@Id("fNom")">Función o proceso</label>
+            <input id="@Id("fNom")" type="text" maxlength="200" required @bind="fNombre" />
+            <label for="@Id("fEst")" style="margin-top:20px;display:block">¿Qué estados o avance necesita conocer?</label>
+            <div class="state-entry">
+                <input id="@Id("fEst")" @key="versionEstado" type="text" maxlength="120" autocomplete="off" value="@fEstado"
+                       @oninput="ev => fEstado = Txt(ev)" @onkeydown="TeclaEstado" />
+                <button class="btn" type="button" @onclick="() => AgregarEstado()">Añadir</button>
+            </div>
+            <div class="state-tags" aria-live="polite">
+                @for (var i = 0; i < fEstados.Count; i++)
+                {
+                    var k = i;
+                    <span class="state-tag">@fEstados[k]<button type="button" aria-label="@($"Eliminar estado {fEstados[k]}")" @onclick="() => fEstados.RemoveAt(k)">×</button></span>
+                }
+            </div>
+            <p class="hint" style="margin-top:8px">Registre cada estado o indicador por separado.</p>
+            <label for="@Id("fMot")" style="margin-top:20px;display:block">Motivo (opcional)</label>
+            <textarea id="@Id("fMot")" rows="3" maxlength="2000" @bind="fMotivo"></textarea>
+            <p class="status error" role="alert">@errorEdicion</p>
+        </div>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="GuardarFuncionAsync">Guardar función</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Eliminar" OnCerrar="Cerrar" Titulo="Eliminar función">
+    <ChildContent><p class="muted">Se eliminarán la función y su respuesta del cálculo.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="EliminarAsync">Confirmar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Reiniciar" OnCerrar="Cerrar" Titulo="Reiniciar respuestas">
+    <ChildContent><p class="muted">Se borrarán las respuestas y observaciones. Se conservará la lista de funciones.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => AccionYCerrarAsync(new MoReiniciarRespuestas())">Confirmar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Nueva" OnCerrar="Cerrar" Titulo="Nueva evaluación">
+    <ChildContent><p class="muted">Se borrarán las funciones, respuestas y datos de esta evaluación. Puede descargar la ficha antes de continuar.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => AccionYCerrarAsync(new MoNuevaEvaluacion())">Confirmar</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static readonly string[] Pasos = ["Funciones", "Verificación", "Resultados"];
+
+    private enum Dialogo { Ninguno, Editar, Eliminar, Reiniciar, Nueva }
+
+    private Dialogo dialogo;
+    private int menuVersion;
+    private bool enfocar, enfocarEstado;
+    private int versionEstado;
+    private string? aviso, errorEdicion;
+    private FuncionMonitoreo? editando, eliminar;
+    private string fNombre = "", fEstado = "", fMotivo = "";
+    private List<string> fEstados = [];
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionMonitoreoEstadoDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionMonitoreoEstadoDto dto) => dto.IndicacionesVistas;
+    protected override AccionMonitoreoEstado AccionIndicacionesVistas() => new MoIndicacionesVistas();
+    protected override void ReiniciarEstadoLocal() { dialogo = Dialogo.Ninguno; aviso = null; editando = eliminar = null; }
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? "";
+    private static string Codigo(int i) => $"F{i + 1:00}";
+    private static string Ancho(int parte, int total) =>
+        (total <= 0 ? 0 : parte * 100m / total).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    private static RenderFragment Etiquetas(IReadOnlyList<string> estados) => __builder =>
+    {
+        <div class="state-tags">@foreach (var t in estados) { <span class="state-tag">@t</span> }</div>
+    };
+
+    private void Abrir(Dialogo d) { menuVersion++; dialogo = d; }
+    private void Cerrar() => dialogo = Dialogo.Ninguno;
+
+    private void AbrirReiniciar()
+    {
+        if (Dto is { B: 0 }) { menuVersion++; aviso = "No hay funciones registradas."; return; }
+        Abrir(Dialogo.Reiniciar);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (enfocarEstado && dialogo == Dialogo.Editar)
+        {
+            enfocarEstado = false;
+            await EnfocarAsync(Id("fEst"));
+        }
+        if (!enfocar || Dto is null) return;
+        enfocar = false;
+        await EnfocarAsync(Id($"h{Math.Clamp(Dto.Paso, 0, 2)}"));
+    }
+
+    private async Task NavegarAsync(int paso)
+    {
+        aviso = null;
+        var cambia = Dto?.Paso != paso;
+        if (await EjecutarAsync(new MoNavegar(paso)) && cambia) enfocar = true;
+    }
+
+    private async Task ObservarAsync(FuncionMonitoreo f, string texto)
+    {
+        if (texto.Trim() == f.Observacion) return;
+        await EjecutarAsync(new MoObservar(f.Id, texto));
+    }
+
+    private async Task AccionYCerrarAsync(AccionMonitoreoEstado accion)
+    {
+        if (await EjecutarAsync(accion)) dialogo = Dialogo.Ninguno;
+    }
+
+    private void AbrirEdicion(FuncionMonitoreo? f)
+    {
+        editando = f;
+        fNombre = f?.Nombre ?? "";
+        fEstados = f is null ? [] : [.. f.Estados];
+        fMotivo = f?.Motivo ?? "";
+        fEstado = "";
+        errorEdicion = null;
+        Abrir(Dialogo.Editar);
+    }
+
+    private static string Normalizar(string t) => EvaluacionMonitoreoEstado.Normalizar(t);
+
+    /// <summary><c>addTag()</c> del prototipo: evita duplicados normalizados y respeta el máximo de 30.</summary>
+    private bool AgregarEstado()
+    {
+        var t = fEstado.Trim();
+        if (t.Length == 0) return true;
+        if (fEstados.Any(v => Normalizar(v) == Normalizar(t))) { errorEdicion = EvaluacionMonitoreoEstado.MensajeEstadoRepetido; return false; }
+        if (fEstados.Count >= EvaluacionMonitoreoEstado.MaximoEstados) { errorEdicion = EvaluacionMonitoreoEstado.MensajeMaximoEstados; return false; }
+        fEstados.Add(t);
+        fEstado = "";
+        versionEstado++; // recrea el campo vacío (Blazor no ve el cambio "" → "")
+        enfocarEstado = true;
+        errorEdicion = null;
+        return true;
+    }
+
+    private void TeclaEstado(KeyboardEventArgs ev)
+    {
+        if (ev.Key == "Enter") AgregarEstado();
+    }
+
+    private async Task GuardarFuncionAsync()
+    {
+        if (!AgregarEstado()) return;
+        var nombre = fNombre.Trim();
+        if (nombre.Length == 0 || fEstados.Count == 0) { errorEdicion = EvaluacionMonitoreoEstado.MensajeFuncionIncompleta; return; }
+        if (Dto!.Funciones.Any(x => x.Id != editando?.Id && Normalizar(x.Nombre) == Normalizar(nombre)))
+        {
+            errorEdicion = EvaluacionMonitoreoEstado.MensajeFuncionRepetida;
+            return;
+        }
+        AccionMonitoreoEstado accion = editando is null
+            ? new MoAgregarFuncion(nombre, fEstados, fMotivo)
+            : new MoEditarFuncion(editando.Id, nombre, fEstados, fMotivo);
+        if (await EjecutarAsync(accion, m => errorEdicion = m))
+        {
+            dialogo = Dialogo.Ninguno;
+            aviso = Dto?.Mensaje;
+        }
+    }
+
+    private async Task EliminarAsync()
+    {
+        if (eliminar is not null && await EjecutarAsync(new MoEliminarFuncion(eliminar.Id))) dialogo = Dialogo.Ninguno;
+    }
+
+    private string? avisoPropuestas;
+
+    private async Task CargarPropuestasAsync()
+    {
+        avisoPropuestas = null;
+        if (await EjecutarAsync(new MoCargarPropuestas())) avisoPropuestas = Dto?.Mensaje;
+    }
+}

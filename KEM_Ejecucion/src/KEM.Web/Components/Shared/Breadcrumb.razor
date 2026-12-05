@@ -1,0 +1,15 @@
+@* Breadcrumb de L_M1: "KEM / … / <b>actual</b>". *@
+<SectionContent SectionName="@Secciones.Breadcrumb">
+    <a href="/">KEM</a>
+    @foreach (var (texto, href) in Elementos)
+    {
+        <span aria-hidden="true"> / </span>
+        @if (href is null) { <span>@texto</span> } else { <a href="@href">@texto</a> }
+    }
+    <span aria-hidden="true"> / </span><b aria-current="page">@Actual</b>
+</SectionContent>
+
+@code {
+    [Parameter] public IReadOnlyList<(string Texto, string? Href)> Elementos { get; set; } = [];
+    [Parameter, EditorRequired] public string Actual { get; set; } = "";
+}

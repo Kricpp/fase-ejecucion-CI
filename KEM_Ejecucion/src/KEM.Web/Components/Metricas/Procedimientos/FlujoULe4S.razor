@@ -1,0 +1,441 @@
+@*
+    ULe-4-S · Interfaz autoexplicativa (prototipo L_M4), migrado a Blazor.
+    Etapas: 1 Preparación · 2 Evaluación · 3 Resultados. Las reglas (ayuda consultada, «Sin ayuda» bloqueado, etapas,
+    A/B/X) viven en el Dominio. El participante trabaja junto al evaluador en el sistema real: no hay vista duplicada del
+    participante: es la pantalla del evaluador. «Mostrar ayuda» registra primero el uso de ayuda del paso (una sola vez,
+    persistente) y abre un diálogo solo con la instrucción y las imágenes de ese paso. Pedir ayuda no completa el paso.
+*@
+@using KEM.Dominio.Metricas.InterfazAutoexplicativa
+@inherits FlujoProcedimientoBase<EvaluacionInterfazAutoexplicativaDto, AccionInterfazAutoexplicativa>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">Indicaciones</button>
+    <button class="btn" type="button" disabled="@(Dto is null)" @onclick="() => dialogo = Dialogo.Nueva">Nueva evaluación</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var paso = i;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)" @onclick="() => NavegarAsync(paso, null)">
+                <span class="circle">@(paso + 1)</span> @Pasos[paso]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    var tareas = Seleccionadas;
+    @if (e.Encabezado.Alcance is { } alcance)
+    {
+        <p class="notice warn" role="status"><b>@(alcance.Ilustrativo ? "Datos de demostración." : "Recurso propuesto (pendiente de validación).")</b> @alcance.Etiqueta</p>
+        @if (alcance.ActualizacionDisponible)
+        {
+            <div class="notice warn" role="status">
+                <p>@(alcance.Aviso ?? "El alcance configurado cambió después de iniciar esta evaluación.")</p>
+                <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Alcance">Actualizar alcance</button>
+            </div>
+        }
+    }
+    <p class="muted">@Subtitulos[Math.Clamp(e.Paso, 0, 2)]</p>
+    <p class="status error" role="alert">@Error</p>
+
+    @switch (e.Paso)
+    {
+        case EvaluacionInterfazAutoexplicativa.PasoPreparacion:
+            <section class="stage" aria-labelledby="@Id("h0")">
+                <div class="panel proc-form">
+                    <div class="proc-head">
+                        <h2 id="@Id("h0")" tabindex="-1">Datos de la evaluación</h2>
+                        <span class="chip">@e.Sistema</span>
+                    </div>
+                    <div class="form-grid" style="margin-top:12px">
+                        <div>
+                            <label class="field" for="@Id("part")">Participante</label>
+                            <input id="@Id("part")" maxlength="200" placeholder="Nombre o código" value="@e.Participante"
+                                   @onchange="ev => DatosAsync(Txt(ev), null, null)" />
+                        </div>
+                        <div>
+                            <label class="field" for="@Id("eval")">Evaluador</label>
+                            <input id="@Id("eval")" maxlength="200" value="@e.Evaluador"
+                                   @onchange="ev => DatosAsync(null, Txt(ev), null)" />
+                        </div>
+                        <div>
+                            <label class="field" for="@Id("fecha")">Fecha</label>
+                            <input id="@Id("fecha")" type="date" value="@e.Fecha"
+                                   @onchange="ev => DatosAsync(null, null, Txt(ev))" />
+                        </div>
+                    </div>
+                    <label class="choice" style="margin-top:16px">
+                        <input type="checkbox" checked="@e.PrimeraExperiencia" disabled="@Ocupado"
+                               @onchange="ev => EjecutarAsync(new IaPrimeraExperiencia(ev.Value is true))" />
+                        El participante no ha usado el sistema ni recibido capacitación previa.
+                    </label>
+                    <p class="tools" style="margin-top:12px">
+                        @if (e.SistemaUrl is { } urlSis) { <a class="btn compact" href="@urlSis" target="_blank" rel="noopener noreferrer">Abrir sistema ↗</a> }
+                        @if (e.SoporteUrl is { } urlSop) { <a class="btn compact" href="@urlSop" target="_blank" rel="noopener noreferrer">Soporte del sistema ↗</a> }
+                    </p>
+                </div>
+                <div class="panel">
+                    <div class="proc-head">
+                        <div>
+                            <h2>Tareas priorizadas</h2>
+                            <p class="hint">Revisa el alcance antes de comenzar.</p>
+                        </div>
+                        <span class="chip">@tareas.Count seleccionadas</span>
+                    </div>
+                    @if (e.Tareas.Count == 0)
+                    {
+                        <p class="empty">No hay tareas en el alcance configurado.</p>
+                    }
+                    <div class="stack" style="margin-top:12px">
+                        @foreach (var tp in e.Tareas)
+                        {
+                            <label class="choice task-choice" @key="tp.Id">
+                                <input type="checkbox" checked="@e.Seleccionadas.Contains(tp.Id)" disabled="@Ocupado"
+                                       @onchange="ev => EjecutarAsync(new IaSeleccionar(tp.Id, ev.Value is true))" />
+                                <span>
+                                    <b>@tp.Nombre</b>
+                                    <span class="tags">
+                                        <span class="chip">@(e.Modulos.FirstOrDefault(m => m.Id == tp.Modulo)?.Nombre)</span>
+                                        <span class="chip">Criticidad: @tp.Criticidad</span>
+                                        <span class="chip">Frecuencia: @tp.Frecuencia</span>
+                                        <span class="chip">@tp.Pasos.Count pasos</span>
+                                    </span>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <span class="hint">Los pasos y las vistas de referencia ya están disponibles para el evaluador.</span>
+                    <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => NavegarAsync(1, 0)">Comenzar evaluación →</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionInterfazAutoexplicativa.PasoEvaluacion:
+            @if (TareaActual is not { } t)
+            {
+                <div class="empty">Selecciona al menos una tarea.</div>
+            }
+            else
+            {
+            var reg = Registro(t.Id);
+            var registrados = reg.Resultados.Count(x => x is not null);
+            <section class="stage" aria-labelledby="@Id("h1")">
+                <h2 id="@Id("h1")" class="sr-only" tabindex="-1">Evaluación</h2>
+                <div class="proc-select proc-form">
+                    <span class="chip">Tarea @(e.Indice + 1) de @tareas.Count</span>
+                    <div>
+                        <select aria-label="Elegir tarea" @key="@($"sel-{e.Indice}")" @onchange="ElegirTareaAsync">
+                            @for (var i = 0; i < tareas.Count; i++)
+                            {
+                                <option value="@i" selected="@(i == e.Indice)">@tareas[i].Nombre</option>
+                            }
+                        </select>
+                    </div>
+                    <span class="tools">
+                        @if (e.SistemaUrl is { } urlSistema)
+                        {
+                            <a class="btn" href="@urlSistema" target="_blank" rel="noopener noreferrer">Abrir sistema ↗</a>
+                        }
+                    </span>
+                </div>
+                <div>
+                    <div class="panel">
+                        <div class="proc-head">
+                            <div>
+                                <h3>@t.Nombre</h3>
+                                <p class="hint">@(e.Modulos.FirstOrDefault(m => m.Id == t.Modulo)?.Nombre) · el participante realiza la tarea en el sistema mientras observas.</p>
+                            </div>
+                            <span class="chip">@registrados/@t.Pasos.Count registrados</span>
+                        </div>
+                        <p class="notice">Pantalla del evaluador. Registra lo observado; «Mostrar ayuda» deja constancia de la asistencia en ese paso, que ya no puede marcarse «Sin ayuda». Pedir ayuda no significa haberlo completado.</p>
+                        @for (var i = 0; i < t.Pasos.Count; i++)
+                        {
+                            var p = i;
+                            var ayudaPaso = Ayuda(t, p);
+                            <div class="step-record" @key="@($"{t.Id}-{p}")">
+                                <div class="proc-head">
+                                    <b>Paso @(p + 1)@(ayudaPaso?.Id is { } idPaso ? $" · {idPaso}" : "")</b>
+                                    <span class="tools">
+                                        @if (reg.AyudaConsultada[p]) { <span class="chip warn">Ayuda utilizada</span> }
+                                        <button type="button" class="btn compact" disabled="@Ocupado" @onclick="() => MostrarAyudaAsync(t.Id, p)">Mostrar ayuda</button>
+                                    </span>
+                                </div>
+                                <p><span class="hint">Paso esperado:</span> @t.Pasos[p]</p>
+                                <select aria-label="@($"Resultado del paso {p + 1}")" disabled="@Ocupado" @onchange="ev => ResponderAsync(t.Id, p, ev.Value?.ToString())">
+                                    <option value="" selected="@(reg.Resultados[p] is null)">Pendiente de observar</option>
+                                    @foreach (var (valor, texto) in TextosResultado)
+                                    {
+                                        <option value="@valor" selected="@(reg.Resultados[p] == valor)"
+                                                disabled="@(valor == ResultadoPaso.SinAyuda && reg.AyudaConsultada[p])">@texto</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                        <label class="field" for="@Id("obs")">Observaciones</label>
+                        <textarea id="@Id("obs")" rows="3" maxlength="3000" placeholder="Dificultades, errores o ayuda adicional" @key="t.Id"
+                                  value="@reg.Observacion" @onchange="ev => ObservarAsync(t.Id, reg.Observacion, ev.Value?.ToString())"></textarea>
+                        @if (t.Ayuda is { } fuente)
+                        {
+                            <details class="hint"><summary>Fuente del manual (referencia del evaluador)</summary><a href="@fuente" target="_blank" rel="noopener noreferrer">@fuente</a></details>
+                        }
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="AnteriorAsync">← @(e.Indice > 0 ? "Tarea anterior" : "Preparación")</button>
+                    <button class="btn primary" type="button" @onclick="SiguienteAsync">@(e.Indice < tareas.Count - 1 ? "Siguiente tarea →" : "Continuar a resultados →")</button>
+                </div>
+            </section>
+            }
+            break;
+
+        default:
+            <section class="stage" aria-labelledby="@Id("h2")">
+                @if (e.Resultado is not { } r)
+                {
+                    <div class="panel">
+                        <h2 id="@Id("h2")" tabindex="-1">Falta completar el registro</h2>
+                        <p class="muted">Hay @e.Pendientes pasos pendientes de observar. Completa el registro antes de calcular.</p>
+                        <button class="btn primary" type="button" @onclick="() => NavegarAsync(1, null)">Volver a la evaluación</button>
+                    </div>
+                }
+                else
+                {
+                    <h2 id="@Id("h2")" class="sr-only" tabindex="-1">Resultados</h2>
+                    <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(r.Aplica)" Valor="@r.Valor" EtiquetaResultado="Proporción comprendida sin ayuda" Formula="X = A / B"
+                                  Sustitucion="@($"X = {r.A} / {r.B}")" Escala="Proporción decimal de 0 a 1; más alto es mejor."
+                                  Variables="@([new("A · Pasos comprendidos sin ayuda", $"{r.A}", "Completados sin consultar instrucciones."), new("B · Pasos necesarios", $"{r.B}", "Total de pasos de las tareas seleccionadas."), new("Tareas evaluadas", $"{tareas.Count}", e.Participante.Length > 0 ? e.Participante : "Participante sin identificar")])" />
+                    <div class="panel">
+                        <h3>Comprensión de los pasos</h3>
+                        <div class="dist-bar" role="img" aria-label="@($"Sin ayuda {e.SinAyuda}, con ayuda {e.ConAyuda}, no completados {e.NoCompletados} de {r.B} pasos")">
+                            <span style="width:@Ancho(e.SinAyuda, r.B);background:#178365"></span>
+                            <span style="width:@Ancho(e.ConAyuda, r.B);background:#edac51"></span>
+                            <span style="width:@Ancho(e.NoCompletados, r.B);background:#df6b80"></span>
+                        </div>
+                        <div class="legend">
+                            <span><i style="background:#178365"></i>Sin ayuda: @e.SinAyuda</span>
+                            <span><i style="background:#edac51"></i>Con ayuda: @e.ConAyuda</span>
+                            <span><i style="background:#df6b80"></i>No completados: @e.NoCompletados</span>
+                        </div>
+                        <p class="hint">Unidad de conteo: pasos de las tareas seleccionadas. Cada paso se cuenta una sola vez. Las capturas e instrucciones de apoyo no añaden unidades.</p>
+                    </div>
+                    <div class="panel">
+                        <h3>Detalle de la evaluación</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th scope="col">Tarea</th><th scope="col">Paso</th><th scope="col">Resultado</th><th scope="col">Ayuda consultada</th></tr></thead>
+                                <tbody>
+                                    @foreach (var tp in tareas)
+                                    {
+                                        var rg = Registro(tp.Id);
+                                        @for (var i = 0; i < tp.Pasos.Count; i++)
+                                        {
+                                            <tr>
+                                                <td>@tp.Nombre</td>
+                                                <td>@(i + 1). @tp.Pasos[i]</td>
+                                                <td>@(rg.Resultados[i] is { } x ? TextosResultado[x] : "")</td>
+                                                <td>@(rg.AyudaConsultada[i] ? "Sí" : "No")</td>
+                                            </tr>
+                                        }
+                                        @if (rg.Observacion.Length > 0)
+                                        {
+                                            <tr><td colspan="4"><b>Observaciones:</b> @rg.Observacion</td></tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <p class="hint">@e.Evaluador · @e.Fecha · @e.Sistema</p>
+                    <div class="actions proc-footer">
+                        <button class="btn" type="button" @onclick="() => NavegarAsync(1, null)">← Revisar evaluación</button>
+                        <span class="tools">
+                            <button class="btn" type="button" @onclick="ImprimirAsync">Imprimir / PDF</button>
+                            <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a>
+                        </span>
+                    </div>
+                }
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Entendido</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Ayuda" OnCerrar="Cerrar" Titulo="@($"Ayuda · Paso {pasoAyuda + 1}")" Clase="wide-dialog">
+    <ChildContent>
+        @if (TareaActual is { } tr && pasoAyuda < tr.Pasos.Count)
+        {
+            var ayuda = Ayuda(tr, pasoAyuda);
+            <div class="step-help">
+                @if (ampliada is { } grande)
+                {
+                    <button type="button" class="btn compact" @onclick="() => ampliada = null">← Volver a la ayuda</button>
+                    <img class="ampliada" src="@grande" referrerpolicy="no-referrer" alt="@($"Imagen ampliada del paso {pasoAyuda + 1}")" />
+                }
+                else
+                {
+                    <p><b>@(ayuda?.Texto ?? tr.Pasos[pasoAyuda])</b></p>
+                    var imagenes = Imagenes(ayuda);
+                    @foreach (var url in imagenes)
+                    {
+                        <button type="button" class="zoom" aria-label="Ampliar imagen" @onclick="() => ampliada = url">
+                            <img src="@url" referrerpolicy="no-referrer" alt="@($"Referencia visual del paso {pasoAyuda + 1}")" />
+                        </button>
+                    }
+                    if (imagenes.Count == 0)
+                    {
+                        <p class="hint">Esta evaluación no tiene imágenes para este paso.@(Dto?.Encabezado.Alcance is { ActualizacionDisponible: true } ? " Hay un alcance más reciente: puedes aplicarlo con «Actualizar alcance»." : "")</p>
+                    }
+                    else
+                    {
+                        <p class="hint">Pulsa una imagen para ampliarla. Las capturas del manual pueden ser de una versión anterior del sistema.</p>
+                    }
+                    if (ayuda?.ImagenesFaltantes is { Count: > 0 } faltan)
+                    {
+                        <p class="status error">Imagen no disponible: @string.Join(", ", faltan)</p>
+                    }
+                }
+            </div>
+        }
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="Cerrar">Cerrar</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Nueva" OnCerrar="Cerrar" Titulo="Nueva evaluación">
+    <ChildContent><p class="muted">Se borrará el registro actual. Guarda la ficha si deseas conservarlo.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="NuevaAsync">Comenzar nueva evaluación</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Alcance" OnCerrar="Cerrar" Titulo="Actualizar alcance">
+    <ChildContent>
+        <p>Se cargará el alcance configurado en los datos de demostración (tareas, pasos y capturas). El registro de esta evaluación se reemplazará.</p>
+        <p class="hint">Reinicio controlado: solo afecta a esta métrica de esta ejecución.</p>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="CargarAlcanceAsync">Actualizar alcance</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static readonly string[] Pasos = ["Preparación", "Evaluación", "Resultados"];
+    private static readonly string[] Subtitulos =
+    [
+        "Selecciona las tareas y registra al participante.",
+        "Observa la ejecución y registra la ayuda necesaria.",
+        "Pasos comprendidos sin ayuda durante la primera ejecución.",
+    ];
+
+    private enum Dialogo { Ninguno, Ayuda, Nueva, Alcance }
+
+    private int pasoAyuda;
+    private string? ampliada;
+
+    private static AyudaPaso? Ayuda(TareaPasos t, int paso) => t.AyudasPaso is { } l && paso < l.Count ? l[paso] : null;
+
+    private List<string> Imagenes(AyudaPaso? a) =>
+        (a?.Imagenes?.Select(r => UrlImagen(r)) ?? []).Concat(a?.CapturaUrl is { } u ? [u] : []).ToList();
+
+    private static readonly IReadOnlyDictionary<ResultadoPaso, string> TextosResultado = new Dictionary<ResultadoPaso, string>
+    {
+        [ResultadoPaso.SinAyuda] = "Sin ayuda",
+        [ResultadoPaso.ConAyuda] = "Con ayuda",
+        [ResultadoPaso.NoCompletado] = "No completado",
+    };
+
+    private Task ElegirTareaAsync(ChangeEventArgs ev) =>
+        int.TryParse(ev.Value?.ToString(), out var i) ? NavegarAsync(1, i) : Task.CompletedTask;
+
+    private Dialogo dialogo;
+    private bool enfocar;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionInterfazAutoexplicativaDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionInterfazAutoexplicativaDto dto) => dto.IndicacionesVistas;
+    protected override AccionInterfazAutoexplicativa AccionIndicacionesVistas() => new IaIndicacionesVistas();
+
+    protected override void ReiniciarEstadoLocal()
+    {
+        dialogo = Dialogo.Ninguno;
+    }
+
+    private List<TareaPasos> Seleccionadas => Dto?.Tareas.Where(t => Dto.Seleccionadas.Contains(t.Id)).ToList() ?? [];
+
+    private TareaPasos? TareaActual => Dto is { } d && Seleccionadas is { Count: > 0 } s ? s[Math.Clamp(d.Indice, 0, s.Count - 1)] : null;
+
+    private RegistroTareaPasos Registro(string tareaId) => Dto!.Registros.First(r => r.TareaId == tareaId);
+
+    private static string Ancho(int parte, int total) =>
+        (total <= 0 ? 0 : parte * 100m / total).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!enfocar || Dto is null) return;
+        enfocar = false;
+        await EnfocarAsync(Id($"h{Math.Clamp(Dto.Paso, 0, 2)}"));
+    }
+
+    private async Task NavegarAsync(int paso, int? indice)
+    {
+        var cambia = Dto?.Paso != paso || (indice is not null && indice != Dto?.Indice);
+        if (await EjecutarAsync(new IaNavegar(paso, indice)) && cambia) enfocar = true;
+    }
+
+    private Task AnteriorAsync() => Dto!.Indice > 0 ? NavegarAsync(1, Dto.Indice - 1) : NavegarAsync(0, null);
+
+    private Task SiguienteAsync() => Dto!.Indice < Seleccionadas.Count - 1 ? NavegarAsync(1, Dto.Indice + 1) : NavegarAsync(2, null);
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? "";
+
+    private Task DatosAsync(string? participante, string? evaluador, string? fecha) =>
+        EjecutarAsync(new IaDatos(participante, evaluador, fecha));
+
+    private Task ResponderAsync(string tareaId, int paso, string? valor) =>
+        EjecutarAsync(new IaResponder(tareaId, paso, Enum.TryParse<ResultadoPaso>(valor, out var r) ? r : null));
+
+    /// <summary>Primero se registra (y persiste) el uso de la ayuda; solo entonces se abre el diálogo del paso.</summary>
+    private async Task MostrarAyudaAsync(string tareaId, int paso)
+    {
+        if (!await EjecutarAsync(new IaMostrarAyuda(tareaId, paso))) return;
+        (pasoAyuda, ampliada, dialogo) = (paso, null, Dialogo.Ayuda);
+    }
+
+    private async Task ObservarAsync(string tareaId, string actual, string? texto)
+    {
+        if ((texto ?? "").Trim() == actual) return;
+        await EjecutarAsync(new IaObservar(tareaId, texto));
+    }
+
+    private async Task NuevaAsync()
+    {
+        if (await EjecutarAsync(new IaNuevaEvaluacion())) { ReiniciarEstadoLocal(); enfocar = true; }
+    }
+
+    private async Task CargarAlcanceAsync()
+    {
+        if (await EjecutarAsync(new IaCargarAlcance())) { ReiniciarEstadoLocal(); enfocar = true; }
+    }
+
+    private void Cerrar() => dialogo = Dialogo.Ninguno;
+}

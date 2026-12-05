@@ -1,0 +1,12 @@
+@* Presentación de fórmula (M7/M8 .formula). Solo muestra; los cálculos viven en KEM.Dominio. *@
+<div class="formula" aria-label="Fórmula">
+    <b class="expr">@Formula.Expresion</b>
+    @foreach (var v in Formula.Variables)
+    {
+        <span><b>@v.Simbolo:</b> @v.Descripcion</span><br />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FormulaIntroduccion Formula { get; set; } = default!;
+}

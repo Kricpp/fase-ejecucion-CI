@@ -1,0 +1,36 @@
+@* Flujo global de la fase de ejecución (Especificación §5). Los pasos aún no construidos se muestran bloqueados. *@
+<SectionContent SectionName="@Secciones.Navegacion">
+    <SidebarStepNav Pasos="Pasos" Etiqueta="Etapas de la fase de ejecución" />
+</SectionContent>
+<SectionContent SectionName="@Secciones.PieLateral">
+    @if (MetricaId is not null)
+    {
+        @* Pie de L_M1/AR_M1: USABILIDAD / subcaracterística / ID de la métrica. *@
+        <strong>@Subcaracteristica</strong><br />
+        <span>@MetricaId</span>
+    }
+    else
+    {
+        <strong>@(Producto ?? "Nueva ejecución")</strong><br />
+        <span>@(EjecucionId is null ? "Sin guardar" : $"Ejecución {EjecucionId.Value.ToString()[..8]}")</span>
+    }
+</SectionContent>
+
+@code {
+    [Parameter] public int PasoActual { get; set; }
+    [Parameter] public Guid? EjecucionId { get; set; }
+    [Parameter] public string? Producto { get; set; }
+    /// <summary>La ejecución tiene una selección guardada con métricas: habilita el panel.</summary>
+    [Parameter] public bool PanelDisponible { get; set; }
+    /// <summary>En la pantalla de una métrica: pie lateral con subcaracterística e ID (como los prototipos).</summary>
+    [Parameter] public string? Subcaracteristica { get; set; }
+    [Parameter] public string? MetricaId { get; set; }
+
+    private IReadOnlyList<PasoNavegacion> Pasos =>
+    [
+        new(1, "Contexto y selección", EjecucionId is null ? "/" : $"/ejecuciones/{EjecucionId}/seleccion", PasoActual == 1),
+        new(2, "Panel de ejecución", PanelDisponible && EjecucionId is not null ? $"/ejecuciones/{EjecucionId}/panel" : null,
+            PasoActual == 2, "Guarda una selección con métricas para abrir el panel"),
+        new(3, "Resultados por subcaracterística", null, PasoActual == 3, "Disponible en el incremento 8"),
+    ];
+}

@@ -1,0 +1,58 @@
+@* Tarjeta de subcaracterística: unidad principal de selección (Especificación §4). *@
+<article class="sub-card @(Seleccionada ? "selected" : null)" aria-labelledby="@($"sub-{Sub.Codigo}")">
+    <div class="sub-card-head">
+        <label>
+            <input type="checkbox" checked="@Seleccionada" aria-labelledby="@($"sub-{Sub.Codigo}")" @onchange="e => OnSubcaracteristica.InvokeAsync(e.Value is true)" />
+            <span>
+                <h3 id="@($"sub-{Sub.Codigo}")">@Sub.Nombre</h3>
+                <span class="hint">@Sub.NombreIso</span>
+            </span>
+        </label>
+    </div>
+    <div style="padding:0 16px 12px">
+        <div class="sub-card-meta">
+            <span class="badge @(Resumen.Estado == EstadoSeleccionSubcaracteristica.NoSeleccionada ? "none" : null)">@Presentacion.EstadoSeleccion(Resumen.Estado)</span>
+            <span class="chip">@Resumen.Seleccionadas / @Resumen.Total métricas</span>
+            <span class="chip">@Sub.Metricas.Count(m => m.Disponibilidad == DisponibilidadMetrica.Implementada) implementadas</span>
+        </div>
+        <div style="margin-top:8px">
+            <ProgressBar Valor="Resumen.Seleccionadas" Maximo="Resumen.Total" Etiqueta="@($"Métricas seleccionadas de {Sub.Nombre}")" />
+        </div>
+        @if (Sub.ProductoEvaluado is { } producto)
+        {
+            <p class="hint">Producto evaluado: <b>@producto</b></p>
+        }
+        @if (Sub.Nota is not null)
+        {
+            <p class="hint">@Sub.Nota</p>
+        }
+    </div>
+    @if (Seleccionada)
+    {
+        <div class="sub-card-body">
+            <div class="sub-card-tools">
+                <span class="hint" style="margin:0">Desmarca las métricas que no se evaluarán.</span>
+                <button type="button" class="btn compact" disabled="@(Resumen.Estado == EstadoSeleccionSubcaracteristica.Completa)"
+                        @onclick="() => OnSeleccionarTodas.InvokeAsync()">Seleccionar todas</button>
+            </div>
+            @foreach (var m in Sub.Metricas)
+            {
+                <MetricCard Metrica="m" Seleccionada="EstaSeleccionada(m.Id)"
+                            OnCambio="v => OnMetrica.InvokeAsync((m.Id, v))"
+                            OnVerIndicaciones="OnVerIndicaciones" />
+            }
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public SubcaracteristicaDto Sub { get; set; } = default!;
+    [Parameter, EditorRequired] public ResumenSubcaracteristica Resumen { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, bool> EstaSeleccionada { get; set; } = _ => false;
+    [Parameter] public EventCallback<bool> OnSubcaracteristica { get; set; }
+    [Parameter] public EventCallback<(string Id, bool Valor)> OnMetrica { get; set; }
+    [Parameter] public EventCallback OnSeleccionarTodas { get; set; }
+    [Parameter] public EventCallback<MetricaDto> OnVerIndicaciones { get; set; }
+
+    private bool Seleccionada => Resumen.Estado != EstadoSeleccionSubcaracteristica.NoSeleccionada;
+}

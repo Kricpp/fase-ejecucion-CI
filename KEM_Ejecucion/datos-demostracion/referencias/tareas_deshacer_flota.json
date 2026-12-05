@@ -1,0 +1,78 @@
+{
+  "metrica": "UOp-6-S",
+  "fuente": "https://soporteflota.tsolperu.com/repositorio/",
+  "tareas": [
+    {
+      "id": "T01",
+      "nombre": "Dar de baja registro de vehículo",
+      "manual_url": "https://soporteflota.tsolperu.com/repositorio/dar-de-baja-registro-de-vehiculo/?seq_no=2",
+      "manual_index_url": "https://soporteflota.tsolperu.com/repositorio/",
+      "consulta": "Dar de baja registro de vehículo",
+      "respuesta": null,
+      "estado_referencia": "identificada en índice; procedimiento pendiente de comprobar"
+    },
+    {
+      "id": "T02",
+      "nombre": "Editar datos de registro de vehículo",
+      "manual_url": "https://soporteflota.tsolperu.com/repositorio/editar-datos-de-registro-de-vehiculo/?seq_no=2",
+      "manual_index_url": "https://soporteflota.tsolperu.com/repositorio/",
+      "consulta": "Editar datos de registro de vehículo",
+      "respuesta": null,
+      "estado_referencia": "identificada en índice; procedimiento pendiente de comprobar"
+    },
+    {
+      "id": "T03",
+      "nombre": "Registrar avería de vehículo",
+      "manual_url": null,
+      "manual_index_url": "https://soporteflota.tsolperu.com/repositorio/",
+      "consulta": "Registrar avería de vehículo",
+      "respuesta": null,
+      "estado_referencia": "identificada en índice; procedimiento pendiente de comprobar"
+    },
+    {
+      "id": "T04",
+      "nombre": "Registrar reparación de vehículo",
+      "manual_url": null,
+      "manual_index_url": "https://soporteflota.tsolperu.com/repositorio/",
+      "consulta": "Registrar reparación de vehículo",
+      "respuesta": null,
+      "estado_referencia": "identificada en índice; procedimiento pendiente de comprobar"
+    },
+    {
+      "id": "T05",
+      "nombre": "Editar datos de registro de mantenimiento",
+      "manual_url": "https://soporteflota.tsolperu.com/repositorio/editar-datos-de-registro-de-mantenimiento/",
+      "manual_index_url": "https://soporteflota.tsolperu.com/repositorio/",
+      "consulta": "Editar datos de registro de mantenimiento",
+      "respuesta": null,
+      "estado_referencia": "identificada en índice; procedimiento pendiente de comprobar"
+    },
+    {
+      "id": "T06",
+      "nombre": "Confirmar plan de mantenimiento preventivo",
+      "manual_url": "https://soporteflota.tsolperu.com/repositorio/confirmar-plan-de-mantenimiento-preventivo/",
+      "manual_index_url": "https://soporteflota.tsolperu.com/repositorio/",
+      "consulta": "Confirmar plan de mantenimiento preventivo",
+      "respuesta": null,
+      "estado_referencia": "identificada en índice; procedimiento pendiente de comprobar"
+    },
+    {
+      "id": "T07",
+      "nombre": "Editar catálogo de actividades",
+      "manual_url": null,
+      "manual_index_url": "https://soporteflota.tsolperu.com/repositorio/",
+      "consulta": "Editar catálogo de actividades",
+      "respuesta": null,
+      "estado_referencia": "identificada en índice; procedimiento pendiente de comprobar"
+    },
+    {
+      "id": "T08",
+      "nombre": "Dar de baja registro de SOAT",
+      "manual_url": null,
+      "manual_index_url": "https://soporteflota.tsolperu.com/repositorio/",
+      "consulta": "Dar de baja registro de SOAT",
+      "respuesta": null,
+      "estado_referencia": "identificada en índice; procedimiento pendiente de comprobar"
+    }
+  ]
+}

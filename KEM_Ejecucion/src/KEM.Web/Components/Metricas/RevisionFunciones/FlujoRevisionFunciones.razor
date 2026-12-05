@@ -1,0 +1,662 @@
+@*
+    Procedimiento compartido de revisión de funciones (L_M1 · ULe-1-G y AR_M1 · UAp-1-G), migrado a Blazor.
+    Las reglas (etapas habilitadas, duplicados, reinicios, A/B/X) se aplican en el Dominio vía API; este componente
+    solo presenta el estado devuelto y envía las acciones del evaluador. Las diferencias entre métricas vienen de
+    las reglas del DTO (Reglas) y de los textos del perfil (PerfilFlujoFunciones).
+*@
+@using KEM.Dominio.Metricas.RevisionFunciones
+@inject ClienteKemApi Api
+@implements IDisposable
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">Indicaciones</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < Perfil.Pasos.Length; i++)
+        {
+            var paso = i;
+            <button type="button" class="nav-item" disabled="@(!Permitido(paso))" aria-current="@(estado?.Paso == paso ? "step" : null)"
+                    @onclick="() => NavegarAsync(paso)">
+                <span class="circle">@(paso + 1)</span> @Perfil.Pasos[paso]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (estado is null)
+{
+    @if (error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = estado;
+    @if (e.EtiquetaDemostracion is { } etiqueta)
+    {
+        if (e.InventarioDemostracion.Sintetico)
+        {
+            <p class="notice warn" role="status"><b>Datos de demostración.</b> @etiqueta</p>
+        }
+        else if (e.Paso == 0)
+        {
+            <p class="hint">Procedencia del inventario: @etiqueta.</p>
+        }
+    }
+    <p class="status error" role="alert">@error</p>
+
+    @switch (e.Paso)
+    {
+        case 0:
+            <section class="stage" aria-labelledby="@Id("h0")">
+                <div class="panel intake">
+                    <h2 id="@Id("h0")" tabindex="-1">@Perfil.Pasos[0]</h2>
+                    @if (e.Reglas.PermiteEnlaceWeb)
+                    {
+                        @* ULe-1-G: la documentación de usuario puede ser un repositorio web (p. ej. SIGES) o un archivo adjunto. *@
+                        <fieldset class="doc-mode">
+                            <legend class="field">Modalidad de la documentación de usuario</legend>
+                            <label class="choice"><input type="radio" name="@Id("modo")" checked="@(e.Modalidad == ModalidadDocumentacion.EnlaceWeb)" disabled="@ocupado"
+                                   @onchange="() => CambiarModalidadAsync(ModalidadDocumentacion.EnlaceWeb)" />Enlace web</label>
+                            <label class="choice"><input type="radio" name="@Id("modo")" checked="@(e.Modalidad == ModalidadDocumentacion.ArchivoAdjunto)" disabled="@ocupado"
+                                   @onchange="() => CambiarModalidadAsync(ModalidadDocumentacion.ArchivoAdjunto)" />Archivo adjunto</label>
+                        </fieldset>
+                    }
+                    @if (e.Reglas.PermiteEnlaceWeb && e.Modalidad == ModalidadDocumentacion.EnlaceWeb)
+                    {
+                        <form class="doc-web-form" @onsubmit="GuardarEnlaceAsync" @onsubmit:preventDefault>
+                            <label class="field" for="@Id("enlaceNombre")">Nombre de la documentación</label>
+                            <input id="@Id("enlaceNombre")" maxlength="200" @bind="enlaceNombre" />
+                            <label class="field" for="@Id("enlaceUrl")">URL de la documentación</label>
+                            <input id="@Id("enlaceUrl")" type="url" inputmode="url" maxlength="2000" placeholder="https://" @bind="enlaceUrl"
+                                   aria-describedby="@Id("enlaceAyuda")" />
+                            <p class="hint" id="@Id("enlaceAyuda")">KEM no descarga ni analiza el repositorio: se abre en una pestaña nueva para consultarlo durante la revisión.</p>
+                            <p class="status" role="status">@estadoEnlace</p>
+                            <div class="actions-inline">
+                                <button class="btn" type="submit" disabled="@ocupado">Guardar enlace</button>
+                                @if (e.Enlace is { } en)
+                                {
+                                    <a class="btn" href="@en.Url" target="_blank" rel="noopener noreferrer"><Icono Nombre="libro" />@Perfil.ConsultarDocumentacion</a>
+                                }
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                    <div class="manual-tools">
+                        <div>
+                            <p class="field" id="@Id("docLabel")">@Perfil.EtiquetaDocumento</p>
+                            <p class="hint" id="@Id("docTypes")">@Perfil.AyudaDocumento</p>
+                            <p class="status" role="status" id="@Id("docStatus")">@(cargandoDocumento ? $"Cargando {archivoEnCurso}…" : e.Documento?.Nombre)</p>
+                        </div>
+                        <div class="file-control">
+                            <InputFile id="@Id("docInput")" accept=".pdf,.docx,.txt,.md" disabled="@ocupado" OnChange="CargarDocumentoAsync"
+                                       aria-labelledby="@($"{Id("docLabel")} {Id("docAction")}")" aria-describedby="@($"{Id("docTypes")} {Id("docStatus")}")" />
+                            <label class="btn file-trigger" for="@Id("docInput")"><Icono Nombre="clip" /><span id="@Id("docAction")">@(e.Documento is null ? Perfil.AdjuntarDocumento : Perfil.CambiarDocumento)</span></label>
+                        </div>
+                    </div>
+                    }
+                    @if (e.Reglas.RequiereDocumentoConfirmado && Perfil.ConfirmacionDocumento is { } confirmacion)
+                    {
+                        <label class="choice" style="margin-bottom:16px">
+                            <input type="checkbox" checked="@e.DocumentoConfirmado" disabled="@(e.Documento is null || ocupado)" @onchange="ConfirmarAsync" /> @confirmacion
+                        </label>
+                    }
+
+                    @if (e.InventarioDemostracion is { Disponible: true } pre)
+                    {
+                        @* Inventario preconfigurado (sin IA ni carga obligatoria) y descarga del SRS de referencia. *@
+                        <div class="manual-tools">
+                            <div>
+                                <p class="field">@Perfil.TituloPrecarga</p>
+                                <p class="hint">@Perfil.AyudaPrecarga @pre.Funciones funciones@(pre.Sintetico ? " (sintéticas)" : ""); se agregan sin duplicados.</p>
+                                @if (e.SrsReferencia is { } sr) { <p class="hint">@sr.Etiqueta.</p> }
+                            </div>
+                            <div class="tools">
+                                @if (e.SrsReferencia is not null)
+                                {
+                                    <a class="btn" href="@RutaDescarga("srs-referencia")" download><Icono Nombre="descargar" />Descargar SRS</a>
+                                }
+                                <button class="btn primary" type="button" disabled="@(ocupado || !PuedePrecargar)" @onclick="PrecargarAsync">@Perfil.BotonPrecarga</button>
+                            </div>
+                        </div>
+                    }
+
+                    @if (e.SrsExtraccion is { } previo)
+                    {
+                        <p class="hint">SRS adjunto anteriormente: @previo.Nombre <button class="link-btn" type="button" @onclick="() => AbrirVisor(true)">Ver SRS</button></p>
+                    }
+
+                    <label class="field" for="@Id("inventory")">@Perfil.EtiquetaInventario</label>
+                    <p class="hint" id="@Id("inventoryHint")">@Perfil.AyudaInventario</p>
+                    <form @onsubmit="ImportarAsync" @onsubmit:preventDefault>
+                        <textarea id="@Id("inventory")" class="inventario" rows="5" placeholder="@Perfil.EjemploInventario"
+                                  aria-describedby="@($"{Id("inventoryHint")} {Id("importStatus")}")"
+                                  @bind="inventario" @bind:event="oninput" @bind:after="() => estadoImportacion = null"></textarea>
+                        <p id="@Id("importStatus")" class="status error" role="alert">@estadoImportacion</p>
+                        <div class="actions">
+                            @if (e.Funciones.Count > 0 || e.Documento is not null || e.SrsExtraccion is not null)
+                            {
+                                <button class="btn danger" type="button" @onclick="() => dialogo = Dialogo.Reinicio">Reiniciar evaluación</button>
+                            }
+                            <button class="btn primary" type="submit" disabled="@(ocupado || (e.Reglas.RequiereDocumentoConfirmado && !DocumentoListo))">
+                                @(inventario.Trim().Length > 0 || e.Funciones.Count == 0 ? "Importar y verificar" : "Verificar funciones")
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+            break;
+
+        case 1:
+            <section class="stage" aria-labelledby="@Id("h1")">
+                <div class="panel">
+                    <h2 id="@Id("h1")" tabindex="-1">@Perfil.Pasos[1]</h2>
+                    <p class="muted">@Perfil.DescripcionVerificacion</p>
+                    @if (e.Funciones.Count == 0)
+                    {
+                        <p class="empty">Importa una lista para verificar las funciones.</p>
+                    }
+                    else
+                    {
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th scope="col">Función</th><th scope="col">@Perfil.ColumnaVerificacion</th><th scope="col">Acciones</th></tr></thead>
+                                <tbody>
+                                    @foreach (var f in e.Funciones)
+                                    {
+                                        <tr @key="f.Id">
+                                            <th scope="row">@f.Nombre @if (f.Referencia.Length > 0) { <span class="ref">@f.Referencia</span> }</th>
+                                            <td>
+                                                <div class="checks" role="group" aria-label="@string.Format(Perfil.PreguntaVerificacion, f.Nombre)">
+                                                    <label><input type="radio" name="@($"impl-{f.Id}")" checked="@(f.Implementada == true)" disabled="@ocupado" @onchange="() => VerificarAsync(f.Id, true)" />Sí</label>
+                                                    <label><input type="radio" name="@($"impl-{f.Id}")" checked="@(f.Implementada == false)" disabled="@ocupado" @onchange="() => VerificarAsync(f.Id, false)" />No</label>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="tools">
+                                                    <button class="btn compact" type="button" aria-label="@($"Editar {f.Nombre}")" @onclick="() => AbrirEdicion(f)">Editar</button>
+                                                    <button class="btn compact" type="button" aria-label="@($"Quitar {f.Nombre}")" @onclick="() => { seleccionada = f; dialogo = Dialogo.Quitar; }">Quitar</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="actions">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(0)">Volver</button>
+                    <span class="status" aria-live="polite">@e.Verificadas de @e.Funciones.Count funciones verificadas</span>
+                    <button class="btn primary" type="button" disabled="@(!Permitido(2))" @onclick="() => NavegarAsync(2)">@Perfil.SiguienteVerificacion</button>
+                </div>
+            </section>
+            break;
+
+        case 2:
+            var items = Implementadas;
+            var indice = items.Count == 0 ? 0 : Math.Clamp(e.IndiceRevision, 0, items.Count - 1);
+            var actual = items.Count == 0 ? null : items[indice];
+            var ultima = indice >= items.Count - 1;
+            var hayPendientes = items.Any(x => x.Revision == RevisionFuncion.SinRevisar);
+            <section class="stage" aria-labelledby="@Id("h2")">
+                <div class="panel intake">
+                    <h2 id="@Id("h2")" tabindex="-1">@Perfil.Pasos[2]</h2>
+                    @if (actual is not null)
+                    {
+                        <div class="manual-tools">
+                            @if (UsaEnlaceWeb && e.Enlace is { } web)
+                            {
+                                @* Repositorio web: se consulta en una pestaña nueva; el avance de la evaluación no se pierde. *@
+                                <div class="doc-web">
+                                    <p class="field">@Perfil.EtiquetaDocumento</p>
+                                    <p class="doc-web-name">@web.Nombre</p>
+                                    <p class="hint doc-web-url">@web.Url</p>
+                                </div>
+                                <a class="btn" href="@web.Url" target="_blank" rel="noopener noreferrer"><Icono Nombre="libro" />@Perfil.ConsultarDocumentacion</a>
+                            }
+                            else
+                            {
+                            <div><p class="field">@Perfil.EtiquetaDocumento</p><p class="hint">@(e.Documento?.Nombre ?? Perfil.DocumentoNoAdjunto)</p></div>
+                            }
+                            @if (UsaEnlaceWeb) { @* el botón «Consultar documentación» ya está arriba *@ }
+                            else if (e.Documento is not null)
+                            {
+                                <button class="btn" type="button" @onclick="() => AbrirVisor(false)"><Icono Nombre="libro" />Abrir visor</button>
+                            }
+                            else
+                            {
+                                <button class="btn" type="button" @onclick="() => NavegarAsync(0)">@Perfil.IrAdjuntar</button>
+                            }
+                        </div>
+                        <p class="hint">Función @(indice + 1) de @items.Count</p>
+                        <progress class="review-bar" max="@items.Count" value="@e.Revisadas" aria-label="Funciones revisadas"></progress>
+                        <h3 class="review-name" id="@Id("reviewName")" tabindex="-1">@actual.Nombre</h3>
+                        @if (actual.Referencia.Length > 0) { <p class="ref">@actual.Referencia</p> }
+                        <div @key="actual.Id">
+                        <fieldset class="review-question">
+                            <legend>@Perfil.PreguntaRevision</legend>
+                            <p class="hint" id="@Id("reviewHint")">@Perfil.AyudaRevision</p>
+                            <div class="review-choices" aria-describedby="@Id("reviewHint")">
+                                <label class="choice"><input type="radio" name="@($"rev-{actual.Id}")" checked="@(actual.Revision == RevisionFuncion.Documentada)" disabled="@ocupado"
+                                                             @onchange="() => RevisarAsync(actual.Id, RevisionFuncion.Documentada)" /> @Perfil.OpcionDocumentada</label>
+                                <label class="choice"><input type="radio" name="@($"rev-{actual.Id}")" checked="@(actual.Revision == RevisionFuncion.NoDocumentada)" disabled="@ocupado"
+                                                             @onchange="() => RevisarAsync(actual.Id, RevisionFuncion.NoDocumentada)" /> @Perfil.OpcionNoDocumentada</label>
+                                @if (e.Reglas.PermiteNoNecesaria && Perfil.OpcionNoNecesaria is { } noNecesaria)
+                                {
+                                    <label class="choice"><input type="radio" name="@($"rev-{actual.Id}")" checked="@(actual.Revision == RevisionFuncion.NoNecesaria)" disabled="@ocupado"
+                                                                 @onchange="() => RevisarAsync(actual.Id, RevisionFuncion.NoNecesaria)" /> @noNecesaria <span class="hint">(no cuenta en B)</span></label>
+                                }
+                            </div>
+                        </fieldset>
+                        <label class="field" for="@Id("observation")">Observaciones <span class="hint">(opcional)</span></label>
+                        <textarea id="@Id("observation")" rows="3" maxlength="3000" value="@actual.Observacion"
+                                  @onchange="ev => ObservarAsync(actual.Id, ev.Value?.ToString() ?? string.Empty)"></textarea>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="empty">@Perfil.SinFuncionesRevision</p>
+                    }
+                    <div class="actions">
+                        <button class="btn" type="button" @onclick="() => AtrasRevisionAsync(indice)">@(indice > 0 ? "Función anterior" : "Volver a verificar")</button>
+                        <button class="btn primary" type="button" disabled="@(ocupado || (actual is not null && actual.Revision == RevisionFuncion.SinRevisar))"
+                                @onclick="() => SiguienteRevisionAsync(indice)">
+                            @(ultima ? (hayPendientes && actual?.Revision != RevisionFuncion.SinRevisar ? "Revisar pendientes" : "Ver resultado") : "Siguiente función")
+                        </button>
+                    </div>
+                </div>
+            </section>
+            break;
+
+        case 3:
+            var r = e.Resultado;
+            var evaluadas = Implementadas;
+            <section class="stage" aria-labelledby="@Id("h3")">
+                <div class="panel">
+                    <h2 id="@Id("h3")" tabindex="-1">@Perfil.Pasos[3]</h2>
+                    <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(r?.Aplica)" Valor="@r?.Porcentaje" EtiquetaResultado="@Perfil.EtiquetaResultado" Formula="X = A / B"
+                                  Sustitucion="@(r is null ? null : $"X = {r.A} / {r.B}")" Escala="Proporción de 0 % a 100 %; más alto es mejor."
+                                  MotivoNoAplica="@Perfil.SinFuncionesResultado"
+                                  Variables="@([new(Perfil.EtiquetaA, $"{r?.A ?? 0}"), new(Perfil.EtiquetaB, $"{r?.B ?? 0}")])" />
+                    <p class="hint">@Perfil.NotaFormula</p>
+                    @if (e.NoNecesarias > 0)
+                    {
+                        <p class="hint">Funciones implementadas que no necesitan documentación (excluidas de B): <b>@e.NoNecesarias</b></p>
+                    }
+                    @if (r is { Aplica: false })
+                    {
+                        <p class="muted">@Perfil.SinFuncionesResultado</p>
+                    }
+                    @if (evaluadas.Count > 0)
+                    {
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th scope="col">Función</th><th scope="col">@Perfil.ColumnaRevisionResultado</th><th scope="col">Observaciones</th></tr></thead>
+                                <tbody>
+                                    @foreach (var f in evaluadas)
+                                    {
+                                        <tr @key="f.Id">
+                                            <th scope="row">@f.Nombre @if (f.Referencia.Length > 0) { <span class="ref">@f.Referencia</span> }</th>
+                                            <td class="@(f.Revision switch { RevisionFuncion.Documentada => "pass", RevisionFuncion.NoDocumentada => "gap", _ => "muted" })">@Etiqueta(f.Revision)</td>
+                                            <td class="observation">@(string.IsNullOrWhiteSpace(f.Observacion) ? "—" : f.Observacion.Trim())</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="actions">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(2)">Volver a la revisión</button>
+                    @if (r is not null)
+                    {
+                        <a class="btn primary" href="@RutaDescarga("ficha")" download><Icono Nombre="descargar" />Descargar ficha</a>
+                    }
+                </div>
+            </section>
+            break;
+    }
+
+    <VisorDocumento @key="@UrlVisor" Abierto="visorAbierto" OnCerrar="() => visorAbierto = false" Titulo="@Perfil.TituloVisor"
+                    Nombre="@(DocumentoVisor?.Nombre ?? "")" Url="@UrlVisor" Extension="@(DocumentoVisor?.Extension ?? "")" />
+}
+
+<KemDialog Abierto="dialogo == Dialogo.Indicaciones" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Entendido</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Edicion" OnCerrar="CerrarDialogo" Titulo="Editar función">
+    <form @onsubmit="GuardarEdicionAsync" @onsubmit:preventDefault>
+        <label class="field" for="@Id("fnName")">Nombre de la función</label>
+        <input id="@Id("fnName")" required maxlength="250" style="width:100%" @bind="edicionNombre" />
+        <label class="field" for="@Id("fnRef")">@Perfil.EtiquetaReferencia</label>
+        <input id="@Id("fnRef")" maxlength="250" style="width:100%" @bind="edicionReferencia" />
+        <p class="status error" role="alert">@estadoEdicion</p>
+        <div class="actions">
+            <button type="button" class="btn" @onclick="CerrarDialogo">Cancelar</button>
+            <button class="btn primary" type="submit" disabled="@ocupado">Guardar función</button>
+        </div>
+    </form>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Quitar" OnCerrar="CerrarDialogo" Titulo="Quitar función">
+    <ChildContent><p>¿Quitar la función «@seleccionada?.Nombre» del inventario?</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="CerrarDialogo">Cancelar</button>
+        <button class="btn danger" type="button" disabled="@ocupado" @onclick="QuitarAsync">Quitar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Reinicio" OnCerrar="CerrarDialogo" Titulo="¿Reiniciar la evaluación?">
+    <ChildContent><p>Se borrarán los archivos adjuntos, las funciones y sus respuestas.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="CerrarDialogo">Cancelar</button>
+        <button class="btn danger" type="button" disabled="@ocupado" @onclick="ReiniciarAsync">Reiniciar</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    [Parameter, EditorRequired] public Guid EjecucionId { get; set; }
+    [Parameter, EditorRequired] public string MetricaId { get; set; } = "";
+    [Parameter, EditorRequired] public NavegacionMetricaDto Navegacion { get; set; } = default!;
+    [Parameter, EditorRequired] public PerfilFlujoFunciones Perfil { get; set; } = default!;
+    /// <summary>Notifica a la página contenedora que cambió el estado de la métrica en la ejecución.</summary>
+    [Parameter] public EventCallback<EstadoMetricaEjecucion> OnEstadoCambiado { get; set; }
+
+    private enum Dialogo { Ninguno, Indicaciones, Edicion, Quitar, Reinicio }
+
+    private const long TamanoMaximo = 20 * 1024 * 1024;
+    private readonly string prefijo = $"rf-{Guid.NewGuid():N}";
+    private EvaluacionRevisionFuncionesDto? estado;
+    private string? error;
+    private string? estadoImportacion;
+    private string? estadoEdicion;
+    private string inventario = "";
+    // Incidencia I-01: el estado local pertenece a UNA (ejecución, métrica). «generacion» invalida las respuestas que
+    // lleguen después de cambiar de métrica; las acciones se encolan (antes se descartaban si había una en curso).
+    private readonly SemaphoreSlim cola = new(1, 1);
+    private int pendientes;
+    private int generacion;
+    private string? claveCargada;
+    private bool ocupado => pendientes > 0;
+    private bool cargandoDocumento;
+    private string? archivoEnCurso;
+    private Dialogo dialogo;
+    private FuncionInventarioDto? seleccionada;
+    private string edicionNombre = "";
+    private string edicionReferencia = "";
+    private bool visorAbierto;
+    private string enlaceNombre = "";
+    private string enlaceUrl = "";
+    private string? estadoEnlace;
+    private bool visorSrsExtraccion;
+    private int? pasoEnfocar;
+
+    private string Id(string sufijo) => $"{prefijo}-{sufijo}";
+    private string RutaPanel => $"/ejecuciones/{EjecucionId}/panel";
+    private string RutaDescarga(string recurso) =>
+        $"/descargas/ejecuciones/{EjecucionId}/metricas/{Uri.EscapeDataString(MetricaId)}/{recurso}";
+
+    private List<FuncionInventarioDto> Implementadas => estado?.Funciones.Where(f => f.Implementada == true).ToList() ?? [];
+    private bool UsaEnlaceWeb => estado is { Modalidad: ModalidadDocumentacion.EnlaceWeb, Enlace: not null };
+    private bool DocumentoListo => estado is { Documento: not null, DocumentoConfirmado: true };
+    private bool Permitido(int paso) => estado is not null && paso < estado.PasosPermitidos.Count && estado.PasosPermitidos[paso];
+    // Precarga (UAp-1-G): SRS adjunto y confirmado o, sin documento, el SRS de referencia configurado.
+    private bool PuedePrecargar => estado is not null
+        && (!estado.Reglas.RequiereDocumentoConfirmado || DocumentoListo || estado is { Documento: null, SrsReferencia: not null });
+
+    private DocumentoEvaluacionDto? DocumentoVisor => visorSrsExtraccion ? estado?.SrsExtraccion : estado?.Documento;
+    // La URL incluye el Id del documento: si cambia el documento, el visor vuelve a cargarlo.
+    private string UrlVisor => DocumentoVisor is { } d ? $"{RutaDescarga(visorSrsExtraccion ? "srs-extraccion" : "documento")}?v={d.Id:N}" : "";
+
+    private string Etiqueta(RevisionFuncion r) => r switch
+    {
+        RevisionFuncion.Documentada => Perfil.OpcionDocumentada,
+        RevisionFuncion.NoDocumentada => Perfil.OpcionNoDocumentada,
+        RevisionFuncion.NoNecesaria => (Perfil.OpcionNoNecesaria ?? "No necesita documentación") + " (excluida de B)",
+        _ => "Sin revisar"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Solo se (re)carga cuando cambia la métrica o la ejecución; un nuevo render del contenedor (p. ej. al cambiar
+        // el estado en la barra lateral) no debe pisar el estado local con una lectura intermedia.
+        var clave = $"{EjecucionId:N}/{MetricaId}";
+        if (clave == claveCargada) return;
+        claveCargada = clave;
+        var gen = ++generacion;
+        ReiniciarEstadoLocal();
+        try
+        {
+            var leido = await Api.ObtenerRevisionFuncionesAsync(EjecucionId, MetricaId);
+            if (gen != generacion) return; // respuesta de otra métrica: se descarta
+            estado = leido;
+            SincronizarFormularioEnlace();
+            if (!estado.IndicacionesVistas) dialogo = Dialogo.Indicaciones;
+        }
+        catch (ErrorApiKem ex) { if (gen == generacion) error = ex.Message; }
+    }
+
+    /// <summary>Nada del estado de interfaz se arrastra de una métrica (o ejecución) a otra.</summary>
+    private void ReiniciarEstadoLocal()
+    {
+        estado = null;
+        error = null;
+        estadoImportacion = null;
+        estadoEdicion = null;
+        inventario = "";
+        dialogo = Dialogo.Ninguno;
+        seleccionada = null;
+        edicionNombre = "";
+        edicionReferencia = "";
+        visorAbierto = false;
+        visorSrsExtraccion = false;
+        pasoEnfocar = null;
+        enlaceNombre = "";
+        enlaceUrl = "";
+        estadoEnlace = null;
+    }
+
+    /// <summary>Rellena el formulario con el enlace en uso o, si no hay, con el configurado.</summary>
+    private void SincronizarFormularioEnlace()
+    {
+        var en = estado?.Enlace ?? estado?.EnlaceConfigurado;
+        enlaceNombre = en?.Nombre ?? "";
+        enlaceUrl = en?.Url ?? "";
+    }
+
+    private async Task CambiarModalidadAsync(ModalidadDocumentacion modalidad)
+    {
+        estadoEnlace = null;
+        if (await EjecutarAsync(() => Api.CambiarModalidadDocumentacionAsync(EjecucionId, MetricaId, modalidad), m => estadoEnlace = m))
+            SincronizarFormularioEnlace();
+    }
+
+    private async Task GuardarEnlaceAsync()
+    {
+        estadoEnlace = null;
+        var (nombre, url) = (enlaceNombre, enlaceUrl);
+        if (await EjecutarAsync(() => Api.UsarEnlaceDocumentacionAsync(EjecucionId, MetricaId, nombre, url), m => estadoEnlace = m))
+        {
+            SincronizarFormularioEnlace();
+            estadoEnlace = "Enlace guardado.";
+        }
+    }
+
+    public void Dispose() => generacion++;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (pasoEnfocar is not { } p) return;
+        pasoEnfocar = null;
+        // Como navigate(step, focus) del prototipo: el foco pasa al encabezado de la etapa (o al nombre de la función).
+        try { await JS.InvokeVoidAsync("kemEnfocar", p == -1 ? Id("reviewName") : Id($"h{p}")); }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    private async Task<bool> EjecutarAsync(Func<Task<EvaluacionRevisionFuncionesDto>> accion, Action<string>? alFallar = null)
+    {
+        var gen = generacion;
+        pendientes++;
+        await cola.WaitAsync();
+        try
+        {
+            if (gen != generacion) return false; // se cambió de métrica mientras esperaba
+            error = null;
+            var anterior = estado?.Estado;
+            var nuevo = await accion();
+            if (gen != generacion) return false;
+            estado = nuevo;
+            if (nuevo.Estado != anterior) await OnEstadoCambiado.InvokeAsync(nuevo.Estado);
+            return true;
+        }
+        catch (ErrorApiKem ex)
+        {
+            if (gen != generacion) return false;
+            if (alFallar is null) error = ex.Message; else alFallar(ex.Message);
+            return false;
+        }
+        finally
+        {
+            pendientes--;
+            cola.Release();
+        }
+    }
+
+    private async Task NavegarAsync(int paso, int? indice = null)
+    {
+        if (await EjecutarAsync(() => Api.NavegarRevisionFuncionesAsync(EjecucionId, MetricaId, paso, indice)))
+            pasoEnfocar = estado!.Paso;
+    }
+
+    private void AbrirIndicaciones() => dialogo = Dialogo.Indicaciones;
+
+    private async Task CerrarIndicacionesAsync()
+    {
+        dialogo = Dialogo.Ninguno;
+        if (estado is { IndicacionesVistas: false })
+            await EjecutarAsync(() => Api.MarcarIndicacionesVistasAsync(EjecucionId, MetricaId));
+    }
+
+    private void CerrarDialogo() { dialogo = Dialogo.Ninguno; estadoEdicion = null; }
+
+    private async Task<(byte[] Contenido, string Nombre)?> LeerArchivoAsync(InputFileChangeEventArgs ev)
+    {
+        var archivo = ev.File;
+        if (archivo.Size == 0) { error = "Selecciona un archivo con contenido."; return null; }
+        if (archivo.Size > TamanoMaximo) { error = "El archivo supera el tamaño máximo de 20 MB."; return null; }
+        using var ms = new MemoryStream((int)archivo.Size);
+        await using var s = archivo.OpenReadStream(TamanoMaximo);
+        await s.CopyToAsync(ms);
+        return (ms.ToArray(), archivo.Name);
+    }
+
+    private async Task CargarDocumentoAsync(InputFileChangeEventArgs ev)
+    {
+        cargandoDocumento = true;
+        archivoEnCurso = ev.File.Name;
+        try
+        {
+            if (await LeerArchivoAsync(ev) is not { } a) return;
+            if (await EjecutarAsync(() => Api.CargarDocumentoAsync(EjecucionId, MetricaId, a.Contenido, a.Nombre)))
+                visorAbierto = false;
+        }
+        finally { cargandoDocumento = false; archivoEnCurso = null; }
+    }
+
+    private Task ConfirmarAsync(ChangeEventArgs ev) =>
+        EjecutarAsync(() => Api.ConfirmarDocumentoAsync(EjecucionId, MetricaId, ev.Value is true));
+
+    private Task PrecargarAsync() => EjecutarAsync(() => Api.PrecargarInventarioAsync(EjecucionId, MetricaId));
+
+    private async Task ImportarAsync()
+    {
+        estadoImportacion = null;
+        var texto = inventario.Trim();
+        if (texto.Length == 0 && estado is { Funciones.Count: > 0 }) { await NavegarAsync(1); return; }
+        if (await EjecutarAsync(() => Api.ImportarInventarioAsync(EjecucionId, MetricaId, texto), m => estadoImportacion = m))
+        {
+            inventario = "";
+            await NavegarAsync(1);
+        }
+    }
+
+    private Task VerificarAsync(Guid funcionId, bool implementada) =>
+        EjecutarAsync(() => Api.VerificarFuncionAsync(EjecucionId, MetricaId, funcionId, implementada));
+
+    private void AbrirEdicion(FuncionInventarioDto f)
+    {
+        seleccionada = f;
+        edicionNombre = f.Nombre;
+        edicionReferencia = f.Referencia;
+        estadoEdicion = null;
+        dialogo = Dialogo.Edicion;
+    }
+
+    private async Task GuardarEdicionAsync()
+    {
+        if (seleccionada is null) return;
+        var id = seleccionada.Id;
+        if (await EjecutarAsync(() => Api.EditarFuncionAsync(EjecucionId, MetricaId, id, new EditarFuncionSolicitud(edicionNombre, edicionReferencia)),
+                m => estadoEdicion = m))
+            dialogo = Dialogo.Ninguno;
+    }
+
+    private async Task QuitarAsync()
+    {
+        if (seleccionada is null) return;
+        var id = seleccionada.Id;
+        if (await EjecutarAsync(() => Api.QuitarFuncionAsync(EjecucionId, MetricaId, id))) dialogo = Dialogo.Ninguno;
+    }
+
+    private async Task ReiniciarAsync()
+    {
+        if (await EjecutarAsync(() => Api.ReiniciarRevisionFuncionesAsync(EjecucionId, MetricaId)))
+        {
+            dialogo = Dialogo.Ninguno;
+            inventario = "";
+            estadoImportacion = null;
+            visorAbierto = false;
+        }
+    }
+
+    private Task RevisarAsync(Guid funcionId, RevisionFuncion revision) =>
+        EjecutarAsync(() => Api.RevisarFuncionAsync(EjecucionId, MetricaId, funcionId, new RevisionFuncionSolicitud(revision, null)));
+
+    private Task ObservarAsync(Guid funcionId, string observacion) =>
+        EjecutarAsync(() => Api.RevisarFuncionAsync(EjecucionId, MetricaId, funcionId, new RevisionFuncionSolicitud(null, observacion)));
+
+    private async Task AtrasRevisionAsync(int indice)
+    {
+        if (indice == 0) { await NavegarAsync(1); return; }
+        if (await EjecutarAsync(() => Api.NavegarRevisionFuncionesAsync(EjecucionId, MetricaId, 2, indice - 1))) pasoEnfocar = -1;
+    }
+
+    // reviewNext del prototipo: siguiente función; en la última, resultado si todo está revisado o primera pendiente.
+    private async Task SiguienteRevisionAsync(int indice)
+    {
+        var items = Implementadas;
+        int destino;
+        if (indice + 1 < items.Count) destino = indice + 1;
+        else if (Permitido(3)) { await NavegarAsync(3); return; }
+        else destino = items.FindIndex(f => f.Revision == RevisionFuncion.SinRevisar);
+        if (await EjecutarAsync(() => Api.NavegarRevisionFuncionesAsync(EjecucionId, MetricaId, 2, Math.Max(0, destino)))) pasoEnfocar = -1;
+    }
+
+    private void AbrirVisor(bool srsExtraccion)
+    {
+        visorSrsExtraccion = srsExtraccion;
+        visorAbierto = true;
+    }
+}

@@ -1,0 +1,52 @@
+{
+  "metrica": "UOp-8-S",
+  "etiqueta": "Alcance preconfigurado con capturas reales de SIGES – Flota Vehicular",
+  "ilustrativo": false,
+  "sintetico": false,
+  "sistema": "SIGES – Flota Vehicular",
+  "alcance": "Vehículo y Mantenimiento",
+  "pantallas": [
+    {
+      "id": "UI-01",
+      "nombre": "Listado de vehículos",
+      "modulo": "Vehículo",
+      "submodulo": "Ver vehículos",
+      "captura": "listado-vehiculos.png"
+    },
+    {
+      "id": "UI-02",
+      "nombre": "Listado de mantenimientos",
+      "modulo": "Mantenimiento",
+      "submodulo": "Ver mantenimiento",
+      "captura": "listado-mantenimiento.png"
+    },
+    {
+      "id": "UI-03",
+      "nombre": "Catálogos de actividades de mantenimiento preventivo",
+      "modulo": "Mantenimiento",
+      "submodulo": "Ver catálogo",
+      "captura": "listado-catalogos.png"
+    },
+    {
+      "id": "UI-04",
+      "nombre": "Registrar vehículo",
+      "modulo": "Vehículo",
+      "submodulo": "Registro",
+      "captura": "registro-vehiculo.png"
+    },
+    {
+      "id": "UI-05",
+      "nombre": "Editar vehículo",
+      "modulo": "Vehículo",
+      "submodulo": "Edición",
+      "captura": "editar-vehiculo.png"
+    },
+    {
+      "id": "UI-06",
+      "nombre": "Registrar mantenimiento correctivo",
+      "modulo": "Mantenimiento",
+      "submodulo": "Registro",
+      "captura": "registro-mantenimiento.png"
+    }
+  ]
+}

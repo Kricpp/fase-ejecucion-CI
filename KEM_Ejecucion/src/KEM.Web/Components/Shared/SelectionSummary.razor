@@ -1,0 +1,21 @@
+@* Resumen de selección con tarjetas de cifras (L_M1 .metrics / .metric / .metric.result). *@
+<div class="metrics" aria-live="polite">
+    <div class="metric">
+        <span class="muted">Subcaracterísticas</span>
+        <strong>@Resumen.SubcaracteristicasSeleccionadas / @TotalSubcaracteristicas</strong>
+    </div>
+    <div class="metric">
+        <span class="muted">Métricas seleccionadas</span>
+        <strong>@Resumen.MetricasSeleccionadas / @Resumen.MetricasTotalesEnSubcaracteristicasSeleccionadas</strong>
+    </div>
+    <div class="metric result">
+        <span class="muted">Disponibles para ejecutar</span>
+        <strong>@Resumen.MetricasDisponibles</strong>
+        <span class="hint">@Resumen.MetricasPendientes pendiente(s) de implementación</span>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ResumenSeleccion Resumen { get; set; } = default!;
+    [Parameter] public int TotalSubcaracteristicas { get; set; }
+}

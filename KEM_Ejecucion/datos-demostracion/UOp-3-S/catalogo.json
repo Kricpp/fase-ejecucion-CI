@@ -1,0 +1,424 @@
+{
+  "base_url": "https://sigesoas.mimp-qa.sigesonline.com/#/public",
+  "routing_style": "hash",
+  "metric": "UOp-3-S",
+  "system": "SIGES – Flota Vehicular",
+  "functions": [
+    {
+      "id": "P01",
+      "title": "Anticipación del vencimiento de SOAT",
+      "module": "Vehículo",
+      "short": "Definir cuántos días antes se considera que el SOAT está próximo a vencer.",
+      "description": "Personalizar: definir cuántos días antes se considera que el SOAT está próximo a vencer.",
+      "evidence_hint": "Configuración encontrada en el código. Requiere AdminTI y comprobar en QA que el valor se guarda y se aplica; no es una preferencia individual.",
+      "manual_url": null,
+      "path": "/private/parameter",
+      "menu_path": "Parámetros de configuración",
+      "cta": "Abrir Parámetros ↗",
+      "parameter_names": [
+        "DaysToExpirePip"
+      ],
+      "configuration_id": 3,
+      "suggested_choice": "yes",
+      "suggestion_status": "Código detectado · falta confirmación del usuario",
+      "role": "AdminTI",
+      "affected_path": "/private/vehicles",
+      "source": "code_scan",
+      "code_evidence": {
+        "settings_class": "VehicleSettings",
+        "parameter": "DaysToExpirePip",
+        "declaration_file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Domain/ConfigParameter/Configuracion_.cs",
+        "declaration_line": 446,
+        "consumers": [
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/Vehicles/Queries/GetAll/GetAllVehiclesQuery.cs",
+            "line": 54,
+            "code": "var daysUntilPip = _settings.VehicleSettings.DaysToExpirePip;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/Vehicles/Queries/GetById/GetVehicleByIdQuery.cs",
+            "line": 166,
+            "code": "else if ((0 <= dateToExpire.TotalDays) && (dateToExpire.TotalDays <= _settings.VehicleSettings.DaysToExpirePip))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PIP/Queries/GetRecordPip/GetRecordPipQuery.cs",
+            "line": 55,
+            "code": "if (pipPolicy.UntilValidityPolicy > today.AddDays(_settings.VehicleSettings.DaysToExpirePip))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PIP/Queries/GetRecordPip/GetRecordPipQuery.cs",
+            "line": 59,
+            "code": "else if ((pipPolicy.UntilValidityPolicy > today) && (pipPolicy.UntilValidityPolicy <= today.AddDays(_settings.VehicleSettings.DaysToExpirePip)))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PIP/Queries/GetAllPipBySearch/GetAllPipBySearchQuery.cs",
+            "line": 60,
+            "code": "if (pipPolicy.UntilValidityPolicy > today.AddDays(_settings.VehicleSettings.DaysToExpirePip))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PIP/Queries/GetAllPipBySearch/GetAllPipBySearchQuery.cs",
+            "line": 64,
+            "code": "else if ((pipPolicy.UntilValidityPolicy > today) && (pipPolicy.UntilValidityPolicy <= today.AddDays(_settings.VehicleSettings.DaysToExpirePip)))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PIP/Queries/GetAllPip/GetAllPipQuery.cs",
+            "line": 64,
+            "code": "if (pipPolicy.UntilValidityPolicy > today.AddDays(_settings.VehicleSettings.DaysToExpirePip))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PIP/Queries/GetAllPip/GetAllPipQuery.cs",
+            "line": 68,
+            "code": "else if ((pipPolicy.UntilValidityPolicy > today) && (pipPolicy.UntilValidityPolicy <= today.AddDays(_settings.VehicleSettings.DaysToExpirePip)))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PIP/Queries/GetByIdPip/GetPipByIdQuery.cs",
+            "line": 74,
+            "code": "if (pipPolicy.UntilValidityPolicy > today.AddDays(_settings.VehicleSettings.DaysToExpirePip))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PIP/Queries/GetByIdPip/GetPipByIdQuery.cs",
+            "line": 78,
+            "code": "else if ((pipPolicy.UntilValidityPolicy > today) && (pipPolicy.UntilValidityPolicy <= today.AddDays(_settings.VehicleSettings.DaysToExpirePip)))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Infrastructure.Persistence/Repositories/VehicleInspectionRepositoryAsync.cs",
+            "line": 122,
+            "code": "var daysUntilPip = _settings.VehicleSettings.DaysToExpirePip;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Infrastructure.Persistence/Repositories/VehicleRepositoryAsync.cs",
+            "line": 480,
+            "code": "var daysUntil = _settings.VehicleSettings.DaysToExpirePip;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Infrastructure.Persistence/Repositories/PipRepositoryAsync.cs",
+            "line": 52,
+            "code": "var daysUntilPip = _settings.VehicleSettings.DaysToExpirePip;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Infrastructure.Persistence/Repositories/PipRepositoryAsync.cs",
+            "line": 110,
+            "code": "var daysUntilPip = _settings.VehicleSettings.DaysToExpirePip;"
+          }
+        ]
+      },
+      "steps": [
+        "Abre el grupo de configuración relacionado con Vehículo.",
+        "Localiza el parámetro DaysToExpirePip y abre Editar.",
+        "Comprueba con AdminTI que Valor sea editable y pueda guardarse en QA.",
+        "Comprueba el efecto indicado en el módulo correspondiente; la recarga de parámetros puede requerir soporte."
+      ],
+      "images": []
+    },
+    {
+      "id": "P02",
+      "title": "Anticipación de revisión técnica",
+      "module": "Vehículo",
+      "short": "Definir cuántos días antes se considera próxima a vencer una revisión técnica.",
+      "description": "Personalizar: definir cuántos días antes se considera próxima a vencer una revisión técnica.",
+      "evidence_hint": "Configuración encontrada en el código. Requiere AdminTI y comprobar en QA que el valor se guarda y se aplica; no es una preferencia individual.",
+      "manual_url": null,
+      "path": "/private/parameter",
+      "menu_path": "Parámetros de configuración",
+      "cta": "Abrir Parámetros ↗",
+      "parameter_names": [
+        "DaysToExpireVehicleInspection"
+      ],
+      "configuration_id": 7,
+      "suggested_choice": "yes",
+      "suggestion_status": "Código detectado · falta confirmación del usuario",
+      "role": "AdminTI",
+      "affected_path": "/private/vehicles",
+      "source": "code_scan",
+      "code_evidence": {
+        "settings_class": "VehicleInspectionSettings",
+        "parameter": "DaysToExpireVehicleInspection",
+        "declaration_file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Domain/ConfigParameter/Configuracion_.cs",
+        "declaration_line": 989,
+        "consumers": [
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/Vehicles/Queries/GetById/GetVehicleByIdQuery.cs",
+            "line": 181,
+            "code": "if (vehicleInspection.ExpirationDate > today.AddDays(_settings.VehicleInspectionSettings.DaysToExpireVehicleInspection))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/Vehicles/Queries/GetById/GetVehicleByIdQuery.cs",
+            "line": 185,
+            "code": "else if ((vehicleInspection.ExpirationDate > today) && (vehicleInspection.ExpirationDate <= today.AddDays(_settings.VehicleInspectionSettings.DaysToExpireVehicleInspection)))"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/VehicleInspections/Queries/GetAll/GetAllVehicleInspectionsQuery.cs",
+            "line": 54,
+            "code": "var parameterDays = settings.VehicleInspectionSettings.DaysToExpireVehicleInspection;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/VehicleInspections/Queries/GetBySearch/GetVehicleInspectionBySearchQuery.cs",
+            "line": 53,
+            "code": "var parameterDays = _settings.VehicleInspectionSettings.DaysToExpireVehicleInspection;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/VehicleInspections/Queries/GetHistoryById/GetHistoryVehicleInspectionByIdQuery.cs",
+            "line": 69,
+            "code": "if((int)value.TotalDays > 0 && (int)value.TotalDays < _settings.VehicleInspectionSettings.DaysToExpireVehicleInspection)"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/VehicleInspections/Queries/GetHistoryById/GetHistoryVehicleInspectionByIdQuery.cs",
+            "line": 74,
+            "code": "if((int)value.TotalDays > _settings.VehicleInspectionSettings.DaysToExpireVehicleInspection)"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/VehicleInspections/Queries/GetById/GetVehicleInspectionByIdQuery.cs",
+            "line": 46,
+            "code": "var parameterDays = _settings.VehicleInspectionSettings.DaysToExpireVehicleInspection;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Infrastructure.Persistence/Repositories/VehicleInspectionRepositoryAsync.cs",
+            "line": 174,
+            "code": "var daysUntil = _settings.VehicleInspectionSettings.DaysToExpireVehicleInspection;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Infrastructure.Persistence/Repositories/VehicleInspectionRepositoryAsync.cs",
+            "line": 175,
+            "code": "var daysToExpireVehicleInspection = _settings.VehicleInspectionSettings.DaysToExpireVehicleInspection;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Infrastructure.Persistence/Repositories/VehicleRepositoryAsync.cs",
+            "line": 481,
+            "code": "var daysToExpireVehicleInspection = _settings.VehicleInspectionSettings.DaysToExpireVehicleInspection;"
+          }
+        ]
+      },
+      "steps": [
+        "Abre el grupo de configuración relacionado con Vehículo.",
+        "Localiza el parámetro DaysToExpireVehicleInspection y abre Editar.",
+        "Comprueba con AdminTI que Valor sea editable y pueda guardarse en QA.",
+        "Comprueba el efecto indicado en el módulo correspondiente; la recarga de parámetros puede requerir soporte."
+      ],
+      "images": []
+    },
+    {
+      "id": "P03",
+      "title": "Tolerancia de vencimiento del mantenimiento",
+      "module": "Ver mantenimiento",
+      "short": "Definir los días de tolerancia que usa el plan para determinar mantenimientos no ejecutados.",
+      "description": "Personalizar: definir los días de tolerancia que usa el plan para determinar mantenimientos no ejecutados.",
+      "evidence_hint": "Configuración encontrada en el código. Requiere AdminTI y comprobar en QA que el valor se guarda y se aplica; no es una preferencia individual.",
+      "manual_url": null,
+      "path": "/private/parameter",
+      "menu_path": "Parámetros de configuración",
+      "cta": "Abrir Parámetros ↗",
+      "parameter_names": [
+        "ToleranceToExpireMaintenanceInDays"
+      ],
+      "configuration_id": 1,
+      "suggested_choice": "yes",
+      "suggestion_status": "Código detectado · falta confirmación del usuario",
+      "role": "AdminTI",
+      "affected_path": "/private/maintenances/PlanMaintenance",
+      "source": "code_scan",
+      "code_evidence": {
+        "settings_class": "MaintenanceSettings",
+        "parameter": "ToleranceToExpireMaintenanceInDays",
+        "declaration_file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Domain/ConfigParameter/Configuracion_.cs",
+        "declaration_line": 193,
+        "consumers": [
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PlanMaintenances/Queries/GetPlanMainteanceById/GetPlanMainteanceByIdQuery.cs",
+            "line": 144,
+            "code": "if (maintenance.MaintenanceDate.AddDays(_settings.MaintenanceSettings.ToleranceToExpireMaintenanceInDays) < today)"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/PlanMaintenances/Queries/GetPlanMainteanceById/GetPlanMainteanceByIdQuery.cs",
+            "line": 156,
+            "code": "if (maintenance.ExecutionDate.AddDays(_settings.MaintenanceSettings.ToleranceToExpireMaintenanceInDays) < today)"
+          }
+        ]
+      },
+      "steps": [
+        "Abre el grupo de configuración relacionado con Ver mantenimiento.",
+        "Localiza el parámetro ToleranceToExpireMaintenanceInDays y abre Editar.",
+        "Comprueba con AdminTI que Valor sea editable y pueda guardarse en QA.",
+        "Comprueba el efecto indicado en el módulo correspondiente; la recarga de parámetros puede requerir soporte."
+      ],
+      "images": []
+    },
+    {
+      "id": "P04",
+      "title": "Validación de mantenimientos duplicados",
+      "module": "Ver mantenimiento",
+      "short": "Definir el rango de días utilizado para detectar mantenimientos preventivos duplicados.",
+      "description": "Personalizar: definir el rango de días utilizado para detectar mantenimientos preventivos duplicados.",
+      "evidence_hint": "Configuración encontrada en el código. Requiere AdminTI y comprobar en QA que el valor se guarda y se aplica; no es una preferencia individual.",
+      "manual_url": null,
+      "path": "/private/parameter",
+      "menu_path": "Parámetros de configuración",
+      "cta": "Abrir Parámetros ↗",
+      "parameter_names": [
+        "ValidationDaysForDuplicateMaintenance"
+      ],
+      "configuration_id": 1,
+      "suggested_choice": "yes",
+      "suggestion_status": "Código detectado · falta confirmación del usuario",
+      "role": "AdminTI",
+      "affected_path": "/private/maintenances",
+      "source": "code_scan",
+      "code_evidence": {
+        "settings_class": "MaintenanceSettings",
+        "parameter": "ValidationDaysForDuplicateMaintenance",
+        "declaration_file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Domain/ConfigParameter/Configuracion_.cs",
+        "declaration_line": 205,
+        "consumers": [
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/Maintenances/Commands/Create/CreateMaintenanceCommand.cs",
+            "line": 75,
+            "code": "var parameterDays = _settings.MaintenanceSettings.ValidationDaysForDuplicateMaintenance;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/Maintenances/Commands/Update/UpdateAMaintenancePreventive/UpdateAMaintenancePreventiveCommand.cs",
+            "line": 56,
+            "code": "var parameterDays = _settings.MaintenanceSettings.ValidationDaysForDuplicateMaintenance;"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/Maintenances/Commands/CreateMaintenancesPreventives/CreateAMaintenance/CreateAMaintenanceCommand.cs",
+            "line": 66,
+            "code": "var parameterDays = _settings.MaintenanceSettings.ValidationDaysForDuplicateMaintenance;"
+          }
+        ]
+      },
+      "steps": [
+        "Abre el grupo de configuración relacionado con Ver mantenimiento.",
+        "Localiza el parámetro ValidationDaysForDuplicateMaintenance y abre Editar.",
+        "Comprueba con AdminTI que Valor sea editable y pueda guardarse en QA.",
+        "Comprueba el efecto indicado en el módulo correspondiente; la recarga de parámetros puede requerir soporte."
+      ],
+      "images": []
+    },
+    {
+      "id": "P05",
+      "title": "Vigencia de los catálogos de mantenimiento",
+      "module": "Ver catálogo",
+      "short": "Definir los años que se suman a la fecha inicial para obtener el vencimiento del catálogo.",
+      "description": "Personalizar: definir los años que se suman a la fecha inicial para obtener el vencimiento del catálogo.",
+      "evidence_hint": "Configuración encontrada en el código. Requiere AdminTI y comprobar en QA que el valor se guarda y se aplica; no es una preferencia individual.",
+      "manual_url": null,
+      "path": "/private/parameter",
+      "menu_path": "Parámetros de configuración",
+      "cta": "Abrir Parámetros ↗",
+      "parameter_names": [
+        "YearsToExpireCatalogMaintenance"
+      ],
+      "configuration_id": 11,
+      "suggested_choice": "yes",
+      "suggestion_status": "Código detectado · falta confirmación del usuario",
+      "role": "AdminTI",
+      "affected_path": "/private/preventiveMaintenanceCatalog",
+      "source": "code_scan",
+      "code_evidence": {
+        "settings_class": "CatalogMaintenanceSettings",
+        "parameter": "YearsToExpireCatalogMaintenance",
+        "declaration_file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Domain/ConfigParameter/Configuracion_.cs",
+        "declaration_line": 1306,
+        "consumers": [
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/CatalogMaintenances/Commands/Clone/CloneCatalogMaintenanceCommand.cs",
+            "line": 87,
+            "code": "catalogMaintenance.ToDate = request.CloneCatalogMaintenanceDTO.IssueDate.AddYears(_settings.CatalogMaintenanceSettings.YearsToExpireCatalogMaintenance);"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/CatalogMaintenances/Commands/Create/CreateCatalogMaintenancesCommand.cs",
+            "line": 83,
+            "code": "catalogMaintenance.ToDate = request.catalogMaintenanceParameter.IssueDate.AddYears(_settings.CatalogMaintenanceSettings.YearsToExpireCatalogMaintenance);"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/CatalogMaintenances/Commands/Update/UpdateCatalogMaintenanceCommand.cs",
+            "line": 70,
+            "code": "catalogMaintenance.Data.ToDate = command.UpdateCatalogMaintenanceDTO.IssueDate.AddYears(_settings.CatalogMaintenanceSettings.YearsToExpireCatalogMaintenance);"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/CatalogMaintenances/Queries/GetAllCatalosMaintenances/GetAllCatalosMaintenancesQuery.cs",
+            "line": 62,
+            "code": "var toDate = catalogMaintenance.IssueDate.AddYears(_settings.CatalogMaintenanceSettings.YearsToExpireCatalogMaintenance);"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/CatalogMaintenances/Queries/GetCatalogByIdMaintenanceClass/GetCatalogByIdClassMaintenanceQuery.cs",
+            "line": 102,
+            "code": "var toDate = catalogMaintenance.IssueDate.AddYears(_settings.CatalogMaintenanceSettings.YearsToExpireCatalogMaintenance);"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/CatalogMaintenances/Queries/GetCatalogMaintenanceById/GetByIdCatalogMaintenanceQuery.cs",
+            "line": 67,
+            "code": "var toDate = catalogMaintenance.IssueDate.AddYears(_settings.CatalogMaintenanceSettings.YearsToExpireCatalogMaintenance);"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/CatalogMaintenances/Queries/GetAllCatalogMaintenancesBySearch/GetAllCatalogMaintenancesBySearchQuery.cs",
+            "line": 54,
+            "code": "maintenanceCatalogsDTO.ToDate = maintenanceCatalogsDTO.IssueDate.AddYears(_settings.CatalogMaintenanceSettings.YearsToExpireCatalogMaintenance);"
+          },
+          {
+            "file": "poc/source/back/VEHICULOSv2-CLEAN/Siges.Application/Features/CatalogMaintenances/Queries/GetAllCatalogMaintenancesBySearch/GetAllCatalogMaintenancesBySearchQuery.cs",
+            "line": 62,
+            "code": "var toDate = catalogMaintenance.IssueDate.AddYears(_settings.CatalogMaintenanceSettings.YearsToExpireCatalogMaintenance);"
+          }
+        ]
+      },
+      "steps": [
+        "Abre el grupo de configuración relacionado con Ver catálogo.",
+        "Localiza el parámetro YearsToExpireCatalogMaintenance y abre Editar.",
+        "Comprueba con AdminTI que Valor sea editable y pueda guardarse en QA.",
+        "Comprueba el efecto indicado en el módulo correspondiente; la recarga de parámetros puede requerir soporte."
+      ],
+      "images": []
+    },
+    {
+      "id": "C01",
+      "title": "Actividades de un catálogo de mantenimiento",
+      "module": "Ver catálogo",
+      "short": "Elegir un conjunto de actividades reutilizable.",
+      "description": "Personalizar: elegir y guardar las actividades que tendrá un catálogo para reutilizarlas en mantenimiento.",
+      "evidence_hint": "El código contiene selección, retirada y guardado de actividades. Comprueba el funcionamiento en tu ambiente.",
+      "manual_url": "https://soporteflota.tsolperu.com/repositorio/registrar-catalogo-de-actividades/",
+      "path": "/private/preventiveMaintenanceCatalog",
+      "menu_path": "Mantenimiento → Ver catálogo",
+      "cta": "Abrir Ver catálogo ↗",
+      "parameter_names": [],
+      "suggested_choice": "yes",
+      "suggestion_status": "Código detectado · falta confirmación del usuario",
+      "role": "Según permisos de mantenimiento",
+      "source": "code_scan",
+      "code_evidence": {
+        "file": "poc/source/front/projects/backoffice/src/app/private/preventive-maintenance-catalog/register-preventive-maintenance-catalog/register-preventive-maintenance-catalog.component.html",
+        "controls": [
+          "selectActivitie",
+          "deleteActivitie",
+          "save"
+        ]
+      },
+      "steps": [
+        "Pulsa Nuevo para abrir un catálogo de prueba.",
+        "En Actividades, comprueba que puedes añadir y retirar actividades.",
+        "Comprueba si el catálogo guardado conserva ese conjunto para reutilizarlo."
+      ],
+      "images": [
+        {
+          "id": "catalogo-datos",
+          "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/datosCatagos.png",
+          "sha256": "a31922f2d65471be3442d50f5f072248bf302ccd632831d4bd9e296f63a116d3",
+          "width": 927,
+          "height": 321,
+          "title": "Datos del catálogo",
+          "file": "catalogo-datos.png"
+        },
+        {
+          "id": "catalogo-actividades",
+          "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/actividades.png",
+          "sha256": "5ef62470ce05c6d5babf8e7645d6a56b8b0a1143101240c8d3d98421f170898e",
+          "width": 925,
+          "height": 434,
+          "title": "Actividades del catálogo",
+          "file": "catalogo-actividades.png"
+        }
+      ]
+    }
+  ],
+  "source": "Código frontend de Flota, manual público y capturas aportadas; respuestas sin precargar y sin ejecución del ambiente."
+}

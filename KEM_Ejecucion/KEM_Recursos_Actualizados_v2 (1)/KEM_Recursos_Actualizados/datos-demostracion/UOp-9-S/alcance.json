@@ -1,0 +1,80 @@
+{
+  "metrica": "UOp-9-S",
+  "etiqueta": "Inventario propuesto de ocho funciones de Flota Vehicular",
+  "ilustrativo": false,
+  "sintetico": false,
+  "sistema": "SIGES – Flota Vehicular",
+  "formasEntrada": [
+    "Teclado",
+    "Mouse",
+    "Voz"
+  ],
+  "catalogoFormasEntrada": [
+    "Teclado",
+    "Mouse",
+    "Voz",
+    "Pantalla táctil",
+    "Lector de códigos",
+    "Lápiz digital"
+  ],
+  "modulos": [
+    {
+      "id": "vehicle",
+      "nombre": "Vehículo"
+    },
+    {
+      "id": "maintenance",
+      "nombre": "Mantenimiento"
+    }
+  ],
+  "funciones": [
+    {
+      "id": "FV-F01",
+      "modulo": "vehicle",
+      "nombre": "Consultar vehículos",
+      "priorizada": true
+    },
+    {
+      "id": "FV-F02",
+      "modulo": "vehicle",
+      "nombre": "Registrar vehículo",
+      "priorizada": true
+    },
+    {
+      "id": "FV-F03",
+      "modulo": "vehicle",
+      "nombre": "Editar vehículo",
+      "priorizada": true
+    },
+    {
+      "id": "FV-F04",
+      "modulo": "maintenance",
+      "nombre": "Consultar catálogos",
+      "priorizada": true
+    },
+    {
+      "id": "FV-F05",
+      "modulo": "maintenance",
+      "nombre": "Registrar mantenimiento correctivo",
+      "priorizada": true
+    },
+    {
+      "id": "FV-F06",
+      "modulo": "maintenance",
+      "nombre": "Crear plan de mantenimiento",
+      "priorizada": true
+    },
+    {
+      "id": "FV-F07",
+      "modulo": "maintenance",
+      "nombre": "Asociar vehículos a un plan",
+      "priorizada": true
+    },
+    {
+      "id": "FV-F08",
+      "modulo": "maintenance",
+      "nombre": "Ejecutar mantenimiento preventivo",
+      "priorizada": true
+    }
+  ]
+}

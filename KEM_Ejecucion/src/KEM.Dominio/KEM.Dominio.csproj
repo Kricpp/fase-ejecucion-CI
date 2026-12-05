@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>KEM.Dominio</RootNamespace>
+  </PropertyGroup>
+  <!-- Núcleo hexagonal: sin dependencias externas (ni EF, ni HTTP, ni UI, ni LLM). -->
+</Project>

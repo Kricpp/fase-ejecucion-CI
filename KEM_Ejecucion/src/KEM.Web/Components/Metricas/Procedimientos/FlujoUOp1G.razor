@@ -1,0 +1,351 @@
+@*
+    UOp-1-G · Consistencia operativa (prototipo Operability/UOp-1-G_Operational_Consistency), migrado a Blazor.
+    Etapas: 1 Agrupar tareas · 2 Comparar grupos · 3 Resultado. X = 1 − A / B (cálculo en el Dominio).
+    Tareas, pasos y capturas del manual: datos-demostracion/UOp-1-G (extraídos del prototipo sin cambios).
+*@
+@using KEM.Dominio.Metricas.Comun
+@using KEM.Dominio.Metricas.ConsistenciaOperativa
+@inherits FlujoProcedimientoBase<EvaluacionConsistenciaOperativaDto, AccionConsistenciaOperativa>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">ⓘ Indicaciones</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var paso = i + 1;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)" disabled="@(Dto is null || !Dto.PasosPermitidos[paso])" @onclick="() => NavegarAsync(paso, null)">
+                <span class="circle">@paso</span> @Pasos[i]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    <p class="muted">@e.Sistema <span class="chip">X = 1 − A / B</span></p>
+    <p class="status error" role="alert">@Error</p>
+    @if (Aviso is not null) { <p class="status" role="status">@Aviso</p> }
+
+    @switch (e.Paso)
+    {
+        case EvaluacionConsistenciaOperativa.PasoAgrupar:
+            var agrupadas = e.Tareas.Count(t => e.Grupos.Any(g => g.Id == e.Asignacion.GetValueOrDefault(t.Id)));
+            var pequeno = e.Grupos.FirstOrDefault(g => Miembros(e, g.Id).Count < 2);
+            <section class="stage" aria-labelledby="@Id("h1")">
+                <div class="panel">
+                    <div class="proc-head">
+                        <div><h2 id="@Id("h1")" tabindex="-1">1. Agrupa las tareas similares</h2><p class="hint">Arrastra las tareas a un grupo o elígelo en su lista.</p></div>
+                        <span class="chip" aria-live="polite">@agrupadas de @e.Tareas.Count agrupadas</span>
+                    </div>
+                    <div class="tools">
+                        <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => EjecutarAsync(new CoAgruparPorTipo())">Agrupar por tipo de tarea</button>
+                        <button class="btn compact" type="button" disabled="@(Ocupado || e.Grupos.Count >= e.MaximoGrupos)" @onclick="() => EjecutarAsync(new CoCrearGrupo())">+ Crear grupo</button>
+                    </div>
+                    <div class="co-groups">
+                        @foreach (var g in e.Grupos)
+                        {
+                            var miembros = Miembros(e, g.Id);
+                            <article class="co-group @(miembros.Count >= 2 ? "ready" : "needs") @(sobre == g.Id ? "dropover" : "")" @key="g.Id"
+                                     @ondragover="() => sobre = g.Id" @ondragover:preventDefault @ondragleave="() => sobre = null" @ondrop="() => SoltarAsync(g.Id)">
+                                <div class="tools">
+                                    <input type="text" maxlength="60" value="@g.Nombre" aria-label="Nombre del grupo" @onchange="ev => EjecutarAsync(new CoRenombrar(g.Id, Txt(ev)))" />
+                                    <button class="btn compact" type="button" disabled="@(Ocupado || e.Grupos.Count == 1)" aria-label="@($"Eliminar {g.Nombre}")" @onclick="() => EjecutarAsync(new CoEliminarGrupo(g.Id))">×</button>
+                                </div>
+                                <span class="hint">@miembros.Count tareas</span>
+                                <div class="co-tags">
+                                    @if (miembros.Count == 0) { <span class="hint">Asigna tareas a este grupo.</span> }
+                                    @foreach (var t in miembros)
+                                    {
+                                        <span class="co-tag" draggable="true" title="Arrastrar tarea" @ondragstart="() => arrastrando = t.Id">@t.Tarea</span>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                    <div class="co-tasks">
+                        @foreach (var t in e.Tareas)
+                        {
+                            var asignado = e.Asignacion.GetValueOrDefault(t.Id);
+                            var ok = e.Grupos.Any(g => g.Id == asignado);
+                            <article class="co-task @(ok ? "assigned" : "")" draggable="true" @key="t.Id" @ondragstart="() => arrastrando = t.Id">
+                                <span class="hint">@t.Id · @t.Modulo</span>
+                                <h3>@t.Tarea</h3>
+                                <span class="hint">@t.Pasos.Count pasos precargados@(ok ? " · ✓ Agrupada" : "")</span>
+                                <select aria-label="@($"Grupo de {t.Tarea}")" value="@(ok ? asignado : "")" disabled="@Ocupado" @onchange="ev => EjecutarAsync(new CoAsignar(t.Id, Txt(ev)))">
+                                    <option value="">Sin grupo</option>
+                                    @foreach (var g in e.Grupos) { <option value="@g.Id">@g.Nombre</option> }
+                                </select>
+                            </article>
+                        }
+                    </div>
+                    <p class="status" role="status">@(agrupadas < e.Tareas.Count ? $"Asigna las {e.Tareas.Count - agrupadas} tareas restantes." : pequeno is not null ? $"Añade al menos dos tareas a «{pequeno.Nombre}» o elimina ese grupo." : "Grupos listos para comparar.")</p>
+                    @if (e.Respuestas.Count > 0) { <p class="hint">Cambiar la distribución de tareas reinicia las respuestas de los grupos.</p> }
+                </div>
+                <div class="actions proc-footer">
+                    <span class="hint">Avance guardado en KEM.</span>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || !e.GruposValidos)" @onclick="ConfirmarAsync">Confirmar grupos y comparar →</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionConsistenciaOperativa.PasoComparar:
+            var actual = Math.Clamp(e.Actual, 0, e.Grupos.Count - 1);
+            var grupo = e.Grupos[actual];
+            var lista = Miembros(e, grupo.Id);
+            var resp = e.Respuestas.GetValueOrDefault(grupo.Id);
+            var respondido = e.GruposRespondidos.Contains(grupo.Id);
+            var otroPendiente = e.Grupos.Where((x, i) => i != actual && !e.GruposRespondidos.Contains(x.Id)).Any();
+            var pendientes = e.Grupos.Count - e.GruposRespondidos.Count;
+            <section class="stage" aria-labelledby="@Id("h2")">
+                <div class="proc-head"><h2 id="@Id("h2")" tabindex="-1">2. Compara las tareas del grupo</h2><button class="btn compact" type="button" @onclick="() => NavegarAsync(1, null)">Editar grupos</button></div>
+                <div class="panel">
+                    <div class="proc-head">
+                        <div><span class="chip">Grupo @(actual + 1) de @e.Grupos.Count</span><h3 style="margin:6px 0">@grupo.Nombre</h3></div>
+                        <span class="hint">@e.GruposRespondidos.Count de @e.Grupos.Count grupos respondidos</span>
+                    </div>
+                    <div class="tools" aria-label="Seleccionar grupo">
+                        @for (var i = 0; i < e.Grupos.Count; i++)
+                        {
+                            var k = i;
+                            var x = e.Grupos[i];
+                            <button type="button" class="btn compact @(k == actual ? "primary" : "")" aria-current="@(k == actual ? "true" : null)" @onclick="() => NavegarAsync(2, k)">@(k + 1) · @x.Nombre@(e.GruposRespondidos.Contains(x.Id) ? " ✓" : "")</button>
+                        }
+                    </div>
+                    <p class="hint">Compara controles y acciones con la misma función. Despliega las capturas cuando las necesites.</p>
+                    <div class="proc-head">
+                        <span class="@(respondido ? "pass" : "hint")" role="status">@(respondido ? "✓ Grupo respondido" : "○ Grupo pendiente")</span>
+                        <span class="tools">
+                            <button class="btn compact" type="button" @onclick="() => capturas++">Ocultar capturas</button>
+                            <button class="btn compact primary" type="button" @onclick="IrAPreguntaAsync">Ir a la pregunta ↓</button>
+                        </span>
+                    </div>
+                    <div class="co-compare" @key="@($"{grupo.Id}-{capturas}")">
+                        @foreach (var t in lista)
+                        {
+                            <article class="co-column">
+                                <header><span class="hint">@t.Id</span><h3>@t.Tarea</h3></header>
+                                <ol class="co-timeline">
+                                    @foreach (var s in t.Pasos)
+                                    {
+                                        <li>
+                                            <span class="circle">@s.Orden</span>
+                                            <div>
+                                                <b>@s.Titulo</b>
+                                                <details>
+                                                    <summary>Ver @(s.Imagenes.Count > 1 ? "capturas" : "captura")</summary>
+                                                    <p class="hint">@s.Accion</p>
+                                                    <div class="co-images">
+                                                        @foreach (var im in s.Imagenes)
+                                                        {
+                                                            <button type="button" class="co-capture" aria-label="@($"Ampliar captura de {s.Titulo}")" @onclick="() => Ampliar(t, s, im)">
+                                                                <img src="@UrlImagen(ImagenRef.DeDemostracion(im.Archivo))" alt="@($"{t.Tarea} · {s.Titulo}")" loading="lazy" />
+                                                            </button>
+                                                        }
+                                                    </div>
+                                                </details>
+                                            </div>
+                                        </li>
+                                    }
+                                </ol>
+                            </article>
+                        }
+                    </div>
+                    <div class="co-assessment" id="@Id("pregunta")" tabindex="-1">
+                        <fieldset class="question">
+                            <legend>¿Cuál es la situación de estas tareas respecto a su consistencia?</legend>
+                            <div class="answer-options">
+                                @foreach (var (valor, texto) in e.Opciones)
+                                {
+                                    <label class="choice">
+                                        <input type="radio" name="@Id("consistencia-" + grupo.Id)" checked="@(resp?.Eleccion == valor)" disabled="@Ocupado"
+                                               @onchange="() => EjecutarAsync(new CoResponder(grupo.Id, valor))" />
+                                        <span>@texto</span>
+                                    </label>
+                                }
+                            </div>
+                        </fieldset>
+                        @if (resp is not null && resp.Eleccion != "similar")
+                        {
+                            <h3>¿Qué tareas presentan esa diferencia?</h3>
+                            <p class="hint">Marca una o varias.</p>
+                            <div class="co-affected">
+                                @foreach (var t in lista)
+                                {
+                                    <label class="choice">
+                                        <input type="checkbox" checked="@resp.Afectadas.Contains(t.Id)" disabled="@Ocupado"
+                                               @onchange="ev => EjecutarAsync(new CoMarcarAfectada(grupo.Id, t.Id, ev.Value is true))" />
+                                        <span>@t.Tarea</span>
+                                    </label>
+                                }
+                            </div>
+                            <div class="proc-form">
+                                <label for="@Id("nota")">Observación <span class="hint">(opcional)</span></label>
+                                <textarea id="@Id("nota")" rows="2" maxlength="1500" placeholder="Describe brevemente la diferencia…" value="@resp.Nota" @key="@($"nota-{grupo.Id}")"
+                                          @onchange="ev => EjecutarAsync(new CoAnotar(grupo.Id, Txt(ev)))"></textarea>
+                            </div>
+                        }
+                        <p class="hint" role="status">@(resp is null ? "Selecciona una respuesta." : resp.Eleccion == "similar" ? "Ninguna tarea de este grupo suma a A." : !respondido ? "Selecciona las tareas que presentan la diferencia." : $"{resp.Afectadas.Count} tareas marcadas en este grupo.")</p>
+                        <button class="btn compact" type="button" disabled="@(Ocupado || resp is null)" @onclick="() => EjecutarAsync(new CoDejarPendiente(grupo.Id))">Dejar este grupo pendiente</button>
+                    </div>
+                    <div class="actions">
+                        <button class="btn" type="button" disabled="@(actual == 0)" @onclick="() => NavegarAsync(2, actual - 1)">← Grupo anterior</button>
+                        <button class="btn" type="button" disabled="@(actual == e.Grupos.Count - 1 && !otroPendiente)" @onclick="() => SiguienteAsync(e, actual)">@(actual == e.Grupos.Count - 1 && otroPendiente ? "Ir a un grupo pendiente →" : "Siguiente grupo →")</button>
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <span class="hint">A provisional = @e.A · B = @e.B · @pendientes grupos pendientes</span>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || !e.PasosPermitidos[3])" @onclick="() => NavegarAsync(3, null)">Ver resultado →</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionConsistenciaOperativa.PasoResultado:
+            var r = e.Resultado;
+            <section class="stage" aria-labelledby="@Id("h3")">
+                <h2 id="@Id("h3")" class="sr-only" tabindex="-1">3. Resultado</h2>
+                <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(r?.Aplica)" Valor="@r?.Valor" EtiquetaResultado="X · Consistencia" Formula="X = 1 − A / B"
+                              Sustitucion="@(r is { B: > 0 } ? $"X = 1 − {r.A} / {r.B}" : null)" Escala="0 a 1; más alto es mejor."
+                              Variables="@([new("A · Tareas inconsistentes", $"{e.A}", "Cada tarea inconsistente cuenta una sola vez en A."), new("B · Tareas comparadas", $"{e.B}")])"
+                              Resumen="@(r is { B: > 0 } ? $"{r.B - r.A} de {r.B} tareas mantienen la consistencia según tu revisión. {r.Detalle}" : null)"
+                              MotivoNoAplica="Si B = 0, el resultado no es calculable." />
+                <div class="panel">
+                    <div class="proc-head">
+                        <div><h3>Ficha y exportaciones</h3><p class="muted">Grupos, respuestas, tareas inconsistentes y observaciones.</p></div>
+                        @if (r is not null)
+                        {
+                            <span class="tools">
+                                <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a>
+                                <a class="btn" href="@RutaExportar("json")" download>Descargar JSON</a>
+                                <a class="btn" href="@RutaExportar("csv")" download>Descargar CSV</a>
+                                <button class="btn" type="button" @onclick="ImprimirAsync">Imprimir / PDF</button>
+                            </span>
+                        }
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col">Grupo</th><th scope="col">Tarea</th><th scope="col">Clasificación</th><th scope="col">Observación</th></tr></thead>
+                            <tbody>
+                                @foreach (var g in e.Grupos)
+                                {
+                                    foreach (var t in Miembros(e, g.Id))
+                                    {
+                                        var inc = e.Inconsistentes.Contains(t.Id);
+                                        <tr><td>@g.Nombre</td><th scope="row">@t.Tarea</th><td><span class="badge @(inc ? "bad" : "ok")">@(inc ? "Inconsistente" : "Consistente")</span></td><td class="pre-wrap">@(e.Respuestas.GetValueOrDefault(g.Id)?.Nota is { Length: > 0 } n ? n : "—")</td></tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="hint">Cada tarea inconsistente cuenta una sola vez en A.</p>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(2, null)">← Revisar grupos</button>
+                    <button class="btn danger" type="button" @onclick="() => confirmarNueva = true">Nueva evaluación</button>
+                </div>
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Comenzar</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="ampliar is not null" OnCerrar="() => ampliar = null" Titulo="@(ampliar?.Titulo ?? "")" Clase="wide-dialog">
+    @if (ampliar is { } a)
+    {
+        <img class="co-full" src="@UrlImagen(ImagenRef.DeDemostracion(a.Imagen.Archivo))" alt="Captura ampliada del paso" />
+        <p class="hint rv-url">Fuente: @a.Imagen.Url</p>
+    }
+</KemDialog>
+
+<KemDialog Abierto="confirmarNueva" OnCerrar="() => confirmarNueva = false" Titulo="¿Iniciar otra evaluación?">
+    <ChildContent><p>Se borrarán los grupos y las respuestas guardadas de esta métrica.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="() => confirmarNueva = false">Cancelar</button>
+        @if (Dto?.Resultado is not null) { <a class="btn" href="@RutaFicha" download>Descargar ficha</a> }
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="NuevaAsync">Nueva evaluación</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static readonly string[] Pasos = ["Agrupar tareas", "Comparar grupos", "Resultado"];
+
+    private string? arrastrando, sobre;
+    private bool confirmarNueva, enfocar, irPregunta;
+    private int capturas;
+    private (string Titulo, ImagenPasoOperativo Imagen)? ampliar;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionConsistenciaOperativaDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionConsistenciaOperativaDto dto) => dto.IndicacionesVistas;
+    protected override AccionConsistenciaOperativa AccionIndicacionesVistas() => new CoIndicacionesVistas();
+    protected override string? MensajeDe(EvaluacionConsistenciaOperativaDto dto) => dto.Mensaje;
+    protected override void ReiniciarEstadoLocal() { arrastrando = sobre = null; confirmarNueva = false; ampliar = null; capturas = 0; }
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? "";
+
+    private void Ampliar(TareaOperativa t, PasoOperativo s, ImagenPasoOperativo im) => ampliar = ($"{t.Tarea} · {s.Titulo}", im);
+
+    private string RutaExportar(string formato) =>
+        $"/descargas/ejecuciones/{EjecucionId}/procedimientos/{Uri.EscapeDataString(MetricaId)}/exportar/{formato}";
+
+    private static List<TareaOperativa> Miembros(EvaluacionConsistenciaOperativaDto e, string grupoId) =>
+        e.Tareas.Where(t => e.Asignacion.GetValueOrDefault(t.Id) == grupoId).ToList();
+
+    private async Task SoltarAsync(string grupoId)
+    {
+        var id = arrastrando;
+        arrastrando = sobre = null;
+        if (id is null || Dto is null || Dto.Asignacion.GetValueOrDefault(id) == grupoId) return;
+        await EjecutarAsync(new CoAsignar(id, grupoId));
+    }
+
+    private async Task ConfirmarAsync() { if (await EjecutarAsync(new CoConfirmar())) enfocar = true; }
+
+    private async Task NavegarAsync(int paso, int? grupo)
+    {
+        if (Dto is null || !Dto.PasosPermitidos[paso]) return;
+        if (await EjecutarAsync(new CoNavegar(paso, grupo))) enfocar = true;
+    }
+
+    private Task SiguienteAsync(EvaluacionConsistenciaOperativaDto e, int actual)
+    {
+        if (actual < e.Grupos.Count - 1) return NavegarAsync(2, actual + 1);
+        var i = e.Grupos.Select((g, k) => (g, k)).FirstOrDefault(x => x.k != actual && !e.GruposRespondidos.Contains(x.g.Id));
+        return i.g is null ? Task.CompletedTask : NavegarAsync(2, i.k);
+    }
+
+    private Task IrAPreguntaAsync() { irPregunta = true; return Task.CompletedTask; }
+
+    private async Task NuevaAsync()
+    {
+        if (!await EjecutarAsync(new CoReiniciar())) return;
+        ReiniciarEstadoLocal();
+        IndicacionesAbiertas = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (irPregunta) { irPregunta = false; await JS.InvokeVoidAsync("kemEnfocar", Id("pregunta")); }
+            if (enfocar && Dto is not null) { enfocar = false; await JS.InvokeVoidAsync("kemEnfocar", Id($"h{Dto.Paso}")); }
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+}

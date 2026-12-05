@@ -1,0 +1,23 @@
+{
+  "metrica": "UOp-5-S",
+  "sistema": "SIGES – Flota Vehicular",
+  "nota": "Propuesta de alcance, contrato nuevo por adaptar a M5; no se asignan respuestas ni se afirma extracción de SRS.",
+  "funciones": [
+    {
+      "nombre": "Consultar vehículos",
+      "estadoAComprobar": "Estado del registro y estado operativo"
+    },
+    {
+      "nombre": "Consultar SOAT de vehículos",
+      "estadoAComprobar": "Vigencia del SOAT"
+    },
+    {
+      "nombre": "Consultar plan de mantenimiento",
+      "estadoAComprobar": "Estado del plan y aprobación"
+    },
+    {
+      "nombre": "Consultar mantenimientos preventivos",
+      "estadoAComprobar": "Estado de ejecución del mantenimiento"
+    }
+  ]
+}

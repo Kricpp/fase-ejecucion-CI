@@ -1,0 +1,21 @@
+{
+ "metrica": "UOp-2-G",
+ "etiqueta": "Mensajes de SIGES Flota Vehicular incorporados en el prototipo UOp-2-G (extracción y clasificación precalculadas; no se ejecuta Semgrep ni LLM)",
+ "ilustrativo": false,
+ "sintetico": false,
+ "sistema": "SIGES – Flota Vehicular",
+ "prioridades": [
+  "M082",
+  "M101",
+  "M268",
+  "M283",
+  "M293",
+  "M299",
+  "M301",
+  "M304",
+  "M305",
+  "M349",
+  "M350",
+  "M351"
+ ]
+}

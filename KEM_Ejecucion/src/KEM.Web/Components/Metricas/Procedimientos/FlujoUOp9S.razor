@@ -1,0 +1,382 @@
+@*
+    UOp-9-S · Input device support (prototipo M9), migrado a Blazor. X = A/B; sin soporte parcial (M-03).
+    Etapas: 1 Evaluación (matriz) · 2 Resultados. Alcance reemplazable en datos-demostracion/UOp-9-S.
+*@
+@using KEM.Dominio.Metricas.SoporteEntrada
+@inherits FlujoProcedimientoBase<EvaluacionSoporteEntradaDto, AccionSoporteEntrada>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">ⓘ Indicaciones</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">SOPORTE DE DISPOSITIVOS DE ENTRADA</div>
+    <nav class="nav" aria-label="Etapas">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var paso = i;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)" disabled="@(Dto is null)" @onclick="() => NavegarAsync(paso)">
+                <span class="circle">@(paso + 1)</span> @Pasos[paso]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    @if (e.Encabezado.Alcance is { } alcance)
+    {
+        <p class="notice warn" role="status"><b>@(alcance.Ilustrativo ? "Datos de demostración." : "Recurso propuesto, autorizado para la demostración.")</b> @alcance.Etiqueta</p>
+        @if (alcance.ActualizacionDisponible)
+        {
+            <div class="notice warn" role="status">
+                <p>@(alcance.Aviso ?? "El alcance configurado cambió después de iniciar esta evaluación.")</p>
+                <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Alcance">Actualizar alcance</button>
+            </div>
+        }
+    }
+    <p class="status error" role="alert">@Error</p>
+    <p class="status" role="status">@aviso</p>
+
+    @if (e.Paso == EvaluacionSoporteEntrada.PasoMatriz)
+    {
+        var modulo = ModuloActivo(e);
+        var delModulo = e.Funciones.Where(f => f.Modulo == modulo).ToList();
+        var revisadasModulo = delModulo.Count(f => f.Revisada);
+        var visibles = delModulo.Where(f => (busqueda.Length == 0 || f.Nombre.Contains(busqueda, StringComparison.CurrentCultureIgnoreCase)) && (!soloPendientes || !f.Revisada)).ToList();
+        var columnas = e.Formas.Count * 2 + 2;
+        <section class="stage" aria-labelledby="@Id("h0")">
+            <h2 id="@Id("h0")" class="sr-only" tabindex="-1">Evaluación</h2>
+            <div class="proc-head">
+                <div><b>@e.Sistema</b><div class="hint">Funciones priorizadas del alcance (propuestas; editables)</div></div>
+                <span class="tools">
+                    <button class="btn" type="button" disabled="@Ocupado" @onclick="AbrirFormas">Formas de entrada</button>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || e.Modulos.Count == 0)" @onclick="() => AbrirFuncion(null)">＋ Agregar función</button>
+                </span>
+            </div>
+            <p class="notice">Responde una persona que conoce el sistema. Ante cualquier duda, verifica el soporte usando realmente el dispositivo en el sistema; no lo deduzcas de las capturas. Las formas de entrada son editables.</p>
+            <div class="ud-toolbar">
+                <select aria-label="Módulo" @onchange="CambiarModulo">
+                    @foreach (var m in e.Modulos) { <option value="@m.Id" selected="@(m.Id == modulo)">@m.Nombre</option> }
+                </select>
+                <span class="hint">@revisadasModulo de @delModulo.Count revisadas</span>
+                <input type="text" aria-label="Buscar función" placeholder="Buscar función…" value="@busqueda" @oninput="ev => busqueda = Txt(ev)" />
+                <label class="hint"><input type="checkbox" checked="@soloPendientes" @onchange="ev => soloPendientes = ev.Value is true" /> Solo pendientes</label>
+            </div>
+            <div class="panel">
+                <div class="progress-track" role="progressbar" aria-label="Funciones revisadas del módulo" aria-valuenow="@revisadasModulo" aria-valuemin="0" aria-valuemax="@delModulo.Count">
+                    <div class="progress-fill" style="width:@Ancho(revisadasModulo, delModulo.Count)"></div>
+                </div>
+                <div class="table-wrap">
+                    <table class="se-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" rowspan="2" class="se-function">Función</th>
+                                <th scope="colgroup" colspan="@e.Formas.Count" class="se-support">Actualmente soporta</th>
+                                <th scope="colgroup" colspan="@e.Formas.Count" class="se-missing">No soporta, pero debería soportar</th>
+                                <th scope="col" rowspan="2">Revisada</th>
+                            </tr>
+                            <tr>
+                                @foreach (var d in e.Formas) { <th scope="col" class="se-check se-support">@d</th> }
+                                @foreach (var d in e.Formas) { <th scope="col" class="se-check se-missing">@d</th> }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (visibles.Count == 0)
+                            {
+                                <tr><td colspan="@columnas" class="empty">@(e.Funciones.Count > 0 ? "Sin funciones para este filtro." : "No hay funciones priorizadas en el alcance.")</td></tr>
+                            }
+                            @foreach (var f in visibles)
+                            {
+                                var fn = f;
+                                <tr @key="fn.Id">
+                                    <td class="se-function">
+                                        <div class="se-title"><b>@fn.Nombre</b>
+                                            <span>
+                                                <button class="btn compact" type="button" aria-label="@($"Editar {fn.Nombre}")" title="Editar función" disabled="@Ocupado" @onclick="() => AbrirFuncion(fn)">✎</button>
+                                                <button class="btn compact" type="button" aria-label="@($"Eliminar {fn.Nombre}")" title="Eliminar función" disabled="@Ocupado" @onclick="() => { eliminar = fn; dialogo = Dialogo.Eliminar; }">🗑</button>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    @foreach (var grupo in new[] { GrupoSoporte.Soporta, GrupoSoporte.Falta })
+                                    {
+                                        foreach (var d in e.Formas)
+                                        {
+                                            var g = grupo;
+                                            var forma = d;
+                                            var marcado = (g == GrupoSoporte.Soporta ? fn.Soporta : fn.Faltan).Contains(forma);
+                                            <td class="se-check @(g == GrupoSoporte.Falta ? "se-miss" : "")">
+                                                <input type="checkbox" checked="@marcado" disabled="@Ocupado"
+                                                       aria-label="@($"{fn.Nombre}: {forma}, {(g == GrupoSoporte.Soporta ? "actualmente soporta" : "debería soportar")}")"
+                                                       @onchange="ev => EjecutarAsync(new SeMarcar(fn.Id, g, forma, ev.Value is true))" />
+                                            </td>
+                                        }
+                                    }
+                                    <td class="se-check">
+                                        <input @key="RevKey(fn.Id)" type="checkbox" checked="@fn.Revisada" disabled="@Ocupado" aria-label="@($"{fn.Nombre}: revisada")" @onchange="ev => RevisarAsync(fn, ev.Value is true)" />
+                                    </td>
+                                </tr>
+                                @if (fn.Faltan.Count > 0)
+                                {
+                                    <tr class="se-note" @key="NotaKey(fn.Id)">
+                                        <td colspan="@columnas">
+                                            <label for="@Id("nt-" + fn.Id)">Observación · @fn.Nombre</label>
+                                            <textarea id="@Id("nt-" + fn.Id)" rows="2" maxlength="3000" placeholder="@($"¿Por qué debería admitir {string.Join(", ", fn.Faltan)}?")"
+                                                      value="@fn.Observacion" @onchange="ev => EjecutarAsync(new SeObservar(fn.Id, Txt(ev)))"></textarea>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="hint">ⓘ Marca únicamente las formas de entrada que correspondan a cada función.</p>
+            </div>
+            <div class="actions proc-footer">
+                <span class="hint">Puedes modificar tus respuestas en cualquier momento.</span>
+                <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => NavegarAsync(EvaluacionSoporteEntrada.PasoResultados)">Continuar →</button>
+            </div>
+        </section>
+    }
+    else
+    {
+        var sinSoporte = e.B - e.A;
+        var pct = e.B > 0 ? (double)e.A / e.B * 100 : 0;
+        <section class="stage" aria-labelledby="@Id("h1")">
+            <h2 id="@Id("h1")" class="sr-only" tabindex="-1">Resultados</h2>
+            <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(e.Resultado?.Aplica)" Valor="@e.Resultado?.Valor" Formula="X = A / B"
+                          Sustitucion="@($"X = {e.A} / {e.B}")" Escala="Proporción de 0 % a 100 %; más alto es mejor."
+                          Variables="@([new("A · Con soporte apropiado", $"{e.A}", "Todas las formas de entrada apropiadas"), new("B · Funciones evaluadas", $"{e.B}", "Funciones incluidas en el alcance"), new("Requieren soporte adicional", $"{sinSoporte}", "Falta alguna forma de entrada apropiada")])" />
+            <div class="panel">
+                <h3>Cobertura de dispositivos de entrada</h3>
+                <p class="muted">@e.A de @e.B funciones pueden iniciarse con todas las formas de entrada apropiadas.</p>
+                <div class="se-coverage" role="img" aria-label="@($"{e.Resultado?.Valor?.Replace(" %", "") ?? "0"} por ciento con soporte apropiado")">
+                    <span class="se-ok" style="width:@Pct(pct)"></span><span class="se-gap" style="width:@Pct(100 - pct)"></span>
+                </div>
+                <div class="se-legend">
+                    <span><i class="se-ok"></i>Con soporte apropiado · @e.A</span>
+                    <span><i class="se-gap"></i>Requieren soporte adicional · @sinSoporte</span>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="proc-head">
+                    <div><h3>Ficha de evaluación</h3><p class="hint">@e.Sistema</p></div>
+                    @if (e.Resultado is not null) { <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a> }
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th scope="col">Módulo</th><th scope="col">Función</th><th scope="col">Actualmente soporta</th><th scope="col">No soporta, pero debería soportar</th><th scope="col">Observación</th><th scope="col">Revisada</th></tr></thead>
+                        <tbody>
+                            @foreach (var f in e.Funciones)
+                            {
+                                <tr>
+                                    <td>@(e.Modulos.FirstOrDefault(m => m.Id == f.Modulo)?.Nombre)</td>
+                                    <td>@f.Nombre</td>
+                                    <td>@(f.Soporta.Count > 0 ? string.Join(", ", f.Soporta) : "—")</td>
+                                    <td>@(f.Faltan.Count > 0 ? string.Join(", ", f.Faltan) : "—")</td>
+                                    <td class="pre-wrap">@(f.Observacion.Length > 0 ? f.Observacion : "—")</td>
+                                    <td>@(f.Revisada ? "Sí" : "No")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="actions proc-footer">
+                <button class="btn" type="button" @onclick="() => NavegarAsync(EvaluacionSoporteEntrada.PasoMatriz)">← Volver a la matriz</button>
+                <button class="btn" type="button" @onclick="() => dialogo = Dialogo.Reiniciar">Reiniciar respuestas</button>
+            </div>
+        </section>
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Comenzar ✓</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Formas" OnCerrar="Cerrar" Titulo="Formas de entrada">
+    <ChildContent>
+        <div class="se-devices">
+            @foreach (var d in OpcionesFormas())
+            {
+                var forma = d;
+                <label><input type="checkbox" checked="@formasMarcadas.Contains(forma)" @onchange="ev => AlternarForma(forma, ev.Value is true)" />@forma</label>
+            }
+        </div>
+        <label for="@Id("otra")" style="margin-top:16px">Otra</label>
+        <input id="@Id("otra")" type="text" maxlength="50" placeholder="Nombre de la forma de entrada" value="@otraForma" @onchange="ev => otraForma = Txt(ev)" />
+        <p class="status error" role="alert">@errorDialogo</p>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="AplicarFormasAsync">Aplicar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Funcion" OnCerrar="Cerrar" Titulo="@(edicion is null ? "Agregar función" : "Editar función")">
+    <ChildContent>
+        <form id="@Id("ff")" @onsubmit="GuardarFuncionAsync">
+            <label for="@Id("fm")">Módulo</label>
+            <select id="@Id("fm")" @onchange="ev => fModulo = Txt(ev)">
+                @foreach (var m in Dto?.Modulos ?? []) { <option value="@m.Id" selected="@(m.Id == fModulo)">@m.Nombre</option> }
+            </select>
+            <label for="@Id("fn")" style="margin-top:16px">Función</label>
+            <input id="@Id("fn")" type="text" required maxlength="180" value="@fNombre" @onchange="ev => fNombre = Txt(ev)" />
+            <p class="status error" role="alert">@errorDialogo</p>
+        </form>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="submit" form="@Id("ff")" disabled="@Ocupado">Guardar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Eliminar" OnCerrar="Cerrar" Titulo="Eliminar función">
+    <ChildContent><p>¿Eliminar “@eliminar?.Nombre” y sus respuestas?</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="EliminarAsync">Eliminar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Reiniciar" OnCerrar="Cerrar" Titulo="Reiniciar respuestas">
+    <ChildContent><p>Se borrarán las selecciones y observaciones de esta evaluación.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="ReiniciarAsync">Reiniciar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Alcance" OnCerrar="Cerrar" Titulo="Actualizar alcance">
+    <ChildContent>
+        <p>Se cargará el alcance configurado en los datos de demostración (formas de entrada, módulos y funciones). El registro de esta evaluación se reemplazará.</p>
+        <p class="hint">Reinicio controlado: solo afecta a esta métrica de esta ejecución.</p>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="CargarAlcanceAsync">Actualizar alcance</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static readonly string[] Pasos = ["Evaluación", "Resultados"];
+
+    private enum Dialogo { Ninguno, Formas, Funcion, Eliminar, Reiniciar, Alcance }
+
+    private Dialogo dialogo;
+    private bool enfocar, soloPendientes;
+    private string? aviso, errorDialogo, moduloId;
+    private string busqueda = "", otraForma = "", fModulo = "", fNombre = "";
+    private List<string> formasMarcadas = [];
+    private FuncionEntrada? edicion, eliminar;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionSoporteEntradaDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionSoporteEntradaDto dto) => dto.IndicacionesVistas;
+    protected override AccionSoporteEntrada AccionIndicacionesVistas() => new SeIndicacionesVistas();
+    protected override void ReiniciarEstadoLocal() { dialogo = Dialogo.Ninguno; aviso = null; busqueda = ""; soloPendientes = false; moduloId = null; }
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? "";
+    private static string Ancho(int parte, int total) => total > 0 ? Pct(parte * 100.0 / total) : "0%";
+    private static string Pct(double v) => v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    private string ModuloActivo(EvaluacionSoporteEntradaDto e) =>
+        e.Modulos.Any(m => m.Id == moduloId) ? moduloId! : e.Modulos.FirstOrDefault()?.Id ?? "";
+
+    private void Cerrar() { dialogo = Dialogo.Ninguno; errorDialogo = null; }
+    private void CambiarModulo(ChangeEventArgs ev) { moduloId = Txt(ev); busqueda = ""; }
+    private static string NotaKey(string id) => id + "-nota";
+    private int regenerar;
+    private string RevKey(string id) => $"{id}-rev-{regenerar}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!enfocar || Dto is null) return;
+        enfocar = false;
+        await EnfocarAsync(Id($"h{Math.Clamp(Dto.Paso, 0, 1)}"));
+    }
+
+    private async Task NavegarAsync(int paso)
+    {
+        aviso = null;
+        var cambia = Dto?.Paso != paso;
+        if (await EjecutarAsync(new SeNavegar(paso), m => aviso = m) && cambia) { busqueda = ""; enfocar = true; }
+    }
+
+    private async Task RevisarAsync(FuncionEntrada f, bool valor)
+    {
+        aviso = null;
+        // El prototipo desmarca la casilla y muestra el aviso: la casilla se recrea desde el estado del servidor
+        // (Blazor no repinta un «checked» cuyo valor no cambió).
+        if (!await EjecutarAsync(new SeRevisar(f.Id, valor), m => aviso = m)) regenerar++;
+    }
+
+    /// <summary>Opciones del diálogo: catálogo ∪ formas actuales (como el prototipo).</summary>
+    private IEnumerable<string> OpcionesFormas() => (Dto?.Catalogo ?? []).Concat(Dto?.Formas ?? []).Distinct();
+
+    private void AbrirFormas()
+    {
+        formasMarcadas = Dto?.Formas.ToList() ?? [];
+        otraForma = "";
+        errorDialogo = null;
+        dialogo = Dialogo.Formas;
+    }
+
+    private void AlternarForma(string forma, bool activa)
+    {
+        formasMarcadas.Remove(forma);
+        if (activa) formasMarcadas.Add(forma);
+    }
+
+    private async Task AplicarFormasAsync()
+    {
+        errorDialogo = null;
+        var orden = OpcionesFormas().Where(formasMarcadas.Contains).ToList();
+        if (await EjecutarAsync(new SeFormas(orden, otraForma), m => errorDialogo = m)) dialogo = Dialogo.Ninguno;
+    }
+
+    private void AbrirFuncion(FuncionEntrada? f)
+    {
+        edicion = f;
+        fModulo = f?.Modulo ?? (Dto is null ? "" : ModuloActivo(Dto));
+        fNombre = f?.Nombre ?? "";
+        errorDialogo = null;
+        dialogo = Dialogo.Funcion;
+    }
+
+    private async Task GuardarFuncionAsync()
+    {
+        errorDialogo = null;
+        if (await EjecutarAsync(new SeGuardarFuncion(edicion?.Id, fModulo, fNombre), m => errorDialogo = m))
+        {
+            moduloId = fModulo;
+            busqueda = "";
+            soloPendientes = false;
+            dialogo = Dialogo.Ninguno;
+        }
+    }
+
+    private async Task EliminarAsync()
+    {
+        if (eliminar is not null && await EjecutarAsync(new SeEliminarFuncion(eliminar.Id))) dialogo = Dialogo.Ninguno;
+    }
+
+    private async Task ReiniciarAsync()
+    {
+        if (await EjecutarAsync(new SeReiniciar())) { dialogo = Dialogo.Ninguno; enfocar = true; }
+    }
+
+    private async Task CargarAlcanceAsync()
+    {
+        if (await EjecutarAsync(new SeCargarAlcance())) { dialogo = Dialogo.Ninguno; moduloId = null; aviso = "Alcance actualizado."; }
+    }
+}

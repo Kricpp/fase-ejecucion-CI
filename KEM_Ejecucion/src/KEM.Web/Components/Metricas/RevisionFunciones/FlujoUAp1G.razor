@@ -1,0 +1,10 @@
+@* UAp-1-G · Completitud de la descripción (AR_M1; adaptación A-01: funciones). Reutiliza el procedimiento compartido sin fusionar metodologías: las reglas propias llegan del Dominio. *@
+<FlujoRevisionFunciones EjecucionId="EjecucionId" MetricaId="@MetricaId" Navegacion="Navegacion"
+                        Perfil="PerfilFlujoFunciones.CompletitudDescripcion" OnEstadoCambiado="OnEstadoCambiado" />
+
+@code {
+    [Parameter, EditorRequired] public Guid EjecucionId { get; set; }
+    [Parameter, EditorRequired] public string MetricaId { get; set; } = "";
+    [Parameter, EditorRequired] public NavegacionMetricaDto Navegacion { get; set; } = default!;
+    [Parameter] public EventCallback<EstadoMetricaEjecucion> OnEstadoCambiado { get; set; }
+}

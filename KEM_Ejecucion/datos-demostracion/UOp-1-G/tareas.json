@@ -1,0 +1,1328 @@
+{
+ "metric": "UOp-1-G",
+ "title": "Consistencia operativa",
+ "system": "SIGES – Flota Vehicular",
+ "collected_on": "2026-12-05",
+ "source_index": "https://soporteflota.tsolperu.com/repositorio/",
+ "purpose": "Insumos para preparar el prototipo: tareas desglosadas e imágenes originales del manual.",
+ "evidence_scope": "Documentación y capturas del manual; no ejecución actual del sistema.",
+ "questions": [
+  {
+   "id": "appearance",
+   "text": "¿Los botones y controles parecidos se ven igual?"
+  },
+  {
+   "id": "behavior",
+   "text": "¿Las acciones parecidas se hacen igual?"
+  }
+ ],
+ "instruction": "Compara los pasos dentro de la tarea y con las tareas similares de su grupo. Considera únicamente elementos y acciones con la misma función.",
+ "counting": {
+  "A": "Número de tareas con al menos un No confirmado. Cada tarea cuenta una sola vez.",
+  "B": "Número de tareas del alcance que deben ser consistentes.",
+  "X": "1 - A / B",
+  "pending": "Si falta evidencia, dejar pendiente y no publicar un resultado final hasta completar la revisión.",
+  "zero": "Si B = 0, el resultado no es calculable."
+ },
+ "comparison_groups": [
+  {
+   "id": "registrar",
+   "tasks": [
+    "T01",
+    "T02",
+    "T03"
+   ],
+   "compare": [
+    "Abrir la bandeja",
+    "Nuevo",
+    "Completar campos",
+    "Guardar",
+    "Confirmación"
+   ],
+   "do_not_compare_as_equal": [
+    "Campos propios de cada módulo",
+    "Adjuntos particulares de conductor o SOAT"
+   ]
+  },
+  {
+   "id": "consultar",
+   "tasks": [
+    "T04",
+    "T05",
+    "T06"
+   ],
+   "compare": [
+    "Entrar a la consulta",
+    "Controles de búsqueda que tengan el mismo fin",
+    "Mostrar resultados",
+    "Presentación de información"
+   ],
+   "pairs": [
+    {
+     "tasks": [
+      "T04",
+      "T05"
+     ],
+     "focus": "Búsqueda en bandeja y apertura de un registro."
+    },
+    {
+     "tasks": [
+      "T04",
+      "T06"
+     ],
+     "focus": "Controles con funciones equivalentes, considerando que historial y detalle son consultas distintas."
+    }
+   ]
+  }
+ ],
+ "not_ready": [
+  {
+   "task": "Registrar mantenimiento correctivo",
+   "source_url": "https://soporteflota.tsolperu.com/repositorio/registrar-mantenimiento-correctivo/",
+   "status": "article_without_steps_or_images",
+   "note": "La página consultada tiene título pero no describe el procedimiento ni incluye capturas. No incorporada al conjunto preparado."
+  },
+  {
+   "task": "Visualizar historial de los registros de mantenimientos",
+   "source_url": "https://soporteflota.tsolperu.com/repositorio/visualizar-historial-de-los-registros-de-mantenimientos/",
+   "status": "article_without_steps_or_images",
+   "note": "La página consultada tiene título pero no describe el procedimiento ni incluye capturas. No incorporada al conjunto preparado."
+  }
+ ],
+ "tasks": [
+  {
+   "id": "T01",
+   "task": "Registrar vehículo",
+   "group": "Registrar",
+   "module": "Vehículo",
+   "source_url": "https://soporteflota.tsolperu.com/repositorio/registrar-vehiculo/?seq_no=2",
+   "prerequisites": [
+    "Sesión iniciada"
+   ],
+   "source_text": "En el presente manual se indican los pasos para registrar un vehículo nuevo. Requisitos previos Iniciar sesión Procedimiento Clic en el menú Vehículo . Se visualiza la bandeja VEHÍCULOS . Clic en el botón Registrar Vehículo . Llenamos el formulario con los datos del vehículo. Este consta de dos secciones: DATOS GENERALES: CARACTERÍSTICAS: Clic en el botón Guardar registro . Operación exitosa Finalmente, se obtiene el registro del vehículo en la bandeja VEHÍCULOS :",
+   "notes": [
+    "El texto del manual denomina el botón Registrar; en la captura se lee + NUEVO. Se conserva la captura original."
+   ],
+   "steps": [
+    {
+     "id": "T01-P01",
+     "order": 1,
+     "title": "Abrir Vehículo",
+     "action": "Entra al menú Vehículo.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 1,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/vehiculos.png",
+       "file": "imagenes/T01/01.png",
+       "width": 265,
+       "height": 80,
+       "sha256": "5a6642e9c79662bd35d03226a61b8b3efc21234e7361fdd686129aaa581dba30",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T01-P02",
+     "order": 2,
+     "title": "Ver la bandeja",
+     "action": "Ubica la bandeja de vehículos.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 2,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_1-1.jpg",
+       "file": "imagenes/T01/02.jpg",
+       "width": 1520,
+       "height": 909,
+       "sha256": "1c1e12ad80f40684142e2fc6051606f6f8321ba745cb4906ff97edc1a316dc2b",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T01-P03",
+     "order": 3,
+     "title": "Iniciar el registro",
+     "action": "Pulsa Nuevo para iniciar el registro.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 3,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_3-1.jpg",
+       "file": "imagenes/T01/03.jpg",
+       "width": 91,
+       "height": 30,
+       "sha256": "92e4a2220b4c27538abfe7068cd101d47ff225bce3fa404416f6b47265898538",
+       "status": "downloaded"
+      },
+      {
+       "index": 4,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_38.jpg",
+       "file": "imagenes/T01/04.jpg",
+       "width": 1600,
+       "height": 789,
+       "sha256": "adac41cf7986abfaafe5128f5d94bc416ca13684603432efae560c96a5f97b20",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T01-P04",
+     "order": 4,
+     "title": "Completar datos generales",
+     "action": "Completa la primera sección del formulario.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 5,
+       "url": "https://soportesiges.tsolperu.com/wp-content/uploads/2023/02/Screenshot_4.png",
+       "file": "imagenes/T01/05.png",
+       "width": 901,
+       "height": 267,
+       "sha256": "77ba6ce197732e8134bb878ed70fda9894897b8acc4bd005aeaa265db36a59b2",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T01-P05",
+     "order": 5,
+     "title": "Completar características",
+     "action": "Registra las características del vehículo.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 6,
+       "url": "https://soportesiges.tsolperu.com/wp-content/uploads/2023/02/Screenshot_5.png",
+       "file": "imagenes/T01/06.png",
+       "width": 890,
+       "height": 233,
+       "sha256": "3efc52b1d41b3556338d05987a0dcf611f8bded2ee65fe3f0cc20d21d2da827e",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T01-P06",
+     "order": 6,
+     "title": "Guardar",
+     "action": "Pulsa Guardar registro.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 7,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_4.jpg",
+       "file": "imagenes/T01/07.jpg",
+       "width": 94,
+       "height": 30,
+       "sha256": "940518dcc4dabc8259a0d864e751c2f586fbcd416ee8609feb85940596285e76",
+       "status": "downloaded"
+      },
+      {
+       "index": 8,
+       "url": "https://soportesiges.tsolperu.com/wp-content/uploads/2023/02/6929890e-42d5-4599-a724-86972db022af.jpg",
+       "file": "imagenes/T01/08.jpg",
+       "width": 943,
+       "height": 568,
+       "sha256": "832b94ea091f823f6ba91d2a88531380aacff2827e81ae69665979778ed26418",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T01-P07",
+     "order": 7,
+     "title": "Revisar la confirmación",
+     "action": "Comprueba el mensaje de operación exitosa.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 9,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_39.jpg",
+       "file": "imagenes/T01/09.jpg",
+       "width": 405,
+       "height": 87,
+       "sha256": "0136e665fddb0c7ea5aa679cd4bcef41c82ad5bb85c134ec0b4aa72602d09854",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T01-P08",
+     "order": 8,
+     "title": "Verificar el registro",
+     "action": "Ubica el vehículo registrado en la bandeja.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 10,
+       "url": "https://soportesiges.tsolperu.com/wp-content/uploads/2023/02/Screenshot_6.png",
+       "file": "imagenes/T01/10.png",
+       "width": 1038,
+       "height": 576,
+       "sha256": "2a1294b5d4a6f993f01483e3c72e8d89b0aca2fd957f106e2485573d4c730da6",
+       "status": "downloaded"
+      }
+     ]
+    }
+   ],
+   "assessment": {
+    "visual_consistency": null,
+    "operational_consistency": null,
+    "observation": "",
+    "inconsistent": null
+   }
+  },
+  {
+   "id": "T02",
+   "task": "Registrar conductor",
+   "group": "Registrar",
+   "module": "Conductor",
+   "source_url": "https://soporteflota.tsolperu.com/repositorio/registrar-vehiculo-2/?seq_no=2",
+   "prerequisites": [
+    "Sesión iniciada"
+   ],
+   "source_text": "En el presente manual se indican los pasos de cómo registrar un conductor nuevo. Requisitos previos Iniciar sesión Procedimiento Clic en el menú Conductor y submenú Ver conductores . Se visualiza la bandeja CONDUCTORES . Clic en el botón Registrar Conductor Completamos los datos del registro de todas las secciones: Datos generales: Licencias de conducir: Clic en el boton Añadir documento licencia Seleccionar documento y clic en Abrir . -Clic en el botón añadir licencia Documento Récord: Puede cargar opcionalmente documentos de Record Clic en el botón GUARDAR Se muestra mensaje de operación exitosa. El registro aparecerá en la bandeja de Conductores:",
+   "notes": [
+    "El texto del manual denomina el botón Registrar; en la captura se lee + NUEVO. Se conserva la captura original."
+   ],
+   "steps": [
+    {
+     "id": "T02-P01",
+     "order": 1,
+     "title": "Abrir Conductores",
+     "action": "Entra a Conductor y luego a Ver conductores.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 1,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_41.jpg",
+       "file": "imagenes/T02/01.jpg",
+       "width": 258,
+       "height": 106,
+       "sha256": "5343eb9ed9b00f68aea074f5b98dd856f6fe7e9940ce21c025e3c663addaa5e2",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P02",
+     "order": 2,
+     "title": "Ver la bandeja",
+     "action": "Ubica la bandeja de conductores.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 2,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_42.jpg",
+       "file": "imagenes/T02/02.jpg",
+       "width": 1605,
+       "height": 444,
+       "sha256": "e100abc316edf8fe98101b5da3f01eaa6801a4e15dd1896787228b2ee4cbdd0f",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P03",
+     "order": 3,
+     "title": "Iniciar el registro",
+     "action": "Pulsa Nuevo para iniciar el registro.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 3,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_3-2.jpg",
+       "file": "imagenes/T02/03.jpg",
+       "width": 91,
+       "height": 30,
+       "sha256": "92e4a2220b4c27538abfe7068cd101d47ff225bce3fa404416f6b47265898538",
+       "status": "downloaded"
+      },
+      {
+       "index": 4,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_102-300x69.png",
+       "file": "imagenes/T02/04.png",
+       "width": 300,
+       "height": 69,
+       "sha256": "5b087573b79d4f5087522a4c117d198811110672c18cb75d982cd61318d7c5d7",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P04",
+     "order": 4,
+     "title": "Completar datos generales",
+     "action": "Completa los datos generales del conductor.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 5,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_44.jpg",
+       "file": "imagenes/T02/05.jpg",
+       "width": 909,
+       "height": 379,
+       "sha256": "b7686c02d37451fc5c6848dcad8667ede99186ba0496b56f5da99c0102c0fd49",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P05",
+     "order": 5,
+     "title": "Completar la licencia",
+     "action": "Completa la sección de licencia de conducir.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 6,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_97-300x146.png",
+       "file": "imagenes/T02/06.png",
+       "width": 300,
+       "height": 146,
+       "sha256": "f9492635f23b45deeeeba816ec84ee5d45d47192d3994def12181b58e1e5cfcd",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P06",
+     "order": 6,
+     "title": "Adjuntar documento",
+     "action": "Pulsa Añadir documento licencia.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 7,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_45.jpg",
+       "file": "imagenes/T02/07.jpg",
+       "width": 186,
+       "height": 37,
+       "sha256": "5d4837611aaab8d1d17498efd06a9905fd32ab7724e668793dea78e6ad5e7bb4",
+       "status": "downloaded"
+      },
+      {
+       "index": 8,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_46.jpg",
+       "file": "imagenes/T02/08.jpg",
+       "width": 898,
+       "height": 384,
+       "sha256": "ff422b0e390faff749339c2cf89c965e94beff82c1a480cd0b67432772bd9feb",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P07",
+     "order": 7,
+     "title": "Elegir el archivo",
+     "action": "Selecciona el documento y pulsa Abrir.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 9,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_47.jpg",
+       "file": "imagenes/T02/09.jpg",
+       "width": 835,
+       "height": 586,
+       "sha256": "c2cf78f48009455f54ec5816273c5635993162f7e8544ab320dd56bb8fe4c547",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P08",
+     "order": 8,
+     "title": "Añadir la licencia",
+     "action": "Pulsa Añadir licencia.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 10,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_48.jpg",
+       "file": "imagenes/T02/10.jpg",
+       "width": 57,
+       "height": 33,
+       "sha256": "f75fcb8a902fbd8e8754c9034da033a6e7b99622398778ac2055bfbda49f312b",
+       "status": "downloaded"
+      },
+      {
+       "index": 11,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_49.jpg",
+       "file": "imagenes/T02/11.jpg",
+       "width": 921,
+       "height": 549,
+       "sha256": "bef1296fef1bf24d00d13263a8c16df35e7f9ca0f06fdb221b389731fda1c9d3",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P09",
+     "order": 9,
+     "title": "Adjuntar récord, si corresponde",
+     "action": "El documento récord es opcional según el manual.",
+     "branch": null,
+     "optional": true,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 12,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_98-300x75.png",
+       "file": "imagenes/T02/12.png",
+       "width": 300,
+       "height": 75,
+       "sha256": "a9c827287839583398c8b2d259d26fc93346255ffd0138dab24f5737807cbecd",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P10",
+     "order": 10,
+     "title": "Guardar",
+     "action": "Pulsa Guardar.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 13,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_16.jpg",
+       "file": "imagenes/T02/13.jpg",
+       "width": 84,
+       "height": 39,
+       "sha256": "ffaeb0ac377ba241e2a39d6d3f374afae281731b883bdc0a44839f8ff21aacae",
+       "status": "downloaded"
+      },
+      {
+       "index": 14,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_50.jpg",
+       "file": "imagenes/T02/14.jpg",
+       "width": 935,
+       "height": 766,
+       "sha256": "07c04a1f6bc762b16da41325c5cec3b34e4677000cd1920789b1cd30cc238c0c",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P11",
+     "order": 11,
+     "title": "Revisar la confirmación",
+     "action": "Comprueba el mensaje de operación exitosa.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 15,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_100-300x63.png",
+       "file": "imagenes/T02/15.png",
+       "width": 300,
+       "height": 63,
+       "sha256": "e64519794aaefb6acdcad63183090a8df8f66088f8c54d642a4848b0e2df8767",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T02-P12",
+     "order": 12,
+     "title": "Verificar el registro",
+     "action": "Ubica al conductor registrado en la bandeja.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 16,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_51.jpg",
+       "file": "imagenes/T02/16.jpg",
+       "width": 1601,
+       "height": 469,
+       "sha256": "078a2e7f03728e81c4004f9314ed9436a09faf00849e049983f993380305c60d",
+       "status": "downloaded"
+      }
+     ]
+    }
+   ],
+   "assessment": {
+    "visual_consistency": null,
+    "operational_consistency": null,
+    "observation": "",
+    "inconsistent": null
+   }
+  },
+  {
+   "id": "T03",
+   "task": "Registrar SOAT",
+   "group": "Registrar",
+   "module": "SOAT",
+   "source_url": "https://soporteflota.tsolperu.com/repositorio/registrar-soat/",
+   "prerequisites": [
+    "Sesión iniciada",
+    "Vehículo registrado"
+   ],
+   "source_text": "En el presente manual se indican los pasos de cómo registrar un SOAT nuevo de un vehículo. Requisitos previos Iniciar sesión Tener vehículos registrados. Procedimiento Clic en el menú SOAT . Nos mostrará la siguiente bandeja: Clic en la opción \"NUEVO\" Completamos los datos del registro de todas las secciones: Datos del vehículo asegurado: Proveedor: Datos de la póliza: Contratante/Asegurado: Documento adjunto: Por último seleccionamos la opción \"GUARDAR\". Nos saldrá un mensaje de confirmación.",
+   "notes": [],
+   "steps": [
+    {
+     "id": "T03-P01",
+     "order": 1,
+     "title": "Abrir SOAT",
+     "action": "Entra al menú SOAT.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 1,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/SOAT.png",
+       "file": "imagenes/T03/01.png",
+       "width": 240,
+       "height": 70,
+       "sha256": "348d75f8043690f6c1f830ab4bad5f139be284972b43aa3d7d52cb1cc6d05b77",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T03-P02",
+     "order": 2,
+     "title": "Ver la bandeja",
+     "action": "Ubica la bandeja de SOAT.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 2,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/BANDEJA-SOAT.png",
+       "file": "imagenes/T03/02.png",
+       "width": 1048,
+       "height": 573,
+       "sha256": "89ceecbe608809da61da43d131fcabcc3ac555453e50589d94c94e518f5bc920",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T03-P03",
+     "order": 3,
+     "title": "Iniciar el registro",
+     "action": "Pulsa Nuevo.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 3,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/clic-nuevo.png",
+       "file": "imagenes/T03/03.png",
+       "width": 1602,
+       "height": 412,
+       "sha256": "79204cbb7440051a0211c442cda85b849ece8e9056362ac78da0d98942b37763",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T03-P04",
+     "order": 4,
+     "title": "Completar datos del vehículo",
+     "action": "Completa los datos del vehículo asegurado.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 4,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/DATOS-VEHICULO.png",
+       "file": "imagenes/T03/04.png",
+       "width": 937,
+       "height": 355,
+       "sha256": "04e1141d1e69d6bb7dca9298d561ee2066a81d463163dd66ed1ffa883798675b",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T03-P05",
+     "order": 5,
+     "title": "Completar el proveedor",
+     "action": "Completa la sección Proveedor.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 5,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/DATOS-PROVEEDOR.png",
+       "file": "imagenes/T03/05.png",
+       "width": 935,
+       "height": 134,
+       "sha256": "9f138db9060f961d151d4aae2ed7e327dd4989c3ce8c1b9f7997e6e2b48db088",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T03-P06",
+     "order": 6,
+     "title": "Completar la póliza",
+     "action": "Registra los datos de la póliza.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 6,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/DATO-POLIZA.png",
+       "file": "imagenes/T03/06.png",
+       "width": 934,
+       "height": 209,
+       "sha256": "1475184ed4df6954d017be5ad8d3eeea9d528a58e589b0263e40caea4ec0ac83",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T03-P07",
+     "order": 7,
+     "title": "Completar contratante o asegurado",
+     "action": "Completa la sección Contratante/Asegurado.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 7,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/CONTRATO-ASEGURADORA.png",
+       "file": "imagenes/T03/07.png",
+       "width": 937,
+       "height": 269,
+       "sha256": "bac8ce79c5c9e1b1b43516e5a1785db82c1f78ee3e0881ec26f1576950917d81",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T03-P08",
+     "order": 8,
+     "title": "Adjuntar documento",
+     "action": "Revisa la sección Documento adjunto.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 8,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/ADJUNTO.png",
+       "file": "imagenes/T03/08.png",
+       "width": 932,
+       "height": 334,
+       "sha256": "4e6acca4b32111a03a7cf314dc3d2f86fe67a4c602b98a80a9596e74e140c91e",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T03-P09",
+     "order": 9,
+     "title": "Guardar",
+     "action": "Pulsa Guardar.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 9,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/GUARDAR-3.png",
+       "file": "imagenes/T03/09.png",
+       "width": 101,
+       "height": 36,
+       "sha256": "c54302f74999ab97bf9a1525da4925617d5a0e98f39e5d5179501b74180cdcd3",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T03-P10",
+     "order": 10,
+     "title": "Revisar la confirmación",
+     "action": "Revisa el mensaje mostrado después de guardar.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 10,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/mesaje-de-alertq.png",
+       "file": "imagenes/T03/10.png",
+       "width": 411,
+       "height": 93,
+       "sha256": "120a3b12631b71d336157e35fa3bd3d67ea496c85396337d58a3b04efcccfe87",
+       "status": "downloaded"
+      }
+     ]
+    }
+   ],
+   "assessment": {
+    "visual_consistency": null,
+    "operational_consistency": null,
+    "observation": "",
+    "inconsistent": null
+   }
+  },
+  {
+   "id": "T04",
+   "task": "Visualizar registro de vehículo",
+   "group": "Consultar",
+   "module": "Vehículo",
+   "source_url": "https://soporteflota.tsolperu.com/repositorio/visualizar-registro-de-vehiculo/?seq_no=2",
+   "prerequisites": [
+    "Sesión iniciada",
+    "Registros previos del módulo"
+   ],
+   "source_text": "El presente manual detalla el procedimiento para visualizar un vehículo registrado previamente. Requisitos previos Iniciar sesión. Vehículos registrados. Procedimiento Clic en el menú Vehículo . Se visualiza la bandeja VEHÍCULOS . Identificar el vehículo del cual se quiere registrar avería . Utilice una de las opciones de búsqueda: Buscar utilizando filtros: Seleccionar una o más opciones en los filtros que desee: Por Área Asignada. Por Marca. Por Tipo de Vehículo. Por Estado de Vehículo. Por Estado de SOAT. Por Estado de Revisión técnica. Por Estado de Registro. Clic en el botón Buscar registros Buscar mediante palabra clave por columna: Ubicar el vehículo. De Ejemplo: Se desea ver el registro del vehículo de placa \"AVM244\". Clic en el botón Ver registro Se visualizará el registro.",
+   "notes": [
+    "El artículo de consulta contiene una mención a registrar avería; se usa el flujo de visualizar indicado por el título y las capturas.",
+    "La búsqueda por filtros y la búsqueda por columna son alternativas, no dos pasos obligatorios consecutivos."
+   ],
+   "steps": [
+    {
+     "id": "T04-P01",
+     "order": 1,
+     "title": "Abrir Vehículo",
+     "action": "Entra al menú Vehículo.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 1,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/vehiculos.png",
+       "file": "imagenes/T04/01.png",
+       "width": 265,
+       "height": 80,
+       "sha256": "5a6642e9c79662bd35d03226a61b8b3efc21234e7361fdd686129aaa581dba30",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T04-P02",
+     "order": 2,
+     "title": "Ver la bandeja",
+     "action": "Ubica la bandeja de vehículos.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 2,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_1-1.jpg",
+       "file": "imagenes/T04/02.jpg",
+       "width": 1520,
+       "height": 909,
+       "sha256": "1c1e12ad80f40684142e2fc6051606f6f8321ba745cb4906ff97edc1a316dc2b",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T04-P03",
+     "order": 3,
+     "title": "Buscar con filtros",
+     "action": "Alternativa A: elige los filtros y pulsa Buscar registros.",
+     "branch": "alternativa_filtros",
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 3,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_18.jpg",
+       "file": "imagenes/T04/03.jpg",
+       "width": 1519,
+       "height": 918,
+       "sha256": "f891b37d60c7781f1578d77655f4995d63e50d3270d0e0f3937f025a90f68a60",
+       "status": "downloaded"
+      },
+      {
+       "index": 4,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_11.jpg",
+       "file": "imagenes/T04/04.jpg",
+       "width": 83,
+       "height": 30,
+       "sha256": "9e0a32e6cec4a4ba8915778e174a0e4613cb817673969fa385edbc1b5c7b5cd0",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T04-P04",
+     "order": 4,
+     "title": "Buscar por columna",
+     "action": "Alternativa B: escribe una palabra clave en una columna. Es otra forma de búsqueda.",
+     "branch": "alternativa_columnas",
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 5,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_19.jpg",
+       "file": "imagenes/T04/05.jpg",
+       "width": 1520,
+       "height": 904,
+       "sha256": "c121ea71d35beeadf96ad6e56ad5613914b05e377121312380dba778d538682a",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T04-P05",
+     "order": 5,
+     "title": "Ubicar el vehículo",
+     "action": "Identifica en los resultados el vehículo que deseas consultar.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 6,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_21.jpg",
+       "file": "imagenes/T04/06.jpg",
+       "width": 1524,
+       "height": 900,
+       "sha256": "d343745d174d1ab41c1249a2bff73839a17d65c153fa09e27f9161f4606a428c",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T04-P06",
+     "order": 6,
+     "title": "Abrir el registro",
+     "action": "Pulsa Ver registro.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 7,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_8.jpg",
+       "file": "imagenes/T04/07.jpg",
+       "width": 32,
+       "height": 31,
+       "sha256": "e7a83dd6fefc54bb50c53b79ca6ab11b76fda2771012172facb9af6a4897a904",
+       "status": "downloaded"
+      },
+      {
+       "index": 8,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_22.jpg",
+       "file": "imagenes/T04/08.jpg",
+       "width": 1520,
+       "height": 906,
+       "sha256": "efde19a9cb6e397c1e03586fa31ad05c11661fbe9a07891e20d348466d7de6f7",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T04-P07",
+     "order": 7,
+     "title": "Consultar el detalle",
+     "action": "Revisa la información del vehículo.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 9,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_40.jpg",
+       "file": "imagenes/T04/09.jpg",
+       "width": 933,
+       "height": 644,
+       "sha256": "58c9c7a3b36e63a164a4a4911bac77ba1a0dba6fdf5174fd90723d7d56c5e3ef",
+       "status": "downloaded"
+      }
+     ]
+    }
+   ],
+   "assessment": {
+    "visual_consistency": null,
+    "operational_consistency": null,
+    "observation": "",
+    "inconsistent": null
+   }
+  },
+  {
+   "id": "T05",
+   "task": "Visualizar registro de conductor",
+   "group": "Consultar",
+   "module": "Conductor",
+   "source_url": "https://soporteflota.tsolperu.com/repositorio/visualizar-registro-de-conductor/?seq_no=2",
+   "prerequisites": [
+    "Sesión iniciada",
+    "Registros previos del módulo"
+   ],
+   "source_text": "El presente manual detalla el procedimiento para visualizar un conductor registrado previamente. Requisitos previos Iniciar sesión. Tener registros de conductores. Procedimiento Clic en el menú Conductor y submenú Ver conductores . Nos mostrará la siguiente bandeja: Buscar el registro del conductor que se desea visualizar. Utilice una de las opciones de búsqueda: Filtros: Seleccionar una o más opciones en los filtros que deses: Por Fecha : Desde – Hasta Por Clase categoría Luego de seleccionar los filtros deseados, se da clic en el botón Buscar Palabra clave en las columnas: Ubicar el conductor. De Ejemplo: Se desea visualizar el conductor con DNI \"75101706\" . Clic en el botón Ver registro Se visualizará el registro.",
+   "notes": [
+    "La búsqueda por filtros y la búsqueda por columna son alternativas, no dos pasos obligatorios consecutivos."
+   ],
+   "steps": [
+    {
+     "id": "T05-P01",
+     "order": 1,
+     "title": "Abrir Conductores",
+     "action": "Entra a Conductor y luego a Ver conductores.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 1,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_94.png",
+       "file": "imagenes/T05/01.png",
+       "width": 243,
+       "height": 106,
+       "sha256": "acf775f9a6a06d954f23a3ebb55c5870db2d6e16a8b644bb4fe88d43e9c89552",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T05-P02",
+     "order": 2,
+     "title": "Ver la bandeja",
+     "action": "Ubica la bandeja de conductores.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 2,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/bandeja-conductor.png",
+       "file": "imagenes/T05/02.png",
+       "width": 1604,
+       "height": 719,
+       "sha256": "37421efbaa252c55d7775852d4619c9985d9a0fe25fceb89e2b5cbf32de53bd3",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T05-P03",
+     "order": 3,
+     "title": "Buscar con filtros",
+     "action": "Alternativa A: elige los filtros de fecha o categoría y pulsa Buscar.",
+     "branch": "alternativa_filtros",
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 3,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/filtro.png",
+       "file": "imagenes/T05/03.png",
+       "width": 1023,
+       "height": 188,
+       "sha256": "f31967656bbb5a5c0182f35bf589da4a17e3500748b3e2bf06499af4d0e3122a",
+       "status": "downloaded"
+      },
+      {
+       "index": 4,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_11.jpg",
+       "file": "imagenes/T05/04.jpg",
+       "width": 83,
+       "height": 30,
+       "sha256": "9e0a32e6cec4a4ba8915778e174a0e4613cb817673969fa385edbc1b5c7b5cd0",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T05-P04",
+     "order": 4,
+     "title": "Buscar por columna",
+     "action": "Alternativa B: escribe una palabra clave en una columna. Es otra forma de búsqueda.",
+     "branch": "alternativa_columnas",
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 5,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Columna-1.png",
+       "file": "imagenes/T05/05.png",
+       "width": 1028,
+       "height": 235,
+       "sha256": "360d79749ec7b84ed06ec7e2d9c33a7600756c14f484d89e1722f1f09d69187b",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T05-P05",
+     "order": 5,
+     "title": "Ubicar al conductor",
+     "action": "Identifica en los resultados al conductor que deseas consultar.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 6,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/DNI-CONDUCTOR.png",
+       "file": "imagenes/T05/06.png",
+       "width": 1604,
+       "height": 246,
+       "sha256": "3d77debda643b0e6619df0d39a18c402aed03e4941a9523083c64008684e1639",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T05-P06",
+     "order": 6,
+     "title": "Abrir el registro",
+     "action": "Pulsa Ver registro.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 7,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/Screenshot_8.jpg",
+       "file": "imagenes/T05/07.jpg",
+       "width": 32,
+       "height": 31,
+       "sha256": "e7a83dd6fefc54bb50c53b79ca6ab11b76fda2771012172facb9af6a4897a904",
+       "status": "downloaded"
+      },
+      {
+       "index": 8,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/CLIC-BOTN-VER.png",
+       "file": "imagenes/T05/08.png",
+       "width": 1594,
+       "height": 237,
+       "sha256": "dcfc48a1a9e956cae104dcf1f61df6d05d670532303ee74e8706a16f9751c705",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T05-P07",
+     "order": 7,
+     "title": "Consultar el detalle",
+     "action": "Revisa la información del conductor.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 9,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/VISTA.png",
+       "file": "imagenes/T05/09.png",
+       "width": 936,
+       "height": 746,
+       "sha256": "d164579c9426fda0161deb0f61bfe5316d9797da99babd070db44b8b44639f8b",
+       "status": "downloaded"
+      }
+     ]
+    }
+   ],
+   "assessment": {
+    "visual_consistency": null,
+    "operational_consistency": null,
+    "observation": "",
+    "inconsistent": null
+   }
+  },
+  {
+   "id": "T06",
+   "task": "Visualizar historial de los registros de SOAT",
+   "group": "Consultar",
+   "module": "SOAT",
+   "source_url": "https://soporteflota.tsolperu.com/repositorio/visualizar-historial-de-los-registros-de-soat/",
+   "prerequisites": [
+    "Sesión iniciada",
+    "Registros previos del módulo"
+   ],
+   "source_text": "En el presente manual se indican los pasos para visualizar el historial de SOATs de un vehículo. Requisitos previos Iniciar sesión Tener SOAT registrados. Procedimiento Clic en el menú SOAT . Nos mostrará la siguiente bandeja: Seleccionamos la opción HISTORIAL Nos mostrará la siguiente vista: Ingresamos la placa del vehículo del cual se desea ver su historial de SOAT y seleccionamos la opción Buscar A continuación se validan los datos del vehículo y nos mostrará el historial de SOAT:",
+   "notes": [
+    "El historial consulta por placa. Comparar búsqueda y presentación de información, sin exigir que replique la apertura de un detalle individual."
+   ],
+   "steps": [
+    {
+     "id": "T06-P01",
+     "order": 1,
+     "title": "Abrir SOAT",
+     "action": "Entra al menú SOAT.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 1,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/SOAT.png",
+       "file": "imagenes/T06/01.png",
+       "width": 240,
+       "height": 70,
+       "sha256": "348d75f8043690f6c1f830ab4bad5f139be284972b43aa3d7d52cb1cc6d05b77",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T06-P02",
+     "order": 2,
+     "title": "Ver la bandeja",
+     "action": "Ubica la bandeja de SOAT.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 2,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/BANDEJA-SOAT.png",
+       "file": "imagenes/T06/02.png",
+       "width": 1048,
+       "height": 573,
+       "sha256": "89ceecbe608809da61da43d131fcabcc3ac555453e50589d94c94e518f5bc920",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T06-P03",
+     "order": 3,
+     "title": "Abrir el historial",
+     "action": "Pulsa Historial.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 3,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/CLICHISTORIAL.png",
+       "file": "imagenes/T06/03.png",
+       "width": 1606,
+       "height": 403,
+       "sha256": "d4db7b450d5250a24dbcc44822112ebc48e705a1f2877d483d8358e831b35877",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T06-P04",
+     "order": 4,
+     "title": "Ver la consulta",
+     "action": "Ubica la vista de consulta del historial.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 4,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/VISTA-1.png",
+       "file": "imagenes/T06/04.png",
+       "width": 936,
+       "height": 546,
+       "sha256": "cf769cb6c5c165cb59ab9395f428f1276b56223e76f6502d1dc92635f235457a",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T06-P05",
+     "order": 5,
+     "title": "Buscar por placa",
+     "action": "Ingresa la placa y pulsa Buscar.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 5,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/BUSCAR.png",
+       "file": "imagenes/T06/05.png",
+       "width": 33,
+       "height": 27,
+       "sha256": "729dd5845f90c3503e05f14c73456262200f399ac6ab0f4823bca7f0cd59424b",
+       "status": "downloaded"
+      },
+      {
+       "index": 6,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/CLIC-BUSCAR.png",
+       "file": "imagenes/T06/06.png",
+       "width": 933,
+       "height": 547,
+       "sha256": "d343aa764f7142037ea017a98171005d40b61ce118321dcbd98352465e96a148",
+       "status": "downloaded"
+      }
+     ]
+    },
+    {
+     "id": "T06-P06",
+     "order": 6,
+     "title": "Consultar el historial",
+     "action": "Revisa los datos del vehículo y sus registros de SOAT.",
+     "branch": null,
+     "optional": false,
+     "evidence_status": "manual_with_images",
+     "images": [
+      {
+       "index": 7,
+       "url": "https://soporteflota.tsolperu.com/wp-content/uploads/2022/12/VALIDAR.png",
+       "file": "imagenes/T06/07.png",
+       "width": 933,
+       "height": 562,
+       "sha256": "63672db48157322daf14f4db2d5b75051ed5e7e0958db20ba90464345c95a201",
+       "status": "downloaded"
+      }
+     ]
+    }
+   ],
+   "assessment": {
+    "visual_consistency": null,
+    "operational_consistency": null,
+    "observation": "",
+    "inconsistent": null
+   }
+  }
+ ]
+}

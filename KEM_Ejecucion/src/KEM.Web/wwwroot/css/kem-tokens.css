@@ -1,0 +1,79 @@
+/*
+  KEM · Tokens de diseño (fase de ejecución)
+  Fuente base: prototipos L_M1 (ULe-1-G) y AR_M1 (UAp-1-G), bloque :root y reglas globales.
+  Variantes de Operabilidad (M4–M9) documentadas en docs/SISTEMA_DISENO.md.
+  No modificar valores sin actualizar SISTEMA_DISENO.md.
+*/
+:root {
+  color-scheme: light;
+
+  /* Color — L_M1/AR_M1 :root */
+  --primary: #4f46e5;
+  --primary-hover: #4038c7;      /* .btn.primary:hover (L_M1) */
+  --primary-text: #3931a2;
+  --soft: #f1efff;
+  --soft-border: #e0ddff;        /* .notice (L_M1) */
+  --soft-result-border: #dbd7ff; /* .metric.result (L_M1) */
+  --ink: #182238;
+  --muted: #526078;
+  --line: #e0e4ed;
+  --bg: #f5f6fb;
+  --side: #151c30;
+  --white: #ffffff;
+
+  /* Barra lateral — L_M1 */
+  --side-text: #b6c0d6;
+  --side-nav-text: #c3ccdf;
+  --side-hover: #27314c;
+  --side-current: #312e63;
+  --side-circle: #28344c;
+  --side-circle-text: #dde5f8;
+  --logo-border: #a5a0ff;
+  --logo-text: #c7c2ff;
+
+  /* Estados — L_M1 (.pass, .gap, .error) y M2–M9 (--green, --amber) */
+  --pass: #166040;
+  --gap: #814704;
+  --error: #a52d42;
+  --green: #178365;
+  --amber: #ac6815;
+  --warn-bg: #fff8eb;            /* .notice (M4) */
+  --warn-border: #f4e6c8;
+  --warn-text: #896016;
+
+  /* Controles y superficies — L_M1 */
+  --btn-border: #cfd5e5;
+  --input-border: #aab4c8;
+  --thead-bg: #f2f3f8;
+  --thead-text: #36415b;
+  --surface-alt: #fafbfe;        /* .metric, .manual-tools */
+  --hover-row: #f8f8fe;          /* .choice:hover */
+  --focus: #6657ea;              /* foco visible 3px */
+  --progress-track: #e9e9f6;     /* .progress-track (M4) */
+  --chip-bg: #f0f3f9;            /* .chip (M4) */
+  --chip-text: #62718a;
+  --badge-bg: #eeedff;           /* .badge (M4) */
+  --badge-text: #5b51c7;
+
+  /* Tipografía */
+  --font: Inter, system-ui, sans-serif;
+  --font-size: 15px;
+  --line-height: 1.5;
+
+  /* Forma y espacio */
+  --radius-panel: 13px;
+  --radius-metric: 9px;
+  --radius-btn: 8px;
+  --radius-input: 7px;
+  --panel-padding: 21px;
+  --side-width: 235px;
+  --wrap-max: 1350px;
+
+  /* Sombras */
+  --shadow-dialog: 0 18px 55px #151c3044;
+  --shadow-card: 0 2px 4px #18223803; /* .card (M4) */
+}
+
+@media (max-width: 1040px) {
+  :root { --side-width: 195px; }
+}

@@ -1,0 +1,16 @@
+@* Panel blanco con borde (L_M1 .panel). *@
+<section class="panel @Clase" aria-labelledby="@(Titulo is null ? null : IdTitulo)" id="@Id">
+    @if (Titulo is not null)
+    {
+        <h2 id="@IdTitulo">@Titulo</h2>
+    }
+    @ChildContent
+</section>
+
+@code {
+    [Parameter] public string? Titulo { get; set; }
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? Clase { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    private readonly string IdTitulo = $"panel-{Guid.NewGuid():N}";
+}

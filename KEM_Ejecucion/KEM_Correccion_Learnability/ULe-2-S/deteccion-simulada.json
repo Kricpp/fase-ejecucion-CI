@@ -1,0 +1,472 @@
+{
+  "metrica": "ULe-2-S",
+  "nota": "Inventario precalculado a partir de las capturas reales; no se ejecuta OCR ni LLM.",
+  "capturas": {
+    "venta-principal": [
+      {
+        "nombre": "Código barra",
+        "seccion": "Productos",
+        "ubicacion": [
+          2.3537,
+          17.9601,
+          16.1738,
+          4.2129
+        ]
+      },
+      {
+        "nombre": "Concepto",
+        "seccion": "Productos",
+        "ubicacion": [
+          19.5534,
+          17.9601,
+          53.7115,
+          4.2129
+        ]
+      },
+      {
+        "nombre": "Det. unif.",
+        "seccion": "Facturación",
+        "ubicacion": [
+          75.6789,
+          20.3991,
+          6.5178,
+          2.7716
+        ]
+      },
+      {
+        "nombre": "Cliente",
+        "seccion": "Facturación",
+        "ubicacion": [
+          79.4206,
+          23.7251,
+          10.3802,
+          3.8803
+        ]
+      },
+      {
+        "nombre": "Alias",
+        "seccion": "Facturación",
+        "ubicacion": [
+          79.4206,
+          31.2639,
+          18.5878,
+          3.6585
+        ]
+      },
+      {
+        "nombre": "Doc.",
+        "seccion": "Facturación",
+        "ubicacion": [
+          79.4206,
+          36.2528,
+          18.5878,
+          4.2129
+        ]
+      },
+      {
+        "nombre": "Observación",
+        "seccion": "Facturación",
+        "ubicacion": [
+          75.7393,
+          41.6851,
+          22.2692,
+          3.9911
+        ]
+      },
+      {
+        "nombre": "Entrega",
+        "seccion": "Entrega",
+        "ubicacion": [
+          84.309,
+          48.0044,
+          13.1563,
+          2.8825
+        ]
+      },
+      {
+        "nombre": "Tipo de pago",
+        "seccion": "Pago",
+        "ubicacion": [
+          86.723,
+          58.3149,
+          10.9234,
+          2.9933
+        ]
+      },
+      {
+        "nombre": "Medio de pago",
+        "seccion": "Pago",
+        "ubicacion": [
+          76.8256,
+          62.306,
+          16.9584,
+          3.6585
+        ]
+      },
+      {
+        "nombre": "Recibido S/",
+        "seccion": "Efectivo",
+        "ubicacion": [
+          85.2142,
+          74.9446,
+          11.4062,
+          3.7694
+        ]
+      },
+      {
+        "nombre": "Observación",
+        "seccion": "Efectivo",
+        "ubicacion": [
+          77.1273,
+          82.4834,
+          19.4327,
+          4.2129
+        ]
+      }
+    ],
+    "compra-principal": [
+      {
+        "nombre": "Proveedor",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          8.5172,
+          20.0608,
+          10.4779,
+          5.1672
+        ]
+      },
+      {
+        "nombre": "Fecha",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          1.8382,
+          34.6505,
+          13.848,
+          5.7751
+        ]
+      },
+      {
+        "nombre": "Documento",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          17.7696,
+          34.6505,
+          13.848,
+          5.7751
+        ]
+      },
+      {
+        "nombre": "Observación",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          1.8382,
+          44.6809,
+          29.7794,
+          5.7751
+        ]
+      },
+      {
+        "nombre": "Entrega",
+        "seccion": "Entrega",
+        "ubicacion": [
+          35.3554,
+          17.4772,
+          12.4387,
+          3.9514
+        ]
+      },
+      {
+        "nombre": "Almacenes destino",
+        "seccion": "Almacenes destino",
+        "ubicacion": [
+          35.4167,
+          30.2432,
+          10.1103,
+          4.1033
+        ]
+      },
+      {
+        "nombre": "Rol",
+        "seccion": "Almacenes destino",
+        "ubicacion": [
+          36.4583,
+          39.2097,
+          19.1176,
+          5.9271
+        ]
+      },
+      {
+        "nombre": "Almacén",
+        "seccion": "Almacenes destino",
+        "ubicacion": [
+          36.4583,
+          49.3921,
+          19.1176,
+          5.7751
+        ]
+      },
+      {
+        "nombre": "Tipo de pago",
+        "seccion": "Pago",
+        "ubicacion": [
+          59.9265,
+          17.4772,
+          10.6005,
+          3.7994
+        ]
+      },
+      {
+        "nombre": "Medio de pago",
+        "seccion": "Pago",
+        "ubicacion": [
+          60.5392,
+          22.9483,
+          10.5392,
+          8.5106
+        ]
+      },
+      {
+        "nombre": "Observación",
+        "seccion": "Efectivo",
+        "ubicacion": [
+          60.7843,
+          44.2249,
+          11.5196,
+          5.4711
+        ]
+      },
+      {
+        "nombre": "Tipo de compra",
+        "seccion": "Tipo de compra",
+        "ubicacion": [
+          76.8995,
+          20.8207,
+          14.3995,
+          3.6474
+        ]
+      },
+      {
+        "nombre": "Destino de compras gravadas",
+        "seccion": "Tipo de compra",
+        "ubicacion": [
+          76.9608,
+          32.0669,
+          16.6054,
+          4.2553
+        ]
+      },
+      {
+        "nombre": "Código barra",
+        "seccion": "Productos",
+        "ubicacion": [
+          2.5123,
+          67.9331,
+          22.3039,
+          5.7751
+        ]
+      },
+      {
+        "nombre": "Concepto",
+        "seccion": "Productos",
+        "ubicacion": [
+          25.7966,
+          67.9331,
+          71.875,
+          5.7751
+        ]
+      },
+      {
+        "nombre": "Flete",
+        "seccion": "Productos",
+        "ubicacion": [
+          1.5319,
+          92.7052,
+          22.7328,
+          5.7751
+        ]
+      }
+    ],
+    "guia-principal": [
+      {
+        "nombre": "Destinatario",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          8.2072,
+          13.4948,
+          10.0116,
+          3.8062
+        ]
+      },
+      {
+        "nombre": "Documento",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          2.0373,
+          23.8754,
+          29.9185,
+          4.3829
+        ]
+      },
+      {
+        "nombre": "Fecha inicio traslado",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          2.0373,
+          31.4879,
+          29.9185,
+          4.3829
+        ]
+      },
+      {
+        "nombre": "Peso bruto total (KGM)",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          2.0373,
+          39.1003,
+          13.9697,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Número de bultos",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          17.986,
+          39.1003,
+          13.9697,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Tipo de documento relacionado",
+        "seccion": "Documentos de referencia / relacionados",
+        "ubicacion": [
+          2.0373,
+          47.4048,
+          13.9697,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Documento relacionado",
+        "seccion": "Documentos de referencia / relacionados",
+        "ubicacion": [
+          17.986,
+          47.4048,
+          8.6729,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Observación",
+        "seccion": "Datos generales",
+        "ubicacion": [
+          2.0373,
+          60.5536,
+          29.9185,
+          7.0358
+        ]
+      },
+      {
+        "nombre": "Transportista",
+        "seccion": "Datos de transporte",
+        "ubicacion": [
+          9.0803,
+          75.8939,
+          10.0116,
+          3.8062
+        ]
+      },
+      {
+        "nombre": "Modalidad de transporte",
+        "seccion": "Traslado",
+        "ubicacion": [
+          35.2154,
+          12.5721,
+          19.7322,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Motivo de traslado",
+        "seccion": "Traslado",
+        "ubicacion": [
+          56.9267,
+          12.5721,
+          19.7322,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Detalle",
+        "seccion": "Traslado",
+        "ubicacion": [
+          78.638,
+          12.5721,
+          19.7322,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Ubigeo",
+        "seccion": "Dirección origen",
+        "ubicacion": [
+          35.2154,
+          27.9123,
+          29.9185,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Detalle",
+        "seccion": "Dirección origen",
+        "ubicacion": [
+          35.2154,
+          35.6401,
+          29.9185,
+          4.3829
+        ]
+      },
+      {
+        "nombre": "Ubigeo",
+        "seccion": "Dirección destino",
+        "ubicacion": [
+          68.3935,
+          27.9123,
+          29.9767,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Detalle",
+        "seccion": "Dirección destino",
+        "ubicacion": [
+          68.3935,
+          35.6401,
+          29.9767,
+          4.3829
+        ]
+      },
+      {
+        "nombre": "Código barra",
+        "seccion": "Productos",
+        "ubicacion": [
+          35.2154,
+          48.0969,
+          14.319,
+          4.4983
+        ]
+      },
+      {
+        "nombre": "Concepto",
+        "seccion": "Productos",
+        "ubicacion": [
+          50.5239,
+          48.0969,
+          47.8463,
+          4.4983
+        ]
+      }
+    ]
+  }
+}

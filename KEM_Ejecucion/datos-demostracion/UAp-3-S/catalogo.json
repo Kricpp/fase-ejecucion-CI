@@ -1,0 +1,29 @@
+{
+ "metrica": "UAp-3-S",
+ "items": [
+  {
+   "id": "PE01",
+   "title": "Presentación de SIGES",
+   "type": "Landing del producto",
+   "url": "https://siges.tsolperu.com/"
+  },
+  {
+   "id": "PE02",
+   "title": "Acceso a SIGES · Plazafer",
+   "type": "Entrada al sistema",
+   "url": "http://plazafer-qa.sigesonline.com/"
+  },
+  {
+   "id": "PE03",
+   "title": "Soporte SIGES",
+   "type": "Portal de ayuda",
+   "url": "https://soportesiges.tsolperu.com/"
+  },
+  {
+   "id": "PE04",
+   "title": "Tech Solutions Perú",
+   "type": "Sitio corporativo",
+   "url": "https://tsolperu.com/"
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "metrica": "UIn-1-S",
+ "etiqueta": "Capturas y puntajes CALISTA incorporados en el prototipo (inferencia precalculada; no se ejecuta ningún modelo)",
+ "ilustrativo": false,
+ "sintetico": false,
+ "sistema": "SIGES – Flota Vehicular",
+ "rigor": "B",
+ "umbrales": {
+  "A": 6,
+  "B": 5,
+  "C": 4
+ },
+ "procedencia": {
+  "sistema": "SIGES – Flota Vehicular",
+  "tipo": "Inferencia real local; no ejecutada en Google Colab",
+  "cuaderno_origen": "Copia_de_Copia_de_Interface_benjamin (1).ipynb",
+  "cuaderno_sha256": "994d7dd7a5e0eb4cc71e100c464f483264e5c2bcf6f08a3f8cbe95b685336951",
+  "modelo": "estetic_559.h5",
+  "modelo_sha256": "dcf446ed7f665bce041b81b1c58a9b85c56cbb6b1cb65df7ad519c9a77292e88",
+  "modelo_url": "https://github.com/edilfonso2019/aceptacion-tecnologica-visawi-calista/blob/main/Resultados%20y%20uso%20de%20los%20M%C3%89TODOS/M%C3%89TODO%202/estetic_559.h5",
+  "preprocesamiento": "Igual que celda 27: skimage.io.imread; resize a (360,480,canales) con valores por defecto; descartar alfa después del resize; model.predict por imagen",
+  "versiones": {
+   "python": "3.12.16",
+   "tensorflow": "2.22.0",
+   "numpy": "2.5.5",
+   "skimage": "0.26.0"
+  },
+  "alcance": "Cinco imágenes exactas del paquete KEM_Recursos_Actualizados_v3.zip; dimensiones originales diferentes, sin recortes ni modificaciones adicionales.",
+  "umbrales": null,
+  "nota": "No se asignó aprobado/desaprobado ni se calculó A/B: falta acordar los umbrales de rigor. Los valores existentes en salidas del cuaderno no se usaron como resultados de esta prueba."
+ },
+ "items": [
+  {
+   "id": "F01",
+   "title": "Registro de vehículo",
+   "file": "registro-vehiculo.png",
+   "score": 4.794453144073486,
+   "sha256": "bb62419b0497b69e08ceb24f6baa03cfaefd62e13a0fbf614bf1c43e71f9d462",
+   "width": 1573,
+   "height": 905
+  },
+  {
+   "id": "F02",
+   "title": "Registro de mantenimiento correctivo",
+   "file": "registro-mantenimiento.png",
+   "score": 4.524633884429932,
+   "sha256": "d7658fcccb601b607919fc116d1b6a23dd47960942bb2e0246ace512a517026c",
+   "width": 1581,
+   "height": 903
+  },
+  {
+   "id": "F03",
+   "title": "Registro de catálogo de mantenimiento",
+   "file": "registro-catalogo.png",
+   "score": 4.461699962615967,
+   "sha256": "64a41570cb06bdfcabedee8db8346e3a404b1d3a86a60b058fdd86e00bbde7c0",
+   "width": 1192,
+   "height": 761
+  },
+  {
+   "id": "F04",
+   "title": "Registro de SOAT",
+   "file": "registro-soat.png",
+   "score": 4.011648654937744,
+   "sha256": "2aaf20d458df8a56ca9defe22eea594f0ba1ea53662d86207bb643bc3b591304",
+   "width": 1201,
+   "height": 762
+  },
+  {
+   "id": "F05",
+   "title": "Listado de vehículos",
+   "file": "listado-vehiculos.png",
+   "score": 4.5062336921691895,
+   "sha256": "20d07d95a7347e61bb708f5c1aa20bb5ac34585b001608856109233afde4fe05",
+   "width": 1583,
+   "height": 892
+  }
+ ]
+}

@@ -1,0 +1,147 @@
+@page "/ejecuciones/{EjecucionId:guid}/panel"
+@inject ClienteKemApi Api
+
+<PageTitle>KEM · Panel de ejecución</PageTitle>
+
+<FlujoEjecucionNav PasoActual="2" EjecucionId="EjecucionId" Producto="@panel?.Contexto.ProductoSoftware" PanelDisponible="true" />
+<Breadcrumb Elementos="@([("Usabilidad", $"/ejecuciones/{EjecucionId}/seleccion")])" Actual="Panel de ejecución" />
+<SectionContent SectionName="@Secciones.Herramientas">
+    <a class="btn" href="@($"/ejecuciones/{EjecucionId}/seleccion")">Modificar selección</a>
+</SectionContent>
+
+<h1>Panel de ejecución</h1>
+
+@if (error is not null)
+{
+    <AlertBox Tipo="AlertBox.TipoAlerta.Error" Titulo="No se pudo cargar el panel">
+        <p>@error</p>
+        <button type="button" class="btn compact" @onclick="CargarAsync">Reintentar</button>
+    </AlertBox>
+}
+else if (panel is null)
+{
+    <p class="status" role="status">Cargando panel…</p>
+}
+else
+{
+    var total = panel.Total;
+    <div class="stack">
+        <KemPanel>
+            <div class="root-head">
+                <div>
+                    <span class="eyebrow">Usabilidad · ISO/IEC 25010:2011</span>
+                    <h2 style="margin:4px 0 0">@panel.Contexto.ProductoSoftware</h2>
+                    @if (panel.Contexto.Evaluador is not null)
+                    {
+                        <span class="hint">Evaluador: @panel.Contexto.Evaluador</span>
+                    }
+                </div>
+                @if (panel.SugeridaParaReanudar is { } sugerida)
+                {
+                    <a class="btn primary" href="@RutaMetrica(sugerida)">Continuar con @sugerida</a>
+                }
+            </div>
+
+            <div class="metrics" aria-live="polite">
+                <div class="metric">
+                    <span class="muted">Métricas seleccionadas</span>
+                    <strong>@total.Seleccionadas</strong>
+                    <span class="hint">@total.NoImplementadas no implementada(s)</span>
+                </div>
+                <div class="metric">
+                    <span class="muted">Disponibles para ejecutar</span>
+                    <strong>@total.Ejecutables</strong>
+                    <span class="hint">@total.EnProgreso en progreso</span>
+                </div>
+                <div class="metric result">
+                    <span class="muted">Progreso total</span>
+                    <strong>@total.Completadas / @total.Ejecutables</strong>
+                    <span class="hint">evaluadas o no aplicables</span>
+                </div>
+            </div>
+            <ProgressBar Valor="total.Completadas" Maximo="total.Ejecutables" Etiqueta="Progreso total de la ejecución" />
+
+            @if (total.Ejecutables == 0)
+            {
+                <div style="margin-top:14px">
+                    <AlertBox Tipo="AlertBox.TipoAlerta.Advertencia" Titulo="Aún no hay métricas ejecutables">
+                        <p>
+                            Ninguna métrica seleccionada está implementada en .NET todavía. Se conservan como pendientes y se
+                            habilitarán a medida que se incorporen.
+                        </p>
+                    </AlertBox>
+                </div>
+            }
+        </KemPanel>
+
+        @foreach (var sub in panel.Subcaracteristicas)
+        {
+            <KemPanel Titulo="@sub.Nombre">
+                <div class="sub-card-meta" style="margin-top:-4px;margin-bottom:10px">
+                    <span class="chip">@sub.Progreso.Completadas / @sub.Progreso.Ejecutables completadas</span>
+                    <span class="chip">@sub.Progreso.Seleccionadas seleccionadas</span>
+                    @if (sub.Progreso.NoImplementadas > 0) { <span class="chip">@sub.Progreso.NoImplementadas no implementadas</span> }
+                    @if (sub.Progreso.Excluidas > 0) { <span class="chip">@sub.Progreso.Excluidas excluidas</span> }
+                </div>
+                <ProgressBar Valor="sub.Progreso.Completadas" Maximo="sub.Progreso.Ejecutables" Etiqueta="@($"Progreso de {sub.Nombre}")" />
+                <div class="table-wrap" style="margin-top:12px">
+                    <table>
+                        <thead>
+                            <tr><th scope="col">Métrica</th><th scope="col">Estado</th><th scope="col">Disponibilidad</th><th scope="col"><span class="sr-only">Acciones</span></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in sub.Metricas)
+                            {
+                                <tr>
+                                    <th scope="row">
+                                        @m.Id · @m.Nombre
+                                        @if (m.Nombre != m.NombreIso) { <span class="hint" style="display:block;margin:0">@m.NombreIso</span> }
+                                    </th>
+                                    <td>
+                                        <EstadoBadge Estado="m.Estado" />
+                                        @if (m.TieneAvanceConservado) { <span class="chip" style="margin-left:4px">avance conservado</span> }
+                                    </td>
+                                    <td><AvailabilityBadge Disponibilidad="m.Disponibilidad" /></td>
+                                    <td style="text-align:right">
+                                        @if (m.Ejecutable)
+                                        {
+                                            <a class="btn compact primary" href="@RutaMetrica(m.Id)">Abrir</a>
+                                        }
+                                        else if (m.Estado != EstadoMetricaEjecucion.Excluida)
+                                        {
+                                            <a class="btn compact" href="@RutaMetrica(m.Id)" aria-label="@($"Ver indicaciones de {m.Id}")">Indicaciones</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </KemPanel>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid EjecucionId { get; set; }
+
+    private PanelEjecucionDto? panel;
+    private string? error;
+
+    protected override Task OnParametersSetAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        error = null;
+        try
+        {
+            panel = await Api.ObtenerPanelAsync(EjecucionId);
+        }
+        catch (ErrorApiKem ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private string RutaMetrica(string id) => $"/ejecuciones/{EjecucionId}/metricas/{Uri.EscapeDataString(id)}";
+}

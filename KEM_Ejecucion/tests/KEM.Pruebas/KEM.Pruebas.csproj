@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>KEM.Pruebas</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\KEM.Dominio\KEM.Dominio.csproj" />
+    <ProjectReference Include="..\..\src\KEM.Aplicacion\KEM.Aplicacion.csproj" />
+    <ProjectReference Include="..\..\src\KEM.Infraestructura\KEM.Infraestructura.csproj" />
+    <ProjectReference Include="..\..\src\KEM.Api\KEM.Api.csproj" />
+    <ProjectReference Include="..\..\src\KEM.Web\KEM.Web.csproj" Aliases="web" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <!-- Integración: host en memoria de KEM.Api. -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

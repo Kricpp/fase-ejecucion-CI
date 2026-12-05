@@ -1,0 +1,13 @@
+{
+ "metrica": "UAp-3-S",
+ "etiqueta": "Puntos de entrada de SIGES incorporados en el prototipo UAp-3-S",
+ "ilustrativo": false,
+ "sintetico": false,
+ "sistema": "SIGES – Gestión Comercial",
+ "prioridades": [
+  "PE01",
+  "PE02",
+  "PE03",
+  "PE04"
+ ]
+}

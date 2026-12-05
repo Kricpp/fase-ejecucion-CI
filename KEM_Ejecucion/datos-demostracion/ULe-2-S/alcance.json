@@ -1,0 +1,382 @@
+{
+  "metrica": "ULe-2-S",
+  "etiqueta": "Capturas reales e inventario de campos identificado previamente; frecuencia y criticidad «Alta» asignadas por la autora para la demostración (no medidas)",
+  "ilustrativo": false,
+  "sintetico": false,
+  "sistema": "SIGES – Gestión Comercial",
+  "ejemplo": false,
+  "pantallas": [
+    {
+      "id": "venta",
+      "nombre": "Nueva venta",
+      "tarea": "Registrar venta",
+      "frecuencia": "Alta",
+      "criticidad": "Alta",
+      "priorizada": true,
+      "conEntradaDatos": true,
+      "capturas": [
+        {
+          "id": "venta-principal",
+          "nombre": "Principal",
+          "imagen": "venta.png"
+        }
+      ],
+      "campos": [
+        {
+          "id": "venta-01",
+          "nombre": "Código barra",
+          "seccion": "Productos",
+          "captura": "venta-principal",
+          "ubicacion": [
+            2.3537,
+            17.9601,
+            16.1738,
+            4.2129
+          ]
+        },
+        {
+          "id": "venta-02",
+          "nombre": "Concepto",
+          "seccion": "Productos",
+          "captura": "venta-principal",
+          "ubicacion": [
+            19.5534,
+            17.9601,
+            53.7115,
+            4.2129
+          ]
+        },
+        {
+          "id": "venta-03",
+          "nombre": "Det. unif.",
+          "seccion": "Facturación",
+          "captura": "venta-principal",
+          "ubicacion": [
+            75.6789,
+            20.3991,
+            6.5178,
+            2.7716
+          ]
+        },
+        {
+          "id": "venta-04",
+          "nombre": "Cliente",
+          "seccion": "Facturación",
+          "captura": "venta-principal",
+          "ubicacion": [
+            79.4206,
+            23.7251,
+            10.3802,
+            3.8803
+          ]
+        },
+        {
+          "id": "venta-05",
+          "nombre": "Alias",
+          "seccion": "Facturación",
+          "captura": "venta-principal",
+          "ubicacion": [
+            79.4206,
+            31.2639,
+            18.5878,
+            3.6585
+          ]
+        },
+        {
+          "id": "venta-06",
+          "nombre": "Doc.",
+          "seccion": "Facturación",
+          "captura": "venta-principal",
+          "ubicacion": [
+            79.4206,
+            36.2528,
+            18.5878,
+            4.2129
+          ]
+        },
+        {
+          "id": "venta-07",
+          "nombre": "Observación",
+          "seccion": "Facturación",
+          "captura": "venta-principal",
+          "ubicacion": [
+            75.7393,
+            41.6851,
+            22.2692,
+            3.9911
+          ]
+        },
+        {
+          "id": "venta-08",
+          "nombre": "Entrega",
+          "seccion": "Entrega",
+          "captura": "venta-principal",
+          "ubicacion": [
+            84.309,
+            48.0044,
+            13.1563,
+            2.8825
+          ]
+        },
+        {
+          "id": "venta-09",
+          "nombre": "Tipo de pago",
+          "seccion": "Pago",
+          "captura": "venta-principal",
+          "ubicacion": [
+            86.723,
+            58.3149,
+            10.9234,
+            2.9933
+          ]
+        },
+        {
+          "id": "venta-10",
+          "nombre": "Medio de pago",
+          "seccion": "Pago",
+          "captura": "venta-principal",
+          "ubicacion": [
+            76.8256,
+            62.306,
+            16.9584,
+            3.6585
+          ]
+        },
+        {
+          "id": "venta-11",
+          "nombre": "Recibido S/",
+          "seccion": "Efectivo",
+          "captura": "venta-principal",
+          "ubicacion": [
+            85.2142,
+            74.9446,
+            11.4062,
+            3.7694
+          ]
+        },
+        {
+          "id": "venta-12",
+          "nombre": "Observación",
+          "seccion": "Efectivo",
+          "captura": "venta-principal",
+          "ubicacion": [
+            77.1273,
+            82.4834,
+            19.4327,
+            4.2129
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compra",
+      "nombre": "Nueva compra",
+      "tarea": "Registrar compra",
+      "frecuencia": "Alta",
+      "criticidad": "Alta",
+      "priorizada": true,
+      "conEntradaDatos": true,
+      "capturas": [
+        {
+          "id": "compra-principal",
+          "nombre": "Principal",
+          "imagen": "compra.png"
+        }
+      ],
+      "campos": [
+        {
+          "id": "compra-01",
+          "nombre": "Proveedor",
+          "seccion": "Datos generales",
+          "captura": "compra-principal",
+          "ubicacion": [
+            8.5172,
+            20.0608,
+            10.4779,
+            5.1672
+          ]
+        },
+        {
+          "id": "compra-02",
+          "nombre": "Fecha",
+          "seccion": "Datos generales",
+          "captura": "compra-principal",
+          "ubicacion": [
+            1.8382,
+            34.6505,
+            13.848,
+            5.7751
+          ]
+        },
+        {
+          "id": "compra-03",
+          "nombre": "Documento",
+          "seccion": "Datos generales",
+          "captura": "compra-principal",
+          "ubicacion": [
+            17.7696,
+            34.6505,
+            13.848,
+            5.7751
+          ]
+        },
+        {
+          "id": "compra-04",
+          "nombre": "Observación",
+          "seccion": "Datos generales",
+          "captura": "compra-principal",
+          "ubicacion": [
+            1.8382,
+            44.6809,
+            29.7794,
+            5.7751
+          ]
+        },
+        {
+          "id": "compra-05",
+          "nombre": "Entrega",
+          "seccion": "Entrega",
+          "captura": "compra-principal",
+          "ubicacion": [
+            35.3554,
+            17.4772,
+            12.4387,
+            3.9514
+          ]
+        },
+        {
+          "id": "compra-06",
+          "nombre": "Almacenes destino",
+          "seccion": "Almacenes destino",
+          "captura": "compra-principal",
+          "ubicacion": [
+            35.4167,
+            30.2432,
+            10.1103,
+            4.1033
+          ]
+        },
+        {
+          "id": "compra-07",
+          "nombre": "Rol",
+          "seccion": "Almacenes destino",
+          "captura": "compra-principal",
+          "ubicacion": [
+            36.4583,
+            39.2097,
+            19.1176,
+            5.9271
+          ]
+        },
+        {
+          "id": "compra-08",
+          "nombre": "Almacén",
+          "seccion": "Almacenes destino",
+          "captura": "compra-principal",
+          "ubicacion": [
+            36.4583,
+            49.3921,
+            19.1176,
+            5.7751
+          ]
+        },
+        {
+          "id": "compra-09",
+          "nombre": "Tipo de pago",
+          "seccion": "Pago",
+          "captura": "compra-principal",
+          "ubicacion": [
+            59.9265,
+            17.4772,
+            10.6005,
+            3.7994
+          ]
+        },
+        {
+          "id": "compra-10",
+          "nombre": "Medio de pago",
+          "seccion": "Pago",
+          "captura": "compra-principal",
+          "ubicacion": [
+            60.5392,
+            22.9483,
+            10.5392,
+            8.5106
+          ]
+        },
+        {
+          "id": "compra-11",
+          "nombre": "Observación",
+          "seccion": "Efectivo",
+          "captura": "compra-principal",
+          "ubicacion": [
+            60.7843,
+            44.2249,
+            11.5196,
+            5.4711
+          ]
+        },
+        {
+          "id": "compra-12",
+          "nombre": "Tipo de compra",
+          "seccion": "Tipo de compra",
+          "captura": "compra-principal",
+          "ubicacion": [
+            76.8995,
+            20.8207,
+            14.3995,
+            3.6474
+          ]
+        },
+        {
+          "id": "compra-13",
+          "nombre": "Destino de compras gravadas",
+          "seccion": "Tipo de compra",
+          "captura": "compra-principal",
+          "ubicacion": [
+            76.9608,
+            32.0669,
+            16.6054,
+            4.2553
+          ]
+        },
+        {
+          "id": "compra-14",
+          "nombre": "Código barra",
+          "seccion": "Productos",
+          "captura": "compra-principal",
+          "ubicacion": [
+            2.5123,
+            67.9331,
+            22.3039,
+            5.7751
+          ]
+        },
+        {
+          "id": "compra-15",
+          "nombre": "Concepto",
+          "seccion": "Productos",
+          "captura": "compra-principal",
+          "ubicacion": [
+            25.7966,
+            67.9331,
+            71.875,
+            5.7751
+          ]
+        },
+        {
+          "id": "compra-16",
+          "nombre": "Flete",
+          "seccion": "Productos",
+          "captura": "compra-principal",
+          "ubicacion": [
+            1.5319,
+            92.7052,
+            22.7328,
+            5.7751
+          ]
+        }
+      ]
+    }
+  ]
+}

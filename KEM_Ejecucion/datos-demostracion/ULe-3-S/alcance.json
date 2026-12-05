@@ -1,0 +1,21 @@
+{
+ "metrica": "ULe-3-S",
+ "etiqueta": "Mensajes del backend de SIGES Gestión Comercial incorporados en el prototipo ULe-3-S (extracción y clasificación precalculadas; no se ejecuta Semgrep ni LLM)",
+ "ilustrativo": false,
+ "sintetico": false,
+ "sistema": "SIGES – Gestión Comercial",
+ "prioridades": [
+  "S0215",
+  "S0319",
+  "S0328",
+  "S0595",
+  "S0596",
+  "S0844",
+  "S0851",
+  "S0871",
+  "S0999",
+  "S1164",
+  "S1165",
+  "S1166"
+ ]
+}

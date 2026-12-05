@@ -1,0 +1,34 @@
+# SDK .NET local (no versionar)
+.dotnet/
+
+# Compilación
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+
+# Bases de datos de desarrollo
+*.db
+*.db-shm
+*.db-wal
+
+# Secretos y entornos locales
+appsettings.*.local.json
+*.env
+.env*
+secrets.json
+
+# PostgreSQL portable local (binarios, clúster y registro) y descarga original
+.postgres/
+.postgres-descarga/
+
+# Evidencias cargadas por los evaluadores (documentos reales; nunca versionar)
+almacen-evidencias/
+
+# Respaldos locales de bases de datos
+respaldos/

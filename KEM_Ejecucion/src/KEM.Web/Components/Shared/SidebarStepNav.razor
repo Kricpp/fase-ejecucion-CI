@@ -1,0 +1,24 @@
+@* Navegación lateral numerada (L_M1 .nav / .circle). Reutilizable por el flujo global y por cada métrica. *@
+<nav class="nav" aria-label="@Etiqueta">
+    @foreach (var p in Pasos)
+    {
+        if (p.Href is not null)
+        {
+            <a class="nav-item" href="@p.Href" aria-current="@(p.Actual ? "step" : null)">
+                <span class="circle">@p.Numero</span> @p.Texto
+            </a>
+        }
+        else
+        {
+            <span class="nav-item" aria-disabled="true" aria-current="@(p.Actual ? "step" : null)" title="@p.MotivoBloqueo">
+                <span class="circle">@p.Numero</span> @p.Texto
+                @if (p.MotivoBloqueo is not null) { <span class="sr-only">(@p.MotivoBloqueo)</span> }
+            </span>
+        }
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PasoNavegacion> Pasos { get; set; } = [];
+    [Parameter] public string Etiqueta { get; set; } = "Etapas de la evaluación";
+}

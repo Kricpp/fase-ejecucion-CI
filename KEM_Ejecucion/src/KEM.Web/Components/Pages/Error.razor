@@ -1,0 +1,18 @@
+@page "/error"
+@using System.Diagnostics
+
+<PageTitle>KEM · Error</PageTitle>
+<h1 class="error">Se produjo un error</h1>
+<KemPanel>
+    <p>No fue posible completar la solicitud.</p>
+    @if (RequestId is not null)
+    {
+        <p class="hint">Identificador de la solicitud: <code>@RequestId</code></p>
+    }
+</KemPanel>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    private string? RequestId { get; set; }
+    protected override void OnInitialized() => RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

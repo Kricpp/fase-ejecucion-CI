@@ -1,0 +1,22 @@
+@* Captura con los recuadros [izq, arriba, ancho, alto] (%) de los campos; el resaltado equivale al clic en el nombre del campo de L_M2. *@
+@using KEM.Dominio.Metricas.ValoresPredeterminados
+<div class="captura">
+    <img src="@Url" alt="@Alt" loading="lazy" />
+    @foreach (var m in Marcas.Where(m => m.Ubicacion is not null && (!SoloResaltado || m.Id == Resaltado)))
+    {
+        var u = m.Ubicacion!;
+        <span @key="m.Id" class="campo-box @(m.Id == Resaltado ? "activa" : "")" title="@m.Nombre"
+              style="left:@P(u.X);top:@P(u.Y);width:@P(u.Ancho);height:@P(u.Alto)"></span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Url { get; set; } = "";
+    [Parameter, EditorRequired] public string Alt { get; set; } = "";
+    [Parameter] public IEnumerable<CampoEntrada> Marcas { get; set; } = [];
+    [Parameter] public string? Resaltado { get; set; }
+    /// <summary>Solo dibuja el campo resaltado (por defecto, como el prototipo).</summary>
+    [Parameter] public bool SoloResaltado { get; set; } = true;
+
+    private static string P(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+}

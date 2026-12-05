@@ -1,0 +1,706 @@
+@*
+    ULe-2-S · Valores predeterminados de entrada (prototipo L_M2), migrado a Blazor.
+    Etapas: 1 Inventario («Revisa los campos») · 2 Verificación («Verifica el llenado») · 3 Resultados (A-15).
+    Las reglas (etapas habilitadas, confirmación de capturas, A/B/X, «No aplica» si B = 0) viven en el Dominio;
+    la «Detección de etiquetas» es SIMULADA (adaptador reemplazable, sin OCR de terceros) y «Importar de IA» es
+    un pegado manual del evaluador (KEM no llama a ninguna IA).
+*@
+@using KEM.Dominio.Metricas.Comun
+@using KEM.Dominio.Metricas.ValoresPredeterminados
+@inherits FlujoProcedimientoBase<EvaluacionValoresPredeterminadosDto, AccionValoresPredeterminados>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">Indicaciones</button>
+    <button class="btn" type="button" disabled="@(Dto is null)" @onclick="() => dialogo = Dialogo.Reinicio">Reiniciar evaluación</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var (paso, nombre) = Pasos[i];
+            var numero = i + 1;
+            <button type="button" class="nav-item" disabled="@(!Permitido(paso))" aria-current="@(Dto?.Paso == paso ? "step" : null)"
+                    @onclick="() => NavegarAsync(paso, null)">
+                <span class="circle">@numero</span> @nombre
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    var alcance = e.Encabezado.Alcance;
+    @if (alcance is not null)
+    {
+        <p class="notice warn" role="status"><b>@(alcance.Ilustrativo ? "Datos de demostración." : "Recurso propuesto, autorizado para la demostración.")</b> @alcance.Etiqueta</p>
+        @if (alcance.ActualizacionDisponible)
+        {
+            <div class="notice warn" role="status">
+                <p>@(alcance.Aviso ?? "El alcance configurado cambió después de iniciar esta evaluación.")</p>
+                <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Alcance">Actualizar alcance</button>
+            </div>
+        }
+    }
+    <p class="muted">@e.Sistema@(e.Ejemplo ? " · Datos de ejemplo" : "")</p>
+    <p class="status error" role="alert">@Error</p>
+    <p class="status" role="status">@Aviso</p>
+
+    @switch (e.Paso)
+    {
+        case EvaluacionValoresPredeterminados.PasoInventario:
+            var pantalla = PantallaSel;
+            var captura = CapturaSel;
+            <section class="stage" aria-labelledby="@Id("h0")">
+                <div class="panel">
+                    <div class="proc-head">
+                        <div>
+                            <h2 id="@Id("h0")" tabindex="-1">Revisa los campos</h2>
+                            <p class="hint">@e.CapturasRevisadas de @e.CapturasTotales capturas revisadas · @e.PantallasConfirmadas de @e.Pantallas.Count pantallas confirmadas · @e.CamposTotales campos</p>
+                        </div>
+                        <div class="tools">
+                            <button class="btn" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Alcance">Importar alcance</button>
+                            <button class="btn primary" type="button" disabled="@(!Permitido(Verificacion) || Ocupado)" @onclick="() => NavegarAsync(Verificacion, null)">Ir a verificación →</button>
+                        </div>
+                    </div>
+                    <ProgressBar Valor="e.CapturasRevisadas" Maximo="Math.Max(1, e.CapturasTotales)" Etiqueta="Capturas revisadas" />
+
+                    @if (pantalla is null)
+                    {
+                        <p class="empty">Importa la lista priorizada del inventario de interfaces.</p>
+                    }
+                    else
+                    {
+                        <div class="proc-select proc-form">
+                            <div>
+                                <label class="field" for="@Id("selP")">Pantalla</label>
+                                <select id="@Id("selP")" @onchange="CambiarPantalla">
+                                    @foreach (var p in e.Pantallas)
+                                    {
+                                        <option value="@p.Id" selected="@(p.Id == pantalla.Id)">@(p.Confirmada ? "✓ " : "")@p.Nombre</option>
+                                    }
+                                </select>
+                            </div>
+                            @if (pantalla.Capturas.Count > 0)
+                            {
+                                <div>
+                                    <label class="field" for="@Id("selC")">Captura</label>
+                                    <select id="@Id("selC")" @onchange="CambiarCaptura">
+                                        @foreach (var c in pantalla.Capturas)
+                                        {
+                                            <option value="@c.Id" selected="@(c.Id == captura?.Id)">@(c.Revisada ? "✓ " : "")@c.Nombre</option>
+                                        }
+                                    </select>
+                                </div>
+                            }
+                            <div class="file-control">
+                                <InputFile id="@Id("addCap")" multiple accept="image/png,image/jpeg,image/webp" disabled="@Ocupado" OnChange="AgregarCapturasAsync" />
+                                <label class="btn file-trigger" for="@Id("addCap")">+ Añadir capturas</label>
+                            </div>
+                        </div>
+                        <p class="hint">@pantalla.Tarea · Frecuencia @pantalla.Frecuencia · Criticidad @pantalla.Criticidad · @pantalla.Capturas.Count(c => c.Revisada) de @pantalla.Capturas.Count en esta pantalla</p>
+
+                        @if (captura is null)
+                        {
+                            <p class="empty">Añade una captura para revisar los campos.</p>
+                        }
+                        else
+                        {
+                            var campos = pantalla.Campos.Where(f => f.CapturaId == captura.Id).ToList();
+                            var ultima = pantalla.Capturas.Count(c => !c.Revisada) == 1 && !captura.Revisada;
+                            var sinCampos = ultima && pantalla.Campos.Count == 0;
+                            <div class="proc-grid">
+                                <div>
+                                    <div class="table-wrap">
+                                        <table>
+                                            <thead><tr><th scope="col">Campo</th><th scope="col">Sección</th><th scope="col"><span class="sr-only">Editar</span></th></tr></thead>
+                                            <tbody>
+                                                @foreach (var f in campos)
+                                                {
+                                                    <tr @key="f.Id">
+                                                        <th scope="row"><button type="button" class="link-btn" aria-pressed="@(campoResaltado == f.Id ? "true" : "false")" @onclick="() => campoResaltado = f.Id">@f.Nombre</button></th>
+                                                        <td>@(f.Seccion.Length > 0 ? f.Seccion : "—")</td>
+                                                        <td><button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => AbrirCampo(f)">Editar</button></td>
+                                                    </tr>
+                                                }
+                                                @if (campos.Count == 0)
+                                                {
+                                                    <tr><td colspan="3" class="muted">Detecta las etiquetas o añade los campos.</td></tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="tools" style="margin-top:10px">
+                                        <button class="btn" type="button" disabled="@Ocupado" @onclick="DetectarAsync">Detectar etiquetas</button>
+                                        <button class="btn" type="button" disabled="@Ocupado" @onclick="AbrirImportar">Importar de IA</button>
+                                        <button class="btn" type="button" disabled="@Ocupado" @onclick="() => AbrirCampo(null)">+ Campo</button>
+                                    </div>
+                                    @if (e.DeteccionSimulada)
+                                    {
+                                        <p class="hint">«Detectar etiquetas» usa una detección simulada con datos de demostración: no se analiza la imagen ni se envía a terceros.</p>
+                                    }
+                                    <div class="actions" style="margin-top:12px">
+                                        <button class="btn primary" type="button" disabled="@(captura.Revisada || sinCampos || Ocupado)" @onclick="() => ConfirmarAsync(pantalla, captura)">
+                                            @(captura.Revisada ? (pantalla.Confirmada ? "Pantalla confirmada ✓" : "Captura revisada ✓") : (ultima ? "Confirmar pantalla" : "Confirmar captura"))
+                                        </button>
+                                    </div>
+                                    @if (sinCampos) { <p class="hint">Detecta las etiquetas o añade los campos.</p> }
+                                </div>
+                                <div>
+                                    <div class="captura-tools">
+                                        <span class="field">@captura.Nombre</span>
+                                        <span class="tools">
+                                            <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => AbrirCaptura(captura)">Editar</button>
+                                            <button class="btn compact" type="button" @onclick="() => AbrirAmpliar(captura, campoResaltado)">Ampliar</button>
+                                        </span>
+                                    </div>
+                                    <ImagenConMarcas Url="@UrlImagen(captura.Imagen)" Alt="@($"Captura {captura.Nombre} de {pantalla.Nombre}")"
+                                                     Marcas="campos" Resaltado="@campoResaltado" />
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </section>
+            break;
+
+        case EvaluacionValoresPredeterminados.PasoVerificacion:
+            var lista = Entradas;
+            var hEtapa = Id($"h{e.Paso}");
+            <section class="stage" aria-labelledby="@hEtapa">
+                <div class="panel">
+                    @if (lista.Count == 0)
+                    {
+                        <h2 id="@hEtapa" tabindex="-1">No hay campos para verificar</h2>
+                        <div class="actions">
+                            <button class="btn" type="button" @onclick="() => NavegarAsync(0, null)">← Inventario</button>
+                        </div>
+                    }
+                    else
+                    {
+                        // Campo actual; si no hay, el primero pendiente (o el primero).
+                        var indice = lista.FindIndex(x => x.Campo.Id == e.CampoActual);
+                        if (indice < 0) indice = Math.Max(0, lista.FindIndex(x => x.Campo.Respuesta is null));
+                        var (pa, ca) = lista[indice];
+                        var capturaCampo = pa.Capturas.FirstOrDefault(c => c.Id == ca.CapturaId);
+                        <div class="proc-head">
+                            <div>
+                                <h2 id="@hEtapa" tabindex="-1">Verifica el llenado</h2>
+                                <p class="hint">@e.CamposVerificados de @e.CamposTotales campos verificados · @(e.CamposTotales - e.CamposVerificados) pendientes · @e.CamposNoAplican no aplican</p>
+                            </div>
+                            <div class="proc-form" style="min-width:260px">
+                                <label class="field" for="@Id("selF")">Campo</label>
+                                <select id="@Id("selF")" @key="ca.Id" @onchange="ev => NavegarAsync(e.Paso, ev.Value?.ToString())">
+                                    @foreach (var (p, f) in lista)
+                                    {
+                                        <option value="@f.Id" selected="@(f.Id == ca.Id)">@(f.Respuesta is not null ? "✓ " : "")@p.Nombre · @f.Nombre</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <ProgressBar Valor="e.CamposVerificados" Maximo="Math.Max(1, e.CamposTotales)" Etiqueta="Campos verificados" />
+
+                        <div class="proc-grid" style="margin-top:14px">
+                            <div class="proc-form">
+                                <p class="eyebrow">@pa.Nombre@(capturaCampo is not null && pa.Capturas.Count > 1 ? " · " + capturaCampo.Nombre : "")@(ca.Seccion.Length > 0 ? " · " + ca.Seccion : "")</p>
+                                <h3>@ca.Nombre</h3>
+                                <fieldset @key="ca.Id">
+                                    <legend class="field">Al realizar la operación, ¿el campo aparece con un valor ya seleccionado o escrito?</legend>
+                                    <div class="stack">
+                                        @foreach (var (valor, texto) in Opciones)
+                                        {
+                                            <label class="choice" @key="valor">
+                                                <input type="radio" name="@Id("verif")" checked="@(ca.Respuesta == valor)" disabled="@Ocupado"
+                                                       @onchange="() => VerificarAsync(ca.Id, valor)" /> @texto
+                                            </label>
+                                        }
+                                    </div>
+                                    <p class="hint">Verifica antes de editar el campo. Los textos de ayuda y los datos guardados de otra operación quedan fuera.</p>
+                                </fieldset>
+                                <label class="field" for="@Id("obs")">Observación (opcional)</label>
+                                <textarea id="@Id("obs")" rows="3" maxlength="2000" placeholder="Qué valor apareció y cuándo" @key="@($"obs-{ca.Id}")"
+                                          value="@ca.Observacion" @onchange="ev => ObservarAsync(ca, ev.Value?.ToString())"></textarea>
+
+                                <div class="paste-zone" id="@Id("pegar")" tabindex="0" aria-describedby="@Id("pegarEstado")" style="margin-top:12px">
+                                    <p class="field" style="margin:0">Evidencia (opcional)</p>
+                                    <p class="hint" style="margin:2px 0 8px">Pega una captura (Ctrl+V) en este recuadro o súbela.</p>
+                                    <div class="tools">
+                                        <div class="file-control">
+                                            <InputFile id="@Id("evid")" accept="image/png,image/jpeg,image/webp" disabled="@Ocupado" OnChange="ev => AdjuntarEvidenciaAsync(ca.Id, ev)" />
+                                            <label class="btn file-trigger" for="@Id("evid")">Subir captura</label>
+                                        </div>
+                                        @if (ca.Evidencia is { } ev)
+                                        {
+                                            <a class="btn" href="@UrlImagen(ImagenRef.DeEvidencia(ev.Id))" target="_blank" rel="noopener">Ver evidencia</a>
+                                            <button class="btn danger" type="button" disabled="@Ocupado" @onclick="() => QuitarEvidenciaAsync(ca.Id)">Quitar</button>
+                                        }
+                                    </div>
+                                    @if (ca.Evidencia is { } ev2) { <p class="hint">@ev2.Nombre</p> }
+                                    <p class="status" role="status" id="@Id("pegarEstado")"></p>
+                                </div>
+                            </div>
+                            <div>
+                                @if (capturaCampo is not null)
+                                {
+                                    <div class="captura-tools">
+                                        <span class="field">@capturaCampo.Nombre</span>
+                                        <button class="btn compact" type="button" @onclick="() => AbrirAmpliar(capturaCampo, ca.Id)">Ver captura</button>
+                                    </div>
+                                    <ImagenConMarcas Url="@UrlImagen(capturaCampo.Imagen)" Alt="@($"Captura {capturaCampo.Nombre} de {pa.Nombre}")"
+                                                     Marcas="[ca]" Resaltado="@ca.Id" />
+                                }
+                            </div>
+                        </div>
+
+                        <div class="actions" style="margin-top:16px">
+                            @if (indice > 0)
+                            {
+                                <button class="btn" type="button" @onclick="() => NavegarAsync(e.Paso, lista[indice - 1].Campo.Id)">← Anterior</button>
+                            }
+                            else
+                            {
+                                <button class="btn" type="button" @onclick="() => NavegarAsync(0, null)">← Inventario</button>
+                            }
+                            @if (indice < lista.Count - 1)
+                            {
+                                <button class="btn primary" type="button" @onclick="() => NavegarAsync(e.Paso, lista[indice + 1].Campo.Id)">Siguiente →</button>
+                            }
+                            else
+                            {
+                                <button class="btn primary" type="button" disabled="@(!Permitido(3))" @onclick="() => NavegarAsync(3, null)">Ver resultado →</button>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+            break;
+
+        default:
+            var r = e.Resultado;
+            var todos = Entradas;
+            <section class="stage" aria-labelledby="@Id("h3")">
+                <div class="panel">
+                    <span id="@Id("h3")" tabindex="-1" class="sr-only">Resultados</span>
+                    <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(r?.Aplica)" Valor="@r?.Valor" Formula="X = A / B"
+                                  Sustitucion="@(r is null ? null : $"X = {r.A} / {r.B}")" Escala="Proporción de 0 % a 100 %; más alto es mejor."
+                                  MotivoNoAplica="B = 0: ningún campo requiere un valor predeterminado."
+                                  Variables="@([new("A · Campos con valor ya seleccionado o escrito", $"{r?.A ?? 0}"), new("B · Campos que requieren un valor predeterminado", $"{r?.B ?? 0}")])" />
+                    <p class="hint">A = campos respondidos «Sí». B = campos respondidos «Sí» o «No»; «No aplica» no cuenta.</p>
+
+                    <h3>Detalle por campo</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col">Pantalla y captura</th><th scope="col">Campo</th><th scope="col">¿Aparece con un valor?</th><th scope="col">Observación</th><th scope="col">Evidencia</th></tr></thead>
+                            <tbody>
+                                @foreach (var (p, f) in todos)
+                                {
+                                    var cap = p.Capturas.FirstOrDefault(c => c.Id == f.CapturaId);
+                                    <tr @key="f.Id">
+                                        <td>@p.Nombre@(cap is not null && p.Capturas.Count > 1 ? " · " + cap.Nombre : "")</td>
+                                        <th scope="row"><button type="button" class="link-btn" @onclick="() => NavegarAsync(Verificacion, f.Id)">@f.Nombre</button></th>
+                                        <td>@(f.Respuesta switch { RespuestaLlenado.Si => "Sí", RespuestaLlenado.No => "No", RespuestaLlenado.NoAplica => "No aplica", _ => "—" })</td>
+                                        <td class="observation">@(string.IsNullOrWhiteSpace(f.Observacion) ? "—" : f.Observacion)</td>
+                                        <td>
+                                            @if (f.Evidencia is { } evd)
+                                            {
+                                                <a href="@UrlImagen(ImagenRef.DeEvidencia(evd.Id))" target="_blank" rel="noopener">Ver evidencia</a>
+                                            }
+                                            else { <span>—</span> }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (r is { B: > 0 })
+                    {
+                        <h3>Distribución de B</h3>
+                        <div class="dist-bar" role="img" aria-label="@($"{r.A} con valor y {r.B - r.A} sin valor de {r.B} campos")">
+                            <span class="dist-a" style="width:@Ancho(r.A, r.B)"></span><span class="dist-b" style="width:@Ancho(r.B - r.A, r.B)"></span>
+                        </div>
+                        <div class="legend">
+                            <span><i class="dist-a"></i>A · Con valor: @r.A</span>
+                            <span><i class="dist-b"></i>B − A · Sin valor: @(r.B - r.A)</span>
+                        </div>
+                    }
+                </div>
+                <div class="actions">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(Verificacion, null)">← Verificación</button>
+                    @if (r is not null)
+                    {
+                        <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a>
+                    }
+                </div>
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Empezar en el inventario →</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Campo" OnCerrar="CerrarDialogo" Titulo="@(campoEditado is null ? "Añadir campo" : "Editar campo")" Clase="wide-dialog">
+    <form class="proc-form" @onsubmit="GuardarCampoAsync" @onsubmit:preventDefault>
+        <label class="field" for="@Id("fNom")">Campo</label>
+        <input id="@Id("fNom")" required maxlength="200" @bind="campoNombre" />
+        <label class="field" for="@Id("fSec")">Sección o pestaña</label>
+        <input id="@Id("fSec")" maxlength="200" list="@Id("secciones")" @bind="campoSeccion" />
+        <datalist id="@Id("secciones")">
+            @foreach (var s in PantallaSel?.Campos.Select(c => c.Seccion).Where(s => s.Length > 0).Distinct() ?? [])
+            {
+                <option value="@s"></option>
+            }
+        </datalist>
+        <p class="field">Ubicación en la captura (opcional)</p>
+        <p class="hint">Arrastra sobre la captura para marcar el campo.</p>
+        @if (CapturaSel is { } cm)
+        {
+            <div class="captura marcable" id="@Id("marcar")">
+                <img src="@UrlImagen(cm.Imagen)" alt="@($"Captura {cm.Nombre} para marcar el campo")" />
+            </div>
+            <button class="btn compact" type="button" style="margin-top:6px" @onclick="LimpiarMarcaAsync">Borrar ubicación</button>
+        }
+        <p class="status error" role="alert">@estadoDialogo</p>
+        <div class="actions">
+            @if (campoEditado is not null)
+            {
+                <button type="button" class="btn danger" disabled="@Ocupado" @onclick="QuitarCampoAsync">Quitar campo</button>
+            }
+            <button type="button" class="btn" @onclick="CerrarDialogo">Cancelar</button>
+            <button class="btn primary" type="submit" disabled="@Ocupado">Guardar</button>
+        </div>
+    </form>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Captura" OnCerrar="CerrarDialogo" Titulo="Editar captura">
+    <form class="proc-form" @onsubmit="GuardarCapturaAsync" @onsubmit:preventDefault>
+        <label class="field" for="@Id("cNom")">Nombre</label>
+        <input id="@Id("cNom")" required maxlength="200" @bind="capturaNombre" />
+        <p class="field" id="@Id("cRepl")">Reemplazar imagen</p>
+        <div class="file-control">
+            <InputFile id="@Id("cImg")" accept="image/png,image/jpeg,image/webp" OnChange="ElegirReemplazoAsync" aria-labelledby="@Id("cRepl")" />
+            <label class="btn file-trigger" for="@Id("cImg")">Elegir imagen</label>
+        </div>
+        @if (reemplazo is { } rp)
+        {
+            <p class="hint">@rp.Nombre · Se quitarán los campos y sus respuestas de la imagen anterior.</p>
+        }
+        <p class="status error" role="alert">@estadoDialogo</p>
+        <div class="actions">
+            <button type="button" class="btn danger" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.QuitarCaptura">Quitar captura</button>
+            <button type="button" class="btn" @onclick="CerrarDialogo">Cancelar</button>
+            <button class="btn primary" type="submit" disabled="@Ocupado">Guardar</button>
+        </div>
+    </form>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.QuitarCaptura" OnCerrar="CerrarDialogo" Titulo="Quitar captura">
+    <ChildContent><p>¿Quitar la captura «@CapturaSel?.Nombre»? Se quitarán sus campos y respuestas.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="CerrarDialogo">Cancelar</button>
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="QuitarCapturaAsync">Quitar captura</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Importar" OnCerrar="CerrarDialogo" Titulo="Importar campos de IA">
+    <form class="proc-form" @onsubmit="ImportarAsync" @onsubmit:preventDefault>
+        <p class="muted">Adjunta la captura a tu asistente de IA y pega aquí el JSON que devuelva.</p>
+        <label class="field" for="@Id("prompt")">Instrucción para la IA</label>
+        <textarea id="@Id("prompt")" rows="4" readonly>@InstruccionIa</textarea>
+        <label class="field" for="@Id("json")">Campos en JSON</label>
+        <textarea id="@Id("json")" rows="6" required placeholder='[{"name":"Placa","group":"Datos del vehículo","box":null}]' @bind="importarJson"></textarea>
+        <p class="hint">KEM no envía la captura a ningún servicio: solo procesa el JSON que pegues.</p>
+        <p class="status error" role="alert">@estadoDialogo</p>
+        <div class="actions">
+            <button type="button" class="btn" @onclick="CerrarDialogo">Cancelar</button>
+            <button class="btn primary" type="submit" disabled="@Ocupado">Importar</button>
+        </div>
+    </form>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Ampliar" OnCerrar="CerrarDialogo" Titulo="@(ampliada?.Nombre ?? "Captura")" Clase="wide-dialog">
+    @if (ampliada is not null)
+    {
+        var marcas = Dto?.Pantallas.SelectMany(p => p.Campos).Where(f => f.CapturaId == ampliada.Id).ToList() ?? [];
+        <ImagenConMarcas Url="@UrlImagen(ampliada.Imagen)" Alt="@($"Captura {ampliada.Nombre} ampliada")" Marcas="marcas" Resaltado="@ampliadaCampo" />
+    }
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Alcance" OnCerrar="CerrarDialogo" Titulo="Importar alcance">
+    <ChildContent>
+        <p>Se cargará el alcance configurado en los datos de demostración (pantallas, capturas y campos). Las respuestas, observaciones, evidencias y capturas añadidas en esta evaluación se reemplazarán.</p>
+        <p class="hint">Reinicio controlado: solo afecta a esta métrica de esta ejecución.</p>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="CerrarDialogo">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="CargarAlcanceAsync">Importar alcance</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Reinicio" OnCerrar="CerrarDialogo" Titulo="¿Reiniciar la evaluación?">
+    <ChildContent><p>Se borrarán las respuestas, observaciones y evidencias. El inventario de campos se conserva y las capturas vuelven a quedar pendientes de revisión.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="CerrarDialogo">Cancelar</button>
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="ReiniciarAsync">Reiniciar</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private const int Verificacion = EvaluacionValoresPredeterminados.PasoVerificacion;
+
+    private static readonly (int Paso, string Nombre)[] Pasos =
+        [(EvaluacionValoresPredeterminados.PasoInventario, "Inventario"), (Verificacion, "Verificación"), (EvaluacionValoresPredeterminados.PasoResultados, "Resultados")];
+
+    private static readonly (RespuestaLlenado Valor, string Texto)[] Opciones =
+    [
+        (RespuestaLlenado.Si, "Sí"),
+        (RespuestaLlenado.No, "No"),
+        (RespuestaLlenado.NoAplica, "No aplica (para campos que no requieren valores predeterminados)"),
+    ];
+
+    // Texto literal de la instrucción fija del prototipo L_M2 (el evaluador la usa con su propio asistente).
+    private const string InstruccionIa = "Identifica los campos de entrada editables o seleccionables visibles en esta captura. Para cada uno, devuelve name (etiqueta), group (sección o pestaña visible, o cadena vacía) y box (izquierda, arriba, ancho, alto en porcentajes de la imagen, o null). Devuelve solo un arreglo JSON. Excluye botones, títulos, columnas de solo lectura y campos que no se vean.";
+
+    private enum Dialogo { Ninguno, Campo, Captura, QuitarCaptura, Importar, Ampliar, Alcance, Reinicio }
+
+    private Dialogo dialogo;
+    private string? pantallaId, capturaId, campoResaltado;
+    private CampoEntrada? campoEditado;
+    private string campoNombre = "", campoSeccion = "", capturaNombre = "", importarJson = "";
+    private (byte[] Contenido, string Nombre)? reemplazo;
+    private CapturaPantalla? ampliada;
+    private string? ampliadaCampo, estadoDialogo;
+    private bool iniciarMarcado, enfocar;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionValoresPredeterminadosDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionValoresPredeterminadosDto dto) => dto.IndicacionesVistas;
+    protected override AccionValoresPredeterminados AccionIndicacionesVistas() => new VpIndicacionesVistas();
+    protected override string? MensajeDe(EvaluacionValoresPredeterminadosDto dto) => dto.Mensaje;
+
+    protected override void ReiniciarEstadoLocal()
+    {
+        dialogo = Dialogo.Ninguno;
+        pantallaId = capturaId = campoResaltado = null;
+        campoEditado = null;
+        reemplazo = null;
+        ampliada = null;
+        estadoDialogo = null;
+    }
+
+    private bool Permitido(int paso) => Dto is not null && paso < Dto.PasosPermitidos.Count && Dto.PasosPermitidos[paso];
+
+    private PantallaEntrada? PantallaSel => Dto?.Pantallas.FirstOrDefault(p => p.Id == pantallaId) ?? Dto?.Pantallas.FirstOrDefault();
+
+    private CapturaPantalla? CapturaSel => PantallaSel is { } p ? p.Capturas.FirstOrDefault(c => c.Id == capturaId) ?? p.Capturas.FirstOrDefault() : null;
+
+    private List<(PantallaEntrada Pantalla, CampoEntrada Campo)> Entradas =>
+        Dto?.Pantallas.SelectMany(p => p.Capturas.SelectMany(c => p.Campos.Where(f => f.CapturaId == c.Id).Select(f => (p, f)))).ToList() ?? [];
+
+    private static string Ancho(int parte, int total) =>
+        (total <= 0 ? 0 : parte * 100m / total).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (iniciarMarcado && dialogo == Dialogo.Campo)
+            {
+                iniciarMarcado = false;
+                var u = campoEditado?.Ubicacion;
+                await JS.InvokeVoidAsync("kemMarcado.iniciar", Id("marcar"), u is null ? null : new[] { u.X, u.Y, u.Ancho, u.Alto });
+            }
+            if (Dto?.Paso == EvaluacionValoresPredeterminados.PasoVerificacion)
+                await JS.InvokeVoidAsync("kemPegado", Id("pegar"), Id("evid"), Id("pegarEstado"));
+            if (enfocar && Dto is not null)
+            {
+                enfocar = false;
+                await JS.InvokeVoidAsync("kemEnfocar", Id($"h{Dto.Paso}"));
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+
+    private async Task NavegarAsync(int paso, string? campoId)
+    {
+        if (!Permitido(paso)) return;
+        var cambiaEtapa = Dto?.Paso != paso;
+        if (await EjecutarAsync(new VpNavegar(paso, campoId)) && cambiaEtapa) enfocar = true;
+    }
+
+    private void CambiarPantalla(ChangeEventArgs ev)
+    {
+        pantallaId = ev.Value?.ToString();
+        capturaId = null;
+        campoResaltado = null;
+    }
+
+    private void CambiarCaptura(ChangeEventArgs ev)
+    {
+        capturaId = ev.Value?.ToString();
+        campoResaltado = null;
+    }
+
+    private async Task AgregarCapturasAsync(InputFileChangeEventArgs ev)
+    {
+        if (PantallaSel is not { } p) return;
+        var id = p.Id;
+        foreach (var archivo in ev.GetMultipleFiles(20))
+        {
+            var leido = await LeerImagenAsync(archivo);
+            if (leido is not { } l) return;
+            if (!await EjecutarConImagenAsync(new VpAgregarCaptura(id, null), l.Contenido, l.Nombre)) return;
+        }
+        pantallaId = id;
+        capturaId = Dto?.Pantallas.FirstOrDefault(x => x.Id == id)?.Capturas.LastOrDefault()?.Id;
+    }
+
+    private async Task DetectarAsync()
+    {
+        if (PantallaSel is { } p && CapturaSel is { } c) await EjecutarAsync(new VpDetectarEtiquetas(p.Id, c.Id));
+    }
+
+    // Tras confirmar, pasa a la siguiente captura pendiente de la pantalla o a la siguiente pantalla sin confirmar.
+    private async Task ConfirmarAsync(PantallaEntrada pantalla, CapturaPantalla captura)
+    {
+        if (!await EjecutarAsync(new VpConfirmarCaptura(pantalla.Id, captura.Id)) || Dto is null) return;
+        var p = Dto.Pantallas.FirstOrDefault(x => x.Id == pantalla.Id);
+        var pendiente = p?.Capturas.FirstOrDefault(c => !c.Revisada);
+        if (pendiente is not null) { capturaId = pendiente.Id; campoResaltado = null; return; }
+        var siguiente = Dto.Pantallas.FirstOrDefault(x => !x.Confirmada);
+        if (siguiente is not null)
+        {
+            pantallaId = siguiente.Id;
+            capturaId = siguiente.Capturas.FirstOrDefault(c => !c.Revisada)?.Id;
+            campoResaltado = null;
+        }
+    }
+
+    private void AbrirCampo(CampoEntrada? campo)
+    {
+        campoEditado = campo;
+        campoNombre = campo?.Nombre ?? "";
+        campoSeccion = campo?.Seccion ?? "";
+        estadoDialogo = null;
+        dialogo = Dialogo.Campo;
+        iniciarMarcado = true;
+    }
+
+    private async Task LimpiarMarcaAsync()
+    {
+        try { await JS.InvokeVoidAsync("kemMarcado.limpiar", Id("marcar")); }
+        catch (JSException) { }
+    }
+
+    private async Task GuardarCampoAsync()
+    {
+        if (PantallaSel is not { } p || CapturaSel is not { } c) return;
+        double[]? caja = null;
+        try { caja = await JS.InvokeAsync<double[]?>("kemMarcado.leer", Id("marcar")); }
+        catch (JSException) { }
+        AccionValoresPredeterminados accion = campoEditado is null
+            ? new VpAgregarCampo(p.Id, c.Id, campoNombre, campoSeccion, caja)
+            : new VpEditarCampo(campoEditado.Id, campoNombre, campoSeccion, caja);
+        if (await EjecutarAsync(accion, m => estadoDialogo = m)) CerrarDialogo();
+    }
+
+    private async Task QuitarCampoAsync()
+    {
+        if (campoEditado is null) return;
+        if (await EjecutarAsync(new VpQuitarCampo(campoEditado.Id), m => estadoDialogo = m)) CerrarDialogo();
+    }
+
+    private void AbrirCaptura(CapturaPantalla c)
+    {
+        capturaId = c.Id;
+        capturaNombre = c.Nombre;
+        reemplazo = null;
+        estadoDialogo = null;
+        dialogo = Dialogo.Captura;
+    }
+
+    private async Task ElegirReemplazoAsync(InputFileChangeEventArgs ev) => reemplazo = await LeerImagenAsync(ev.File);
+
+    private async Task GuardarCapturaAsync()
+    {
+        if (PantallaSel is not { } p || CapturaSel is not { } c) return;
+        var accion = new VpEditarCaptura(p.Id, c.Id, capturaNombre);
+        var ok = reemplazo is { } r
+            ? await EjecutarConImagenAsync(accion, r.Contenido, r.Nombre, m => estadoDialogo = m)
+            : await EjecutarAsync(accion, m => estadoDialogo = m);
+        if (ok) CerrarDialogo();
+    }
+
+    private async Task QuitarCapturaAsync()
+    {
+        if (PantallaSel is not { } p || CapturaSel is not { } c) return;
+        if (await EjecutarAsync(new VpQuitarCaptura(p.Id, c.Id))) { capturaId = null; CerrarDialogo(); }
+    }
+
+    private void AbrirImportar()
+    {
+        importarJson = "";
+        estadoDialogo = null;
+        dialogo = Dialogo.Importar;
+    }
+
+    private async Task ImportarAsync()
+    {
+        if (PantallaSel is not { } p || CapturaSel is not { } c) return;
+        if (await EjecutarAsync(new VpImportarCampos(p.Id, c.Id, importarJson), m => estadoDialogo = m)) CerrarDialogo();
+    }
+
+    private void AbrirAmpliar(CapturaPantalla c, string? campoId)
+    {
+        ampliada = c;
+        ampliadaCampo = campoId;
+        dialogo = Dialogo.Ampliar;
+    }
+
+    private Task VerificarAsync(string campoId, RespuestaLlenado respuesta) => EjecutarAsync(new VpVerificar(campoId, respuesta));
+
+    private async Task ObservarAsync(CampoEntrada campo, string? texto)
+    {
+        if ((texto ?? "").Trim() == campo.Observacion) return;
+        await EjecutarAsync(new VpObservar(campo.Id, texto));
+    }
+
+    private async Task AdjuntarEvidenciaAsync(string campoId, InputFileChangeEventArgs ev)
+    {
+        var leido = await LeerImagenAsync(ev.File);
+        if (leido is { } l) await EjecutarConImagenAsync(new VpAdjuntarEvidencia(campoId, l.Nombre), l.Contenido, l.Nombre);
+    }
+
+    private Task QuitarEvidenciaAsync(string campoId) => EjecutarAsync(new VpQuitarEvidencia(campoId));
+
+    private async Task CargarAlcanceAsync()
+    {
+        if (await EjecutarAsync(new VpCargarAlcance())) { ReiniciarEstadoLocal(); enfocar = true; }
+        else CerrarDialogo(); // el motivo del fallo queda visible en la página
+    }
+
+    private async Task ReiniciarAsync()
+    {
+        if (await EjecutarAsync(new VpReiniciar())) { ReiniciarEstadoLocal(); enfocar = true; }
+    }
+
+    private void CerrarDialogo()
+    {
+        dialogo = Dialogo.Ninguno;
+        estadoDialogo = null;
+        reemplazo = null;
+    }
+}

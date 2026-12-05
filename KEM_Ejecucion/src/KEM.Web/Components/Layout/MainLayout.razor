@@ -1,0 +1,32 @@
+@inherits LayoutComponentBase
+
+@* Estructura de L_M1/AR_M1: barra lateral fija (.sidebar) + topbar con breadcrumb + .wrap. *@
+<a class="sr-only" href="#contenido">Saltar al contenido</a>
+<aside class="sidebar">
+    <a class="brand" href="/"><span class="logo" aria-hidden="true">K</span>KEM</a>
+    <div class="brand-sub" title="@IdentidadKem.Descripcion">KEY EVALUATION MODEL</div>
+    <div class="nav-label">FASE DE EJECUCIÓN</div>
+    <SectionOutlet SectionName="@Secciones.Navegacion" />
+    <SectionOutlet SectionName="@Secciones.NavegacionMetrica" />
+    <div class="sidebar-bottom">
+        <span>USABILIDAD</span><br />
+        <SectionOutlet SectionName="@Secciones.PieLateral" />
+    </div>
+</aside>
+<main class="main">
+    <header class="topbar">
+        <nav class="breadcrumb" aria-label="Ruta de navegación">
+            <SectionOutlet SectionName="@Secciones.Breadcrumb" />
+        </nav>
+        <div class="tools">
+            <SectionOutlet SectionName="@Secciones.Herramientas" />
+        </div>
+    </header>
+    <div class="wrap" id="contenido">
+        @Body
+    </div>
+</main>
+
+<div id="blazor-error-ui" role="alert" class="notice error" style="display:none;position:fixed;bottom:16px;right:16px;z-index:60">
+    Ocurrió un error inesperado. <a href="" class="reload">Recargar</a>
+</div>

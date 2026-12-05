@@ -1,0 +1,186 @@
+{
+  "metrica": "UOp-7-S",
+  "etiqueta": "Capturas reales y estructuras visibles identificadas previamente",
+  "ilustrativo": false,
+  "sintetico": false,
+  "sistema": "SIGES – Flota Vehicular",
+  "pantallas": [
+    {
+      "id": "P01",
+      "nombre": "Registro de vehículo",
+      "tarea": "Registrar vehículo",
+      "frecuencia": "Media",
+      "criticidad": "Media",
+      "captura": "registro-vehiculo.png"
+    },
+    {
+      "id": "P02",
+      "nombre": "Registro de mantenimiento correctivo",
+      "tarea": "Registrar mantenimiento correctivo",
+      "frecuencia": "Media",
+      "criticidad": "Media",
+      "captura": "registro-mantenimiento.png"
+    },
+    {
+      "id": "P03",
+      "nombre": "Registro de catálogo",
+      "tarea": "Registrar catálogo",
+      "frecuencia": "Media",
+      "criticidad": "Media",
+      "captura": "registro-catalogo.png"
+    },
+    {
+      "id": "P04",
+      "nombre": "Registro de SOAT",
+      "tarea": "Registrar SOAT",
+      "frecuencia": "Media",
+      "criticidad": "Media",
+      "captura": "registro-soat.png"
+    }
+  ],
+  "estructuras": [
+    {
+      "id": "E01",
+      "pantalla": "P01",
+      "nombre": "Datos generales",
+      "tipo": "Sección",
+      "perteneceA": "Registro de vehículo",
+      "ubicacion": [
+        5.5944,
+        17.9006,
+        66.4336,
+        37.5691
+      ]
+    },
+    {
+      "id": "E02",
+      "pantalla": "P01",
+      "nombre": "Características",
+      "tipo": "Sección",
+      "perteneceA": "Registro de vehículo",
+      "ubicacion": [
+        5.5944,
+        59.4475,
+        66.4336,
+        21.2155
+      ]
+    },
+    {
+      "id": "E03",
+      "pantalla": "P02",
+      "nombre": "Datos del vehículo",
+      "tipo": "Sección",
+      "perteneceA": "Registro de mantenimiento correctivo",
+      "ubicacion": [
+        6.3884,
+        17.8295,
+        65.5914,
+        40.0886
+      ]
+    },
+    {
+      "id": "E04",
+      "pantalla": "P02",
+      "nombre": "Tipo de mantenimiento",
+      "tipo": "Sección",
+      "perteneceA": "Registro de mantenimiento correctivo",
+      "ubicacion": [
+        8.0961,
+        63.0122,
+        63.7571,
+        9.3023
+      ]
+    },
+    {
+      "id": "E05",
+      "pantalla": "P02",
+      "nombre": "Detalles del mantenimiento",
+      "tipo": "Sección",
+      "perteneceA": "Registro de mantenimiento correctivo",
+      "ubicacion": [
+        6.3884,
+        76.0797,
+        65.5914,
+        6.9767
+      ]
+    },
+    {
+      "id": "E06",
+      "pantalla": "P03",
+      "nombre": "Datos de catálogo",
+      "tipo": "Sección",
+      "perteneceA": "Registro de catálogo",
+      "ubicacion": [
+        6.7114,
+        11.1695,
+        81.9631,
+        54.1393
+      ]
+    },
+    {
+      "id": "E07",
+      "pantalla": "P03",
+      "nombre": "Clasificador",
+      "tipo": "Subsección",
+      "perteneceA": "Datos de catálogo",
+      "ubicacion": [
+        7.802,
+        27.4639,
+        12.2483,
+        19.4481
+      ]
+    },
+    {
+      "id": "E08",
+      "pantalla": "P03",
+      "nombre": "Actividades",
+      "tipo": "Sección",
+      "perteneceA": "Registro de catálogo",
+      "ubicacion": [
+        6.7114,
+        69.6452,
+        81.9631,
+        17.7398
+      ]
+    },
+    {
+      "id": "E09",
+      "pantalla": "P04",
+      "nombre": "Datos del vehículo asegurado",
+      "tipo": "Sección",
+      "perteneceA": "Registro de SOAT",
+      "ubicacion": [
+        6.5779,
+        10.105,
+        86.428,
+        45.0131
+      ]
+    },
+    {
+      "id": "E10",
+      "pantalla": "P04",
+      "nombre": "Proveedor",
+      "tipo": "Sección",
+      "perteneceA": "Registro de SOAT",
+      "ubicacion": [
+        6.5779,
+        59.8425,
+        86.428,
+        15.6168
+      ]
+    },
+    {
+      "id": "E11",
+      "pantalla": "P04",
+      "nombre": "Datos de la póliza",
+      "tipo": "Sección",
+      "perteneceA": "Registro de SOAT",
+      "ubicacion": [
+        6.5779,
+        81.6273,
+        86.428,
+        6.2992
+      ]
+    }
+  ]
+}

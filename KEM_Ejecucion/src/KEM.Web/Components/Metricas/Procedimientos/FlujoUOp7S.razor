@@ -1,0 +1,489 @@
+@*
+    UOp-7-S · Understandable categorization of information (prototipo M7), migrado a Blazor.
+    Etapas: 1 Estructuras · 2 Evaluación · 3 Resultados. Las estructuras y sus zonas las define el evaluador o el alcance
+    configurado (datos-demostracion/UOp-7-S); no hay clasificación automática. Ficha CSV KEM_Categorizacion_Ficha.csv.
+*@
+@using KEM.Dominio.Metricas.Categorizacion
+@using KEM.Dominio.Metricas.Comun
+@inherits FlujoProcedimientoBase<EvaluacionCategorizacionDto, AccionCategorizacion>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">Indicaciones</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Pasos">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var paso = i;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)"
+                    disabled="@(Dto is null || (paso == 2 && Dto.Resultado is null))" @onclick="() => NavegarAsync(paso, null)">
+                <span class="circle">@(paso + 1)</span> @Pasos[paso]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    @if (e.Sistema.Length > 0) { <p class="muted">@e.Sistema</p> }
+    <p class="status error" role="alert">@Error</p>
+    <p class="status" role="status">@aviso</p>
+
+    @switch (e.Paso)
+    {
+        case EvaluacionCategorizacion.PasoEstructuras:
+            <section class="stage" aria-labelledby="@Id("h0")">
+                <h2 id="@Id("h0")" class="sr-only" tabindex="-1">Estructuras</h2>
+                <div class="panel proc-head">
+                    <div><b>@e.Pantallas.Count pantalla@(e.Pantallas.Count == 1 ? "" : "s")</b><span class="muted"> · @e.B estructuras</span></div>
+                    <span class="tools">
+                        <button class="btn" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Cargar">Cargar alcance</button>
+                        <button class="btn" type="button" disabled="@Ocupado" @onclick="() => AbrirPantalla(null)">Añadir pantalla</button>
+                        <button class="btn primary" type="button" disabled="@(Ocupado || e.B == 0)" @onclick="() => NavegarAsync(1, null)">Iniciar evaluación →</button>
+                    </span>
+                </div>
+                @foreach (var s in e.Pantallas)
+                {
+                    <div class="panel" @key="s.Id">
+                        <div class="proc-head">
+                            <div><h3>@s.Nombre</h3><p class="hint">@s.Tarea</p></div>
+                            <span class="tools"><span class="chip">Frecuencia @s.Frecuencia.ToLowerInvariant()</span><span class="chip">Criticidad @s.Criticidad.ToLowerInvariant()</span></span>
+                        </div>
+                        <div class="ca-inventory">
+                            <div>
+                                @if (s.Captura is not null)
+                                {
+                                    var sel = e.Estructuras.FirstOrDefault(x => x.Id == resaltada && x.Pantalla == s.Id);
+                                    @if (sel is not null) { <div style="margin-bottom:10px">@Captura(sel, s)</div> }
+                                    else { <img class="ca-inventory-img" src="@UrlImagen(s.Captura)" alt="@s.Nombre" /> }
+                                }
+                                <button class="btn" type="button" disabled="@Ocupado" @onclick="() => AbrirPantalla(s)">Editar pantalla</button>
+                            </div>
+                            <div>
+                                <div class="table-wrap">
+                                    <table>
+                                        <thead><tr><th scope="col">Estructura</th><th scope="col">Tipo / pertenece a</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead>
+                                        <tbody>
+                                            @foreach (var x in e.Estructuras.Where(x => x.Pantalla == s.Id))
+                                            {
+                                                <tr @key="x.Id" class="@(x.Id == resaltada ? "row-selected" : "")">
+                                                    <td><button class="link-btn" type="button" aria-pressed="@(x.Id == resaltada)" title="Resaltar en la captura"
+                                                                @onclick="() => resaltada = resaltada == x.Id ? null : x.Id"><b>@x.Nombre</b></button></td>
+                                                    <td>@x.Tipo<div class="hint">@x.PerteneceA</div></td>
+                                                    <td><button class="link-btn" type="button" disabled="@Ocupado" @onclick="() => AbrirEstructura(x, s)">Editar</button></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <button class="btn" type="button" style="margin-top:14px" disabled="@Ocupado" @onclick="() => AbrirEstructura(null, s)">+ Añadir estructura</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+                <div class="actions proc-footer">
+                    <span class="hint">Las pantallas conservan la prioridad del alcance.</span>
+                    <button class="btn danger" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Vaciar">Vaciar inventario</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionCategorizacion.PasoEvaluacion:
+            var i = Math.Clamp(e.Indice, 0, Math.Max(0, e.B - 1));
+            var x0 = e.Estructuras[i];
+            var p0 = PantallaDe(x0);
+            <section class="stage" aria-labelledby="@Id("h1")">
+                <div class="panel">
+                    <div class="proc-head">
+                        <div>
+                            <span class="eyebrow">@p0?.Nombre / @x0.PerteneceA</span>
+                            <h2 id="@Id("h1")" tabindex="-1">@x0.Nombre</h2>
+                            <span class="chip">@x0.Tipo</span>
+                        </div>
+                        <span class="hint">@e.Respondidas de @e.B completas</span>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-label="Estructuras completas" aria-valuenow="@e.Respondidas" aria-valuemin="0" aria-valuemax="@e.B">
+                        <div class="progress-fill" style="width:@Ancho(e.Respondidas, e.B)"></div>
+                    </div>
+                    <div class="ca-review">
+                        <div>
+                            <div class="captura-tools"><span class="hint">@p0?.Tarea</span><button class="link-btn" type="button" @onclick="() => dialogo = Dialogo.Ampliar">Ampliar captura</button></div>
+                            @Captura(x0, p0)
+                        </div>
+                        <div class="ca-questions" @key="x0.Id">
+                            @foreach (var (pregunta, texto, valor) in Preguntas(x0))
+                            {
+                                var pq = pregunta;
+                                <fieldset class="question">
+                                    <legend><h3>@texto</h3></legend>
+                                    <div class="binary">
+                                        @foreach (var v in new[] { true, false })
+                                        {
+                                            var val = v;
+                                            <label class="choice">
+                                                <input type="radio" name="@Id("q-" + pq)" checked="@(valor == val)" disabled="@Ocupado"
+                                                       @onchange="() => EjecutarAsync(new CaResponder(x0.Id, pq, val))" />
+                                                <span>@(val ? "Sí" : "No")</span>
+                                            </label>
+                                        }
+                                    </div>
+                                </fieldset>
+                            }
+                            <div class="proc-form">
+                                <label for="@Id("obs")">Observación (opcional)</label>
+                                <textarea id="@Id("obs")" rows="3" maxlength="3000" placeholder="Escribe una observación" value="@x0.Observacion"
+                                          @onchange="ev => ObservarAsync(x0, Txt(ev))"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="filmstrip" aria-label="Ir a una estructura" style="margin-top:14px">
+                        @for (var k = 0; k < e.Estructuras.Count; k++)
+                        {
+                            var idx = k;
+                            var q = e.Estructuras[k];
+                            var hecha = EvaluacionCategorizacion.Respondida(q);
+                            <button type="button" class="@((idx == i ? "current " : "") + (hecha ? "answered" : ""))"
+                                    title="@($"{q.Nombre} · {(hecha ? "Completa" : "Pendiente")}")" aria-label="@($"{idx + 1}. {q.Nombre}")"
+                                    aria-current="@(idx == i ? "true" : null)" @onclick="() => NavegarAsync(1, idx)">@(idx + 1)</button>
+                        }
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" disabled="@(i == 0 || Ocupado)" @onclick="() => NavegarAsync(1, i - 1)">← Anterior</button>
+                    <span class="tools">
+                        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Reiniciar">Reiniciar respuestas</button>
+                        @if (i < e.B - 1)
+                        {
+                            <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => NavegarAsync(1, i + 1)">Siguiente →</button>
+                        }
+                        else
+                        {
+                            <button class="btn primary" type="button" disabled="@(Ocupado || e.Resultado is null)" @onclick="() => NavegarAsync(2, null)">Ver resultado →</button>
+                        }
+                    </span>
+                </div>
+            </section>
+            break;
+
+        default:
+            var r = e.Resultado;
+            <section class="stage" aria-labelledby="@Id("h2")">
+                <h2 id="@Id("h2")" class="sr-only" tabindex="-1">Resultados</h2>
+                <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(r?.Aplica)" Valor="@r?.Valor" Formula="X = A / B"
+                              Sustitucion="@($"X = {e.A} / {e.B}")" Escala="Proporción de 0 % a 100 %; más alto es mejor."
+                              Variables="@([new("A · Familiar y conveniente", $"{e.A}"), new("B · Total de estructuras", $"{e.B}"), new("Respondidas", $"{e.Respondidas} / {e.B}")])" />
+                <div class="panel">
+                    <div class="proc-head">
+                        <h3>Detalle de evaluación</h3>
+                        @if (r is not null) { <a class="btn" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a> }
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col">Pantalla / estructura</th><th scope="col">Familiar</th><th scope="col">Conveniente</th><th scope="col">A</th><th scope="col">B</th><th scope="col">Observación</th></tr></thead>
+                            <tbody>
+                                @for (var k = 0; k < e.Estructuras.Count; k++)
+                                {
+                                    var idx = k;
+                                    var x = e.Estructuras[k];
+                                    <tr>
+                                        <td><button class="link-btn" type="button" @onclick="() => NavegarAsync(1, idx)">@x.Nombre</button><div class="hint">@PantallaDe(x)?.Nombre · @x.PerteneceA</div></td>
+                                        <td>@SiNo(x.Familiar)</td>
+                                        <td>@SiNo(x.Conveniente)</td>
+                                        <td>@(EvaluacionCategorizacion.CuentaEnA(x) ? "1" : "0")</td>
+                                        <td>1</td>
+                                        <td class="pre-wrap">@(x.Observacion.Length > 0 ? x.Observacion : "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <details class="panel">
+                    <summary><b>Criterio de cálculo</b></summary>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col">Familiar</th><th scope="col">Conveniente</th><th scope="col">Cuenta para A</th><th scope="col">Cuenta para B</th></tr></thead>
+                            <tbody>
+                                <tr><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+                                <tr><td>Sí</td><td>No</td><td>No</td><td>Sí</td></tr>
+                                <tr><td>No</td><td>Sí</td><td>No</td><td>Sí</td></tr>
+                                <tr><td>No</td><td>No</td><td>No</td><td>Sí</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(1, null)">← Revisar respuestas</button>
+                    <button class="btn danger" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.Reiniciar">Reiniciar respuestas</button>
+                </div>
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Comenzar</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Ampliar" OnCerrar="Cerrar" Titulo="@(Actual?.Nombre ?? "Captura")" Clase="wide-dialog">
+    @if (Actual is { } xa) { @Captura(xa, PantallaDe(xa)) }
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Estructura" OnCerrar="Cerrar" Titulo="@(estructura is null ? "Añadir estructura" : "Editar estructura")">
+    <ChildContent>
+        <form id="@Id("fEst")" class="proc-form form-grid" @onsubmit="GuardarEstructuraAsync">
+            <div class="span2"><label for="@Id("eNom")">Nombre</label><input id="@Id("eNom")" type="text" maxlength="200" required @bind="fNombre" /></div>
+            <div>
+                <label for="@Id("eTip")">Tipo</label>
+                <select id="@Id("eTip")" @onchange="ev => fTipo = Txt(ev)">
+                    @foreach (var t in EvaluacionCategorizacion.Tipos) { <option value="@t" selected="@(t == fTipo)">@t</option> }
+                </select>
+            </div>
+            <div><label for="@Id("ePad")">Pertenece a</label><input id="@Id("ePad")" type="text" maxlength="200" required @bind="fPadre" /></div>
+            <div class="span2">
+                <p class="field">Ubicación en la captura</p>
+                @if (pantallaEdicion?.Captura is { } cap)
+                {
+                    <div class="captura marcable" id="@Id("marcar")">
+                        <img src="@UrlImagen(cap)" alt="Seleccionar ubicación" />
+                    </div>
+                }
+                <p class="hint" style="margin-top:8px">Arrastra sobre la captura para marcar la estructura.</p>
+            </div>
+            <p class="status error span2" role="alert">@errorDialogo</p>
+        </form>
+    </ChildContent>
+    <Pie>
+        @if (estructura is not null) { <button class="btn danger" type="button" disabled="@Ocupado" @onclick="() => dialogo = Dialogo.EliminarEstructura">Eliminar</button> }
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="submit" form="@Id("fEst")" disabled="@Ocupado">Guardar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Pantalla" OnCerrar="Cerrar" Titulo="Editar pantalla">
+    <ChildContent>
+        <form id="@Id("fPan")" class="proc-form form-grid" @onsubmit="GuardarPantallaAsync">
+            <div class="span2"><label for="@Id("pNom")">Pantalla</label><input id="@Id("pNom")" type="text" maxlength="200" required @bind="fPantalla" /></div>
+            <div class="span2"><label for="@Id("pTar")">Tarea</label><input id="@Id("pTar")" type="text" maxlength="200" required @bind="fTarea" /></div>
+            <div class="span2">
+                <label for="@Id("pImg")">Reemplazar captura</label>
+                <InputFile id="@Id("pImg")" accept="image/png,image/jpeg,image/webp" OnChange="ElegirCapturaAsync" />
+                @if (fCaptura is not null) { <p class="hint">Nueva captura: @fCaptura.Value.Nombre</p> }
+                else if (pantallaEdicion?.Captura is { } actual) { <img class="preview-upload" src="@UrlImagen(actual)" alt="Captura" /> }
+            </div>
+            <p class="status error span2" role="alert">@errorDialogo</p>
+        </form>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="submit" form="@Id("fPan")" disabled="@Ocupado">Guardar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.EliminarEstructura" OnCerrar="Cerrar" Titulo="Eliminar estructura">
+    <ChildContent><p class="muted">La estructura y sus respuestas se eliminarán del total B.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="EliminarEstructuraAsync">Confirmar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Vaciar" OnCerrar="Cerrar" Titulo="Vaciar inventario">
+    <ChildContent><p class="muted">Se eliminarán las pantallas, estructuras y respuestas.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => AccionYCerrarAsync(new CaVaciar())">Confirmar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Reiniciar" OnCerrar="Cerrar" Titulo="Reiniciar respuestas">
+    <ChildContent><p class="muted">Se borrarán las respuestas y observaciones. Se conservarán las estructuras y capturas.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="ReiniciarAsync">Confirmar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Cargar" OnCerrar="Cerrar" Titulo="Cargar alcance">
+    <ChildContent>
+        <p class="muted">Se reemplazarán las pantallas, estructuras y respuestas actuales.</p>
+        <p class="hint">Alcance configurado en <code>datos-demostracion/UOp-7-S/</code> (reemplazable sin recompilar).</p>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => AccionYCerrarAsync(new CaCargarAlcance())">Confirmar</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static readonly string[] Pasos = ["Estructuras", "Evaluación", "Resultados"];
+
+    private enum Dialogo { Ninguno, Ampliar, Estructura, Pantalla, EliminarEstructura, Vaciar, Reiniciar, Cargar }
+
+    private Dialogo dialogo;
+    private bool enfocar, iniciarMarcado;
+    private string? aviso, errorDialogo;
+    private EstructuraCategorizacion? estructura;
+    /// <summary>Estructura resaltada sobre la captura en la etapa Estructuras (solo vista; no se guarda).</summary>
+    private string? resaltada;
+    private PantallaCategorizacion? pantallaEdicion;
+    private string fNombre = "", fTipo = "Sección", fPadre = "", fPantalla = "", fTarea = "";
+    private double[]? fZona;
+    private (byte[] Contenido, string Nombre)? fCaptura;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionCategorizacionDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionCategorizacionDto dto) => dto.IndicacionesVistas;
+    protected override AccionCategorizacion AccionIndicacionesVistas() => new CaIndicacionesVistas();
+    protected override void ReiniciarEstadoLocal() { dialogo = Dialogo.Ninguno; aviso = null; estructura = null; pantallaEdicion = null; fCaptura = null; }
+
+    private EstructuraCategorizacion? Actual => Dto is { B: > 0 } d ? d.Estructuras[Math.Clamp(d.Indice, 0, d.B - 1)] : null;
+    private PantallaCategorizacion? PantallaDe(EstructuraCategorizacion x) => Dto?.Pantallas.FirstOrDefault(p => p.Id == x.Pantalla);
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? "";
+    private static string SiNo(bool? v) => v switch { true => "Sí", false => "No", _ => "Pendiente" };
+    private static string Ancho(int parte, int total) =>
+        (total <= 0 ? 0 : parte * 100m / total).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+    private static string Pct(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    private static IEnumerable<(PreguntaCategorizacion, string, bool?)> Preguntas(EstructuraCategorizacion x) =>
+    [
+        (PreguntaCategorizacion.Familiar, "¿Te resulta familiar?", x.Familiar),
+        (PreguntaCategorizacion.Conveniente, "¿Te parece conveniente para las tareas que realizas?", x.Conveniente),
+    ];
+
+    /// <summary><c>imageView(x)</c>: captura con el rectángulo de la estructura resaltado.</summary>
+    private RenderFragment Captura(EstructuraCategorizacion x, PantallaCategorizacion? p) => __builder =>
+    {
+        <div class="captura">
+            @if (p?.Captura is not null) { <img src="@UrlImagen(p.Captura)" alt="@p.Nombre" /> }
+            <div class="campo-box" aria-label="@($"Ubicación de {x.Nombre}")"
+                 style="left:@Pct(x.Ubicacion.X);top:@Pct(x.Ubicacion.Y);width:@Pct(x.Ubicacion.Ancho);height:@Pct(x.Ubicacion.Alto)"></div>
+        </div>
+    };
+
+    private void Cerrar() => dialogo = Dialogo.Ninguno;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (iniciarMarcado && dialogo == Dialogo.Estructura)
+            {
+                iniciarMarcado = false;
+                await JS.InvokeVoidAsync("kemMarcado.iniciar", Id("marcar"), fZona, true);
+            }
+            if (enfocar && Dto is not null)
+            {
+                enfocar = false;
+                await EnfocarAsync(Id($"h{Math.Clamp(Dto.Paso, 0, 2)}"));
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+
+    private async Task NavegarAsync(int paso, int? indice)
+    {
+        aviso = null;
+        if (paso == EvaluacionCategorizacion.PasoResultados && Dto?.Resultado is null) { aviso = EvaluacionCategorizacion.MensajeIncompleto; return; }
+        var cambia = Dto?.Paso != paso || (indice is not null && Dto?.Indice != indice);
+        if (await EjecutarAsync(new CaNavegar(paso, indice)) && cambia) enfocar = true;
+    }
+
+    private async Task ObservarAsync(EstructuraCategorizacion x, string texto)
+    {
+        if (texto.Trim() == x.Observacion) return;
+        await EjecutarAsync(new CaObservar(x.Id, texto));
+    }
+
+    private async Task AccionYCerrarAsync(AccionCategorizacion accion)
+    {
+        if (await EjecutarAsync(accion)) dialogo = Dialogo.Ninguno;
+    }
+
+    private async Task ReiniciarAsync()
+    {
+        if (await EjecutarAsync(new CaReiniciarRespuestas())) { dialogo = Dialogo.Ninguno; enfocar = true; }
+    }
+
+    private void AbrirEstructura(EstructuraCategorizacion? x, PantallaCategorizacion s)
+    {
+        estructura = x;
+        pantallaEdicion = s;
+        fNombre = x?.Nombre ?? "";
+        fTipo = x?.Tipo ?? "Sección";
+        fPadre = x?.PerteneceA ?? s.Nombre;
+        var u = x?.Ubicacion ?? Ubicacion.Completa;
+        fZona = [u.X, u.Y, u.Ancho, u.Alto];
+        errorDialogo = null;
+        iniciarMarcado = true;
+        dialogo = Dialogo.Estructura;
+    }
+
+    private async Task GuardarEstructuraAsync()
+    {
+        if (pantallaEdicion is null) return;
+        errorDialogo = null;
+        double[]? caja = null;
+        try { caja = await JS.InvokeAsync<double[]?>("kemMarcado.leer", Id("marcar")); }
+        catch (JSException) { }
+        if (fNombre.Trim().Length == 0 || fPadre.Trim().Length == 0) return; // campos «required» del formulario
+        if (caja is { Length: 4 } && (caja[2] < EvaluacionCategorizacion.MinimoZona || caja[3] < EvaluacionCategorizacion.MinimoZona))
+        {
+            errorDialogo = EvaluacionCategorizacion.MensajeZonaPequena;
+            return;
+        }
+        if (await EjecutarAsync(new CaGuardarEstructura(estructura?.Id, pantallaEdicion.Id, fNombre, fTipo, fPadre, caja), m => errorDialogo = m))
+            dialogo = Dialogo.Ninguno;
+    }
+
+    private async Task EliminarEstructuraAsync()
+    {
+        if (estructura is not null && await EjecutarAsync(new CaEliminarEstructura(estructura.Id))) dialogo = Dialogo.Ninguno;
+    }
+
+    private void AbrirPantalla(PantallaCategorizacion? s)
+    {
+        pantallaEdicion = s;
+        fPantalla = s?.Nombre ?? "";
+        fTarea = s?.Tarea ?? "";
+        fCaptura = null;
+        errorDialogo = null;
+        dialogo = Dialogo.Pantalla;
+    }
+
+    private async Task ElegirCapturaAsync(InputFileChangeEventArgs ev)
+    {
+        errorDialogo = null;
+        fCaptura = await LeerImagenAsync(ev.File);
+        if (fCaptura is null) { errorDialogo = "Selecciona PNG, JPG o WEBP de hasta 12 MB."; Error = null; }
+    }
+
+    private async Task GuardarPantallaAsync()
+    {
+        errorDialogo = null;
+        if (pantallaEdicion is null && fCaptura is null) { errorDialogo = EvaluacionCategorizacion.MensajeSeleccionaCaptura; return; }
+        if (fPantalla.Trim().Length == 0 || fTarea.Trim().Length == 0) return; // campos «required» del formulario
+        var accion = new CaGuardarPantalla(pantallaEdicion?.Id, fPantalla, fTarea);
+        var ok = fCaptura is { } c
+            ? await EjecutarConImagenAsync(accion, c.Contenido, c.Nombre, m => errorDialogo = m)
+            : await EjecutarAsync(accion, m => errorDialogo = m);
+        if (ok)
+        {
+            dialogo = Dialogo.Ninguno;
+            aviso = Dto?.Mensaje;
+        }
+    }
+}

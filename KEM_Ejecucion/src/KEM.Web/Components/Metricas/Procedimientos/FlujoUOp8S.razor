@@ -1,0 +1,474 @@
+@*
+    UOp-8-S · Appearance consistency (prototipo M8), migrado a Blazor. X = 1 − A/B (permanece en Operabilidad; M-01).
+    Etapas: 1 Agrupar · 2 Comparar · 3 Resultados. Inventario de pantallas reemplazable en datos-demostracion/UOp-8-S
+    (maquetas SVG del prototipo); los grupos y marcas residuales del prototipo no se cargan (M-06).
+*@
+@using KEM.Dominio.Metricas.ConsistenciaApariencia
+@inherits FlujoProcedimientoBase<EvaluacionConsistenciaAparienciaDto, AccionConsistenciaApariencia>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">ⓘ Indicaciones</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">CONSISTENCIA DE LA APARIENCIA</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var paso = i;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)" disabled="@(Dto is null)" @onclick="() => NavegarAsync(paso)">
+                <span class="circle">@(paso + 1)</span> @Pasos[paso]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    <p class="muted">@string.Join(" · ", new[] { e.Sistema, e.Alcance }.Where(x => x.Length > 0)) <span class="chip">X = 1 − A/B</span></p>
+    <p class="status error" role="alert">@Error</p>
+    <p class="status" role="status">@aviso</p>
+
+    @switch (e.Paso)
+    {
+        case EvaluacionConsistenciaApariencia.PasoAgrupar:
+            <section class="stage" aria-labelledby="@Id("h0")">
+                <h2 id="@Id("h0")" class="sr-only" tabindex="-1">Agrupar</h2>
+                <div class="panel-hint"><b>Agrupe las pantallas que contienen elementos similares y que deberían mantener una apariencia similar.</b><br />Incluya también las que hoy se ven diferentes. Puede combinar módulos y mover las tarjetas arrastrándolas o usando su selector.</div>
+                <div class="proc-head">
+                    <span class="tools"><span class="chip">@(e.Pantallas.Count - e.SinAgrupar.Count) / @e.Pantallas.Count agrupadas</span><button class="btn compact" type="button" @onclick="() => dialogo = Dialogo.Inventario">▦ Inventario del alcance</button></span>
+                    <button class="btn primary" type="button" disabled="@Ocupado" @onclick="CrearGrupoAsync">＋ Crear grupo</button>
+                </div>
+                <div class="ap-board">
+                    <section class="panel ap-pool @(sobre == "" ? "dropover" : "")" @ondragover="SobrePool" @ondragover:preventDefault @ondragleave="() => sobre = null" @ondrop="() => SoltarAsync(null, null)">
+                        <div class="proc-head"><h3>Pantallas por agrupar <span class="chip">@e.SinAgrupar.Count</span></h3></div>
+                        <p class="hint">Todas deben tener un grupo de comparación.</p>
+                        <div class="ap-tiles">
+                            @if (e.SinAgrupar.Count == 0) { <div class="empty">✓ Todas las pantallas están agrupadas.<br />Puede devolver aquí una tarjeta para reorganizarla.</div> }
+                            @foreach (var id in e.SinAgrupar) { @Tarjeta(e, id, null) }
+                        </div>
+                    </section>
+                    <div class="ap-stack">
+                        @if (e.Grupos.Count == 0)
+                        {
+                            <div class="panel empty" style="text-align:center;padding:50px 25px">
+                                <h2>Forme sus grupos de comparación</h2>
+                                <p>Ventas y compras pueden compartir elementos similares,<br />aunque pertenezcan a módulos distintos.</p>
+                                <button class="btn primary" type="button" style="margin-top:20px" disabled="@Ocupado" @onclick="CrearGrupoAsync">＋ Crear primer grupo</button>
+                            </div>
+                        }
+                        @for (var gi = 0; gi < e.Grupos.Count; gi++)
+                        {
+                            var g = e.Grupos[gi];
+                            var n = gi + 1;
+                            <section class="panel ap-group @(sobre == g.Id ? "dropover" : "")" @key="g.Id" @ondragover="() => sobre = g.Id" @ondragover:preventDefault
+                                     @ondragleave="() => sobre = null" @ondrop="() => SoltarAsync(g.Id, null)">
+                                <div class="proc-head">
+                                    <h3><span class="chip">@n</span> @(g.Nombre.Length > 0 ? g.Nombre : "Nuevo grupo") <small class="muted">· @g.Pantallas.Count pantallas</small></h3>
+                                    <button class="btn compact" type="button" aria-label="@($"Eliminar grupo {g.Nombre}")" disabled="@Ocupado" @onclick="() => EliminarGrupoAsync(g)">Eliminar</button>
+                                </div>
+                                <div class="form-grid">
+                                    <div>
+                                        <label for="@Id("gn-" + g.Id)">Nombre del grupo</label>
+                                        <input id="@Id("gn-" + g.Id)" type="text" maxlength="200" placeholder="Ej.: Registro de operaciones" value="@g.Nombre"
+                                               @onchange="ev => EjecutarAsync(new AcEditarGrupo(g.Id, Txt(ev), null))" />
+                                    </div>
+                                    <div>
+                                        <label for="@Id("gr-" + g.Id)">¿Por qué deberían parecerse?</label>
+                                        <input id="@Id("gr-" + g.Id)" type="text" maxlength="3000" placeholder="Ej.: Comparten formulario, productos y totales." value="@g.Criterio"
+                                               @onchange="ev => EjecutarAsync(new AcEditarGrupo(g.Id, null, Txt(ev)))" />
+                                    </div>
+                                </div>
+                                <div class="ap-tiles">
+                                    @if (g.Pantallas.Count == 0) { <div class="empty">Arrastre aquí las pantallas con elementos similares.<br />Mínimo dos pantallas por grupo.</div> }
+                                    @foreach (var id in g.Pantallas) { @Tarjeta(e, id, g.Id) }
+                                </div>
+                            </section>
+                        }
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <span class="hint">La agrupación se basa en los elementos y tareas, no solo en la apariencia actual.</span>
+                    <button class="btn primary" type="button" disabled="@Ocupado" @onclick="IrACompararAsync">Comparar grupos →</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionConsistenciaApariencia.PasoComparar:
+            <section class="stage" aria-labelledby="@Id("h1")">
+                @if (e.Problemas.Count > 0)
+                {
+                    <div class="panel">
+                        <h2 id="@Id("h1")" tabindex="-1">Complete la agrupación</h2>
+                        <p class="muted">Todas las pantallas deben tener otras pantallas comparables.</p>
+                        <ul class="error">@foreach (var p in e.Problemas) { <li>@p</li> }</ul>
+                        <button class="btn primary" type="button" @onclick="() => NavegarAsync(0)">← Volver a agrupar</button>
+                    </div>
+                }
+                else
+                {
+                    var g = GrupoActivo(e);
+                    var desde = Math.Clamp(desplazamiento, 0, Math.Max(0, g.Pantallas.Count - Visibles));
+                    <div class="ap-tabs" role="tablist">
+                        @for (var gi = 0; gi < e.Grupos.Count; gi++)
+                        {
+                            var x = e.Grupos[gi];
+                            var n = gi + 1;
+                            <button type="button" role="tab" class="btn @(x.Id == g.Id ? "active" : "")" aria-selected="@(x.Id == g.Id ? "true" : "false")"
+                                    @onclick="() => ActivarAsync(x.Id)">@(x.Confirmado ? "✓" : "○") @n. @x.Nombre</button>
+                        }
+                    </div>
+                    <div class="panel">
+                        <div class="proc-head">
+                            <div><div class="eyebrow">Comparación del grupo</div><h2 id="@Id("h1")" tabindex="-1">@g.Nombre</h2></div>
+                            <span class="badge @(g.Confirmado ? "ok" : "pending")">@(g.Confirmado ? "✓ Revisión confirmada" : "Revisión pendiente")</span>
+                        </div>
+                        <p class="muted pre-wrap">@g.Criterio</p>
+                        <div class="panel-hint"><b>Marque las pantallas que, aun teniendo elementos similares, presentan una apariencia diferente de las demás.</b><br />Observe colores, símbolos e iconos, tipografía, controles y distribución. Las diferencias necesarias para la tarea no implican por sí solas una inconsistencia.</div>
+                        <div class="proc-head">
+                            <small class="hint">Arrastre una pantalla por su barra superior para cambiarla de lugar. También puede moverla en las miniaturas del grupo.</small>
+                            <span class="tools">
+                                <button class="btn compact" type="button" disabled="@(desde == 0)" aria-label="Ver pantallas anteriores" @onclick="() => desplazamiento = desde - 1">←</button>
+                                <small>@(desde + 1)–@Math.Min(g.Pantallas.Count, desde + Visibles) de @g.Pantallas.Count</small>
+                                <button class="btn compact" type="button" disabled="@(desde + Visibles >= g.Pantallas.Count)" aria-label="Ver pantallas siguientes" @onclick="() => desplazamiento = desde + 1">→</button>
+                            </span>
+                        </div>
+                        <div class="ap-carousel" aria-label="Pantallas del grupo">
+                            @foreach (var id in g.Pantallas.Skip(desde).Take(Visibles)) { @TarjetaRevision(e, g, id) }
+                        </div>
+                        <div class="ap-film" aria-label="Orden completo del grupo">
+                            @for (var k = 0; k < g.Pantallas.Count; k++)
+                            {
+                                var idx = k;
+                                var pid = g.Pantallas[k];
+                                var pf = Pantalla(e, pid);
+                                <button type="button" class="ap-filmitem @(idx >= desde && idx < desde + Visibles ? "visible" : "")" draggable="true"
+                                        aria-label="@($"Ver o arrastrar {pf?.Nombre}")" @onclick="() => desplazamiento = idx"
+                                        @ondragstart="() => arrastrando = pid" @ondragover:preventDefault @ondrop="() => ReordenarSobreAsync(pid)" @ondrop:stopPropagation>
+                                    <img src="@UrlImagen(pf?.Captura)" alt="" draggable="false" /><span>@(idx + 1). @pf?.Nombre</span>
+                                </button>
+                            }
+                        </div>
+                        <div class="proc-head" style="margin-top:14px">
+                            <small class="hint">Marque las discordantes y confirme la revisión de <b>todo el grupo</b>.<br />Las demás quedarán registradas como consistentes.</small>
+                            <button class="btn @(g.Confirmado ? "" : "primary")" type="button" disabled="@Ocupado" @onclick="() => ConfirmarAsync(g)">@(g.Confirmado ? "✓ Grupo revisado" : "Confirmar revisión del grupo")</button>
+                        </div>
+                    </div>
+                    <div class="actions proc-footer">
+                        <button class="btn" type="button" @onclick="() => NavegarAsync(0)">← Agrupar</button>
+                        <small>@e.GruposConfirmados de @e.Grupos.Count grupos revisados</small>
+                        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="() => SiguienteGrupoAsync(g)">@(e.GruposConfirmados == e.Grupos.Count ? "Ver resultados →" : "Siguiente grupo →")</button>
+                    </div>
+                }
+            </section>
+            break;
+
+        default:
+            var r = e.Resultado;
+            var pendientes = e.Grupos.Count - e.GruposConfirmados;
+            <section class="stage" aria-labelledby="@Id("h2")">
+                <h2 id="@Id("h2")" class="sr-only" tabindex="-1">Resultados</h2>
+                @if (r is null)
+                {
+                    <p class="notice"><b>Evaluación pendiente.</b> Complete la agrupación y confirme todos los grupos para obtener el resultado y descargar la ficha final.<br />@string.Join(" ", e.Problemas) @(pendientes > 0 ? $"{pendientes} grupo(s) sin confirmar." : "")</p>
+                }
+                <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(r?.Aplica)" Valor="@r?.Valor" EtiquetaResultado="Consistencia de la apariencia" Formula="X = 1 − A / B"
+                              Sustitucion="@($"X = 1 − {e.A} / {e.B}")" Escala="Complemento de la proporción de interfaces discordantes; más alto es mejor."
+                              Variables="@([new("B · Interfaces comparables", $"{e.B}", "Cada pantalla se cuenta una vez."), new("A · Interfaces discordantes", $"{e.A}", r is not null ? "Revisión completa." : "Conteo pendiente de validación."), new("Grupos revisados", $"{e.GruposConfirmados} / {e.Grupos.Count}", $"{e.Pantallas.Count} pantallas en el alcance.")])" />
+                <div class="panel">
+                    <div class="proc-head">
+                        <div><h3>Ficha de evaluación</h3><p class="muted">Inventario, grupos, criterio de comparación, capturas y observaciones.</p></div>
+                        @if (r is not null) { <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a> }
+                        else { <button class="btn primary" type="button" disabled>↓ Descargar ficha</button> }
+                    </div>
+                    <div class="proc-form" style="max-width:420px">
+                        <label for="@Id("eva")">Nombre del evaluador</label>
+                        <input id="@Id("eva")" type="text" maxlength="200" placeholder="Nombre y apellidos" value="@e.Evaluador" @onchange="ev => EjecutarAsync(new AcEvaluador(Txt(ev)))" />
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col">Pantalla / módulo</th><th scope="col">Grupo</th><th scope="col">Evaluación</th><th scope="col">Observación</th></tr></thead>
+                            <tbody>
+                                @foreach (var p in e.Pantallas)
+                                {
+                                    var g = e.Grupos.FirstOrDefault(x => x.Pantallas.Contains(p.Id));
+                                    var m = Marca(e, p.Id);
+                                    var disc = m?.Discordante == true;
+                                    <tr>
+                                        <td><b>@p.Nombre</b><br /><small class="hint">@p.Modulo / @p.Submodulo</small></td>
+                                        <td>@(g?.Nombre ?? "Sin agrupar")</td>
+                                        <td><span class="badge @(g?.Confirmado == true ? (disc ? "bad" : "ok") : "none")">@(g?.Confirmado != true ? "Pendiente" : disc ? "Discordante" : "Consistente")</span></td>
+                                        <td class="pre-wrap">@(disc ? (m!.Observacion.Length > 0 ? m.Observacion : "Sin observación") : "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(1)">← Volver a comparar</button>
+                    <button class="btn danger" type="button" @onclick="() => dialogo = Dialogo.Nueva">Nueva evaluación</button>
+                </div>
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Comenzar evaluación</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="ampliar is not null" OnCerrar="() => ampliar = null" Titulo="@(ampliar?.Nombre ?? "")" Clase="wide-dialog">
+    @if (ampliar is { } za) { <img src="@UrlImagen(za.Captura)" alt="@za.Nombre" style="width:100%" /> }
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Inventario" OnCerrar="Cerrar" Titulo="Inventario del alcance">
+    <ChildContent>
+        <p class="muted">Pantallas registradas en los pasos previos. Se incluyen todas, sin priorización.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Pantalla</th><th scope="col">Módulo / submódulo</th></tr></thead>
+                <tbody>@foreach (var p in Dto?.Pantallas ?? []) { <tr><td>@p.Nombre</td><td>@p.Modulo / @p.Submodulo</td></tr> }</tbody>
+            </table>
+        </div>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="() => dialogo = Dialogo.Cargar">Cargar inventario o avance</button>
+        <button class="btn primary" type="button" @onclick="Cerrar">Volver</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Cargar" OnCerrar="Cerrar" Titulo="Cargar inventario o avance">
+    <ChildContent>
+        <p>Se cargará el inventario configurado y se reemplazará la evaluación actual. ¿Continuar?</p>
+        <p class="hint">Inventario en <code>datos-demostracion/UOp-8-S/</code> (reemplazable sin recompilar). El avance se guarda automáticamente en KEM.</p>
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="CargarAsync">Continuar</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.EliminarGrupo" OnCerrar="Cerrar" Titulo="Eliminar grupo">
+    <ChildContent><p>Las pantallas de «@eliminar?.Nombre» volverán a estar sin agrupar y se borrarán sus respuestas.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="ConfirmarEliminarAsync">Eliminar grupo</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="dialogo == Dialogo.Nueva" OnCerrar="Cerrar" Titulo="Nueva evaluación">
+    <ChildContent>
+        <p>Se conservarán el inventario y el alcance. Se borrarán los grupos, las marcas y las observaciones de esta evaluación.</p>
+        @if (Dto?.Resultado is not null) { <p class="muted">Puede descargar primero la ficha de la evaluación actual.</p> }
+    </ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="Cerrar">Cancelar</button>
+        @if (Dto?.Resultado is not null) { <a class="btn" href="@RutaFicha" download>Descargar ficha</a> }
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="NuevaAsync">Comenzar de nuevo</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static readonly string[] Pasos = ["Agrupar", "Comparar", "Resultados"];
+    private const int Visibles = 3;
+
+    private enum Dialogo { Ninguno, Inventario, Cargar, EliminarGrupo, Nueva }
+
+    private Dialogo dialogo;
+    private bool enfocar;
+    private string? aviso, arrastrando, sobre;
+    private int desplazamiento;
+    private GrupoApariencia? eliminar;
+    private PantallaApariencia? ampliar;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionConsistenciaAparienciaDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionConsistenciaAparienciaDto dto) => dto.IndicacionesVistas;
+    protected override AccionConsistenciaApariencia AccionIndicacionesVistas() => new AcIndicacionesVistas();
+    protected override void ReiniciarEstadoLocal() { dialogo = Dialogo.Ninguno; aviso = null; ampliar = null; eliminar = null; desplazamiento = 0; }
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? "";
+    private static PantallaApariencia? Pantalla(EvaluacionConsistenciaAparienciaDto e, string id) => e.Pantallas.FirstOrDefault(p => p.Id == id);
+    private static MarcaApariencia? Marca(EvaluacionConsistenciaAparienciaDto e, string id) => e.Marcas.FirstOrDefault(m => m.PantallaId == id);
+    private static GrupoApariencia GrupoActivo(EvaluacionConsistenciaAparienciaDto e) =>
+        e.Grupos.FirstOrDefault(g => g.Id == e.GrupoActivo) ?? e.Grupos[0];
+
+    /// <summary><c>tile(id)</c>: miniatura ampliable, nombre, módulo/submódulo y selector de grupo; arrastrable.</summary>
+    private RenderFragment Tarjeta(EvaluacionConsistenciaAparienciaDto e, string id, string? grupoId) => __builder =>
+    {
+        var s = Pantalla(e, id);
+        if (s is null) return;
+        <article class="ap-tile" draggable="true" @key="id" @ondragstart="() => arrastrando = id" @ondragend="() => { arrastrando = null; sobre = null; }"
+                 @ondragover:preventDefault @ondrop="() => SoltarAsync(grupoId, id)" @ondrop:stopPropagation>
+            <button class="ap-thumb" type="button" aria-label="@($"Ampliar {s.Nombre}")" @onclick="() => ampliar = s"><img src="@UrlImagen(s.Captura)" alt="@s.Nombre" draggable="false" /></button>
+            <div class="ap-tilebody">
+                <h4>@s.Nombre</h4>
+                <small class="hint">@s.Modulo@(s.Submodulo.Length > 0 ? " / " + s.Submodulo : "")</small>
+                <select aria-label="@($"Mover {s.Nombre} a un grupo")" disabled="@Ocupado" @onchange="ev => MoverAsync(id, Txt(ev))">
+                    <option value="" selected="@(grupoId is null)">Sin agrupar</option>
+                    @foreach (var g in e.Grupos) { <option value="@g.Id" selected="@(g.Id == grupoId)">@(g.Nombre.Length > 0 ? g.Nombre : "Grupo sin nombre")</option> }
+                </select>
+            </div>
+        </article>
+    };
+
+    /// <summary><c>reviewCard(id)</c>.</summary>
+    private RenderFragment TarjetaRevision(EvaluacionConsistenciaAparienciaDto e, GrupoApariencia g, string id) => __builder =>
+    {
+        var s = Pantalla(e, id);
+        if (s is null) return;
+        var m = Marca(e, id);
+        var marcada = m?.Discordante == true;
+        <article class="ap-review @(marcada ? "discord" : "")" @key="id" @ondragover:preventDefault @ondrop="() => ReordenarSobreAsync(id)" @ondrop:stopPropagation>
+            <button class="ap-handle" type="button" draggable="true" title="Arrastrar para reordenar; con teclado, use las flechas izquierda y derecha"
+                    aria-label="@($"Reordenar {s.Nombre}; use las flechas del teclado")" @ondragstart="() => arrastrando = id" @onkeydown="ev => TeclaReordenarAsync(ev, g, id)">
+                <span>⠿ Arrastrar pantalla</span><span>↔</span>
+            </button>
+            <button class="ap-thumb" type="button" aria-label="@($"Ampliar {s.Nombre}")" @onclick="() => ampliar = s"><img src="@UrlImagen(s.Captura)" alt="@s.Nombre" draggable="false" /></button>
+            <div class="ap-reviewbody">
+                <small class="hint">@s.Id · @s.Modulo</small>
+                <h4>@s.Nombre</h4>
+                <label class="ap-check"><input type="checkbox" checked="@marcada" disabled="@Ocupado" @onchange="ev => EjecutarAsync(new AcMarcar(id, ev.Value is true))" />Presenta una apariencia diferente</label>
+                <small>@(marcada ? "Se contabiliza en A." : g.Confirmado ? "✓ Consistente con el grupo." : "Pendiente de confirmar la revisión.")</small>
+                @if (marcada)
+                {
+                    <div class="ap-aspects">
+                        @foreach (var a in EvaluacionConsistenciaApariencia.AspectosValidos)
+                        {
+                            var asp = a;
+                            <label><input type="checkbox" checked="@(m!.Aspectos.Contains(asp))" disabled="@Ocupado" @onchange="ev => AspectoAsync(id, asp, ev.Value is true)" />@asp</label>
+                        }
+                    </div>
+                    <label class="field" for="@Id("nt-" + id)">¿Qué diferencia encontró?</label>
+                    <textarea id="@Id("nt-" + id)" rows="3" maxlength="3000" placeholder="Describa la diferencia respecto al grupo." value="@m!.Observacion"
+                              @onchange="ev => EjecutarAsync(new AcObservar(id, Txt(ev)))"></textarea>
+                }
+            </div>
+        </article>
+    };
+
+    private void Cerrar() => dialogo = Dialogo.Ninguno;
+    private void SobrePool() => sobre = "";
+    private static int Pos(IReadOnlyList<string> lista, string id) { for (var i = 0; i < lista.Count; i++) if (lista[i] == id) return i; return -1; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!enfocar || Dto is null) return;
+        enfocar = false;
+        await EnfocarAsync(Id($"h{Math.Clamp(Dto.Paso, 0, 2)}"));
+    }
+
+    private async Task NavegarAsync(int paso)
+    {
+        aviso = null;
+        var cambia = Dto?.Paso != paso;
+        if (await EjecutarAsync(new AcNavegar(paso)) && cambia) { desplazamiento = 0; enfocar = true; }
+    }
+
+    private async Task IrACompararAsync()
+    {
+        aviso = null;
+        if (Dto is { Problemas.Count: > 0 }) { aviso = EvaluacionConsistenciaApariencia.MensajeAgrupacionIncompleta; return; }
+        if (await EjecutarAsync(new AcIrAComparar())) { desplazamiento = 0; enfocar = true; }
+    }
+
+    private async Task CrearGrupoAsync()
+    {
+        aviso = null;
+        if (await EjecutarAsync(new AcCrearGrupo()) && Dto is { Grupos.Count: > 0 } d)
+            await EnfocarAsync(Id("gn-" + d.Grupos[^1].Id));
+    }
+
+    private async Task EliminarGrupoAsync(GrupoApariencia g)
+    {
+        if (g.Pantallas.Count > 0) { eliminar = g; dialogo = Dialogo.EliminarGrupo; return; }
+        await EjecutarAsync(new AcEliminarGrupo(g.Id));
+    }
+
+    private async Task ConfirmarEliminarAsync()
+    {
+        if (eliminar is not null && await EjecutarAsync(new AcEliminarGrupo(eliminar.Id))) dialogo = Dialogo.Ninguno;
+    }
+
+    private Task MoverAsync(string id, string grupoId) => EjecutarAsync(new AcMover(id, grupoId.Length == 0 ? null : grupoId, null));
+
+    /// <summary>Soltar una tarjeta en un grupo (o en «Pantallas por agrupar») antes de la tarjeta destino.</summary>
+    private async Task SoltarAsync(string? grupoId, string? antesDe)
+    {
+        var id = arrastrando;
+        arrastrando = null;
+        sobre = null;
+        if (id is null || id == antesDe || Dto is null) return;
+        await EjecutarAsync(new AcMover(id, grupoId, antesDe));
+    }
+
+    /// <summary><c>reorderAt</c>: soltar sobre otra pantalla del mismo grupo la coloca en su posición.</summary>
+    private async Task ReordenarSobreAsync(string destino)
+    {
+        var id = arrastrando;
+        arrastrando = null;
+        if (id is null || id == destino || Dto is null) return;
+        var g = Dto.Grupos.FirstOrDefault(x => x.Pantallas.Contains(destino));
+        if (g is null || !g.Pantallas.Contains(id)) return;
+        var nombre = Pantalla(Dto, id)?.Nombre;
+        if (await EjecutarAsync(new AcReordenar(id, Pos(g.Pantallas, destino)))) aviso = $"Orden actualizado: {nombre}";
+    }
+
+    private async Task TeclaReordenarAsync(KeyboardEventArgs ev, GrupoApariencia g, string id)
+    {
+        if (ev.Key is not ("ArrowLeft" or "ArrowRight")) return;
+        var j = Pos(g.Pantallas, id) + (ev.Key == "ArrowLeft" ? -1 : 1);
+        if (j < 0 || j >= g.Pantallas.Count) return;
+        if (await EjecutarAsync(new AcReordenar(id, j))) desplazamiento = Math.Max(0, Math.Min(j, g.Pantallas.Count - Visibles));
+    }
+
+    private async Task ActivarAsync(string grupoId)
+    {
+        desplazamiento = 0;
+        await EjecutarAsync(new AcActivarGrupo(grupoId));
+    }
+
+    private Task AspectoAsync(string id, string aspecto, bool activo)
+    {
+        var actuales = Dto is null ? [] : Marca(Dto, id)?.Aspectos ?? [];
+        var nuevos = activo ? actuales.Append(aspecto).Distinct().ToList() : actuales.Where(a => a != aspecto).ToList();
+        return EjecutarAsync(new AcAspectos(id, nuevos));
+    }
+
+    private async Task ConfirmarAsync(GrupoApariencia g)
+    {
+        aviso = null;
+        if (await EjecutarAsync(new AcConfirmarGrupo(g.Id), m => aviso = m)) aviso = Dto?.Mensaje;
+    }
+
+    /// <summary>«Siguiente grupo →» / «Ver resultados →».</summary>
+    private async Task SiguienteGrupoAsync(GrupoApariencia actual)
+    {
+        if (Dto is null) return;
+        var siguiente = Dto.Grupos.FirstOrDefault(x => !x.Confirmado && x.Id != actual.Id) ?? Dto.Grupos.FirstOrDefault(x => !x.Confirmado);
+        if (siguiente is not null) { await ActivarAsync(siguiente.Id); enfocar = true; }
+        else await NavegarAsync(EvaluacionConsistenciaApariencia.PasoResultados);
+    }
+
+    private async Task CargarAsync()
+    {
+        if (await EjecutarAsync(new AcCargarAlcance())) { dialogo = Dialogo.Ninguno; desplazamiento = 0; aviso = "Inventario o avance cargado."; }
+    }
+
+    private async Task NuevaAsync()
+    {
+        if (await EjecutarAsync(new AcNuevaEvaluacion())) { dialogo = Dialogo.Ninguno; desplazamiento = 0; aviso = null; enfocar = true; }
+    }
+}

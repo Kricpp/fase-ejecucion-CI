@@ -1,0 +1,88 @@
+@*
+    Cuadro introductorio estandarizado de cada métrica (Especificación §6, Entregable 4.3).
+    Se alimenta con los metadatos del catálogo, que conservan literalmente los campos y el orden
+    del cuadro "Indicaciones" del prototipo. No genera textos: si el prototipo no existe, lo indica.
+*@
+<article class="metric-intro" aria-labelledby="@IdTitulo">
+    <header class="intro-head">
+        <span class="eyebrow">@(Introduccion?.Encabezado ?? $"{NombreSubcaracteristica} · {Metrica.Id}")</span>
+        <h2 id="@IdTitulo">@(Introduccion?.Titulo ?? Metrica.Nombre)</h2>
+        @if (Introduccion?.Subtitulo is { } subtitulo)
+        {
+            <p class="muted">@subtitulo</p>
+        }
+        <div class="intro-meta">
+            <span class="chip">@Metrica.Id</span>
+            <span class="chip">@NombreSubcaracteristica</span>
+            <span class="chip">@Presentacion.Tipo(Metrica.Tipo)</span>
+            <AvailabilityBadge Disponibilidad="Metrica.Disponibilidad" />
+        </div>
+    </header>
+
+    @if (Introduccion is null)
+    {
+        <AlertBox Tipo="AlertBox.TipoAlerta.Advertencia" Titulo="Cuadro introductorio pendiente">
+            <p>No se ha recibido el prototipo de esta métrica; sus indicaciones se registrarán cuando esté disponible.</p>
+        </AlertBox>
+    }
+    else
+    {
+        @if (Introduccion.Resumen is { } resumen)
+        {
+            <p class="muted">@resumen</p>
+        }
+        <div class="guide-body">
+            @foreach (var s in Introduccion.Secciones)
+            {
+                <section>
+                    <h3><Icono Nombre="@IconoDe(s.Tipo)" />@s.Titulo</h3>
+                    @if (s.Texto is not null)
+                    {
+                        <p>@s.Texto</p>
+                    }
+                    @if (s.Items.Count > 0)
+                    {
+                        <ol>
+                            @foreach (var item in s.Items)
+                            {
+                                <li>@item</li>
+                            }
+                        </ol>
+                    }
+                </section>
+            }
+            @if (Introduccion.Formula is { } formula)
+            {
+                <FormulaBox Formula="formula" />
+            }
+        </div>
+        @if (Introduccion.NotaFinal is { } nota)
+        {
+            <p class="hint">@nota</p>
+        }
+        @if (MostrarFuente)
+        {
+            <p class="hint">Fuente: @Introduccion.Fuente</p>
+        }
+    }
+    @Acciones
+</article>
+
+@code {
+    [Parameter, EditorRequired] public MetricaDto Metrica { get; set; } = default!;
+    [Parameter, EditorRequired] public string NombreSubcaracteristica { get; set; } = "";
+    [Parameter] public IntroduccionMetrica? Introduccion { get; set; }
+    [Parameter] public bool MostrarFuente { get; set; } = true;
+    [Parameter] public RenderFragment? Acciones { get; set; }
+    [Parameter] public string IdTitulo { get; set; } = $"intro-{Guid.NewGuid():N}";
+
+    private static string IconoDe(TipoSeccionIntroduccion tipo) => tipo switch
+    {
+        TipoSeccionIntroduccion.Objetivo => "objetivo",
+        TipoSeccionIntroduccion.QuienEvalua => "persona",
+        TipoSeccionIntroduccion.Navegacion => "ruta",
+        TipoSeccionIntroduccion.Pasos => "lista",
+        TipoSeccionIntroduccion.Criterio => "check",
+        _ => "info"
+    };
+}

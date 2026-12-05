@@ -1,0 +1,31 @@
+{
+  "metrica": "ULe-1-G",
+  "etiqueta": "Inventario preconfigurado de funciones priorizadas de SIGES – Gestión Comercial",
+  "sintetico": false,
+  "funciones": [
+    {
+      "nombre": "Registrar una venta con factura",
+      "referencia": "GC-F01"
+    },
+    {
+      "nombre": "Registrar una venta a crédito",
+      "referencia": "GC-F02"
+    },
+    {
+      "nombre": "Registrar una compra con entrega inmediata",
+      "referencia": "GC-F03"
+    },
+    {
+      "nombre": "Registrar una compra con entrega diferida",
+      "referencia": "GC-F04"
+    },
+    {
+      "nombre": "Registrar una guía de remisión",
+      "referencia": "GC-F05"
+    },
+    {
+      "nombre": "Consultar ventas registradas",
+      "referencia": "GC-F06"
+    }
+  ]
+}

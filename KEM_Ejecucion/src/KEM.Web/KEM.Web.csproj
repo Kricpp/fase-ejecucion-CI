@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>KEM.Web</RootNamespace>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Solo contratos/DTO y reglas de selección. KEM.Web NUNCA referencia KEM.Infraestructura. -->
+    <ProjectReference Include="..\KEM.Aplicacion\KEM.Aplicacion.csproj" />
+  </ItemGroup>
+</Project>

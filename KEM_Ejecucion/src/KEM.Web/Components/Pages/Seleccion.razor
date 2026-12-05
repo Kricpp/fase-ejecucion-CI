@@ -1,0 +1,406 @@
+@page "/"
+@page "/ejecuciones/{EjecucionId:guid}/seleccion"
+@using System.ComponentModel.DataAnnotations
+@inject ClienteKemApi Api
+@inject NavigationManager Nav
+
+<PageTitle>KEM · Selección de subcaracterísticas</PageTitle>
+
+<FlujoEjecucionNav PasoActual="1" EjecucionId="ejecucion?.Id" Producto="@ejecucion?.Contexto.ProductoSoftware"
+                   PanelDisponible="@(ejecucion is not null && ejecucion.Metricas.Count > 0)" />
+<Breadcrumb Elementos="@([("Usabilidad", null)])" Actual="Selección de subcaracterísticas" />
+<SectionContent SectionName="@Secciones.Herramientas">
+    @if (cambiosSinGuardar)
+    {
+        <span class="badge pending" role="status">Cambios sin guardar</span>
+    }
+    else if (ejecucion is not null)
+    {
+        <span class="badge ok" role="status">Selección guardada</span>
+    }
+</SectionContent>
+
+<h1>Selección de subcaracterísticas</h1>
+<p class="muted identidad"><strong>@IdentidadKem.Nombre — @IdentidadKem.NombreCompleto</strong> · @IdentidadKem.Descripcion · @IdentidadKem.Modulo</p>
+
+@if (errorCarga is not null)
+{
+    <AlertBox Tipo="AlertBox.TipoAlerta.Error" Titulo="No se pudo cargar la información">
+        <p>@errorCarga</p>
+        <button type="button" class="btn compact" @onclick="CargarAsync">Reintentar</button>
+    </AlertBox>
+}
+else if (catalogo is null || seleccion is null)
+{
+    <p class="status" role="status">Cargando catálogo…</p>
+}
+else
+{
+    var resumen = seleccion.Resumen();
+    <div class="stack">
+        @if (ejecucion is null && recientes.Count > 0)
+        {
+            <KemPanel Titulo="Reanudar una ejecución" Id="reanudar">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th scope="col">Producto</th><th scope="col">Actualizada</th><th scope="col">Progreso</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead>
+                        <tbody>
+                            @foreach (var r in recientes)
+                            {
+                                <tr>
+                                    <th scope="row">@r.ProductoSoftware</th>
+                                    <td>@r.ActualizadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@r.MetricasCompletadas / @r.MetricasEjecutables ejecutables · @r.MetricasSeleccionadas seleccionadas</td>
+                                    <td style="text-align:right">
+                                        <a class="btn compact" href="@($"/ejecuciones/{r.Id}/seleccion")">Selección</a>
+                                        @if (r.MetricasSeleccionadas > 0)
+                                        {
+                                            <a class="btn compact primary" href="@($"/ejecuciones/{r.Id}/panel")">Panel</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </KemPanel>
+        }
+
+        <KemPanel Titulo="Contexto del producto evaluado" Id="contexto">
+            <AlertBox>
+                <p>Ingreso provisional. Se reemplazará por el contexto recibido de las fases previas cuando se integren sus contratos.</p>
+            </AlertBox>
+            @if (ejecucion is null)
+            {
+                <EditForm Model="contexto" FormName="contexto" OnValidSubmit="GuardarAsync">
+                    <DataAnnotationsValidator />
+                    <div class="form-grid">
+                        <div>
+                            <label class="field" for="producto">Producto software *</label>
+                            <InputText id="producto" @bind-Value="contexto.ProductoSoftware" @bind-Value:after="MarcarCambio" />
+                            <ValidationMessage For="() => contexto.ProductoSoftware" />
+                        </div>
+                        <div>
+                            <label class="field" for="evaluador">Evaluador</label>
+                            <InputText id="evaluador" @bind-Value="contexto.Evaluador" />
+                        </div>
+                        <div class="span2">
+                            <label class="field" for="descripcion">Descripción</label>
+                            <InputTextArea id="descripcion" rows="2" @bind-Value="contexto.Descripcion" />
+                        </div>
+                    </div>
+                </EditForm>
+            }
+            else
+            {
+                <dl class="form-grid" style="margin:0">
+                    <div><dt class="field">Producto software</dt><dd style="margin:0">@ejecucion.Contexto.ProductoSoftware</dd></div>
+                    <div><dt class="field">Evaluador</dt><dd style="margin:0">@(ejecucion.Contexto.Evaluador ?? "—")</dd></div>
+                    @if (ejecucion.Contexto.Descripcion is not null)
+                    {
+                        <div class="span2"><dt class="field">Descripción</dt><dd style="margin:0">@ejecucion.Contexto.Descripcion</dd></div>
+                    }
+                </dl>
+            }
+        </KemPanel>
+
+        <KemPanel Id="seleccion" Clase="root-card">
+            <div class="root-head">
+                <div>
+                    <span class="eyebrow">Característica normativa</span>
+                    <h2 style="margin:4px 0 0">@catalogo.Caracteristica.Nombre</h2>
+                    <span class="hint">@catalogo.Caracteristica.NombreIso · Modelo @catalogo.Caracteristica.ModeloCalidad · Medidas @catalogo.Caracteristica.NormaMedidas · Catálogo @catalogo.VersionCatalogo</span>
+                </div>
+                <div class="legend" aria-label="Leyenda de disponibilidad">
+                    <AvailabilityBadge Disponibilidad="DisponibilidadMetrica.Implementada" />
+                    <AvailabilityBadge Disponibilidad="DisponibilidadMetrica.PrototipoDisponible" />
+                    <AvailabilityBadge Disponibilidad="DisponibilidadMetrica.SinPrototipo" />
+                </div>
+            </div>
+            <p class="hint" style="margin:0">
+                Selecciona las subcaracterísticas a evaluar. Al seleccionar una, se preseleccionan todas sus métricas conocidas;
+                puedes desmarcarlas individualmente.
+            </p>
+            <div class="sub-grid">
+                @foreach (var sub in catalogo.Subcaracteristicas)
+                {
+                    var codigo = sub.Codigo;
+                    <SubcharacteristicSelector Sub="sub"
+                                               Resumen="resumen.PorSubcaracteristica.First(r => r.Codigo == codigo)"
+                                               EstaSeleccionada="seleccion.EstaSeleccionada"
+                                               OnSubcaracteristica="v => CambiarSubcaracteristica(codigo, v)"
+                                               OnMetrica="a => CambiarMetrica(a.Id, a.Valor)"
+                                               OnSeleccionarTodas="() => SeleccionarTodas(codigo)"
+                                               OnVerIndicaciones="AbrirIndicacionesAsync" />
+                }
+            </div>
+        </KemPanel>
+
+        <KemPanel Titulo="Resumen de la selección" Id="resumen">
+            <SelectionSummary Resumen="resumen" TotalSubcaracteristicas="catalogo.Subcaracteristicas.Count" />
+
+            @if (resumen.MetricasSeleccionadas == 0)
+            {
+                <AlertBox Tipo="AlertBox.TipoAlerta.Advertencia">
+                    <p>Selecciona al menos una subcaracterística con métricas para preparar la ejecución.</p>
+                </AlertBox>
+            }
+            @foreach (var r in resumen.PorSubcaracteristica.Where(r => r.Estado == EstadoSeleccionSubcaracteristica.SinMetricas))
+            {
+                <AlertBox Tipo="AlertBox.TipoAlerta.Advertencia">
+                    <p>@NombreDe(r.Codigo) está seleccionada pero no tiene métricas marcadas.</p>
+                </AlertBox>
+            }
+            @if (resumen.ContienePendientes)
+            {
+                <AlertBox Tipo="AlertBox.TipoAlerta.Advertencia" Titulo="La selección contiene métricas pendientes">
+                    <p>
+                        @resumen.MetricasPendientes métrica(s) seleccionada(s) aún no están implementadas en .NET. Se conservan en la selección
+                        como pendientes y no tendrán acceso a ejecución hasta implementarse.
+                    </p>
+                </AlertBox>
+            }
+            @if (resumen.MetricasSeleccionadas > 0 && !resumen.PuedeIniciarEjecucion)
+            {
+                <AlertBox>
+                    <p>Ninguna métrica seleccionada está implementada todavía: el panel mostrará el estado de la selección, pero no habrá métricas ejecutables.</p>
+                </AlertBox>
+            }
+            @if (errorGuardado is not null)
+            {
+                <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@errorGuardado</p></AlertBox>
+            }
+            @if (mensaje is not null)
+            {
+                <AlertBox Tipo="AlertBox.TipoAlerta.Exito"><p>@mensaje</p></AlertBox>
+            }
+
+            <div class="actions">
+                @if (PanelHabilitado)
+                {
+                    <a class="btn" href="@($"/ejecuciones/{ejecucion!.Id}/panel")">Ir al panel de ejecución</a>
+                }
+                else
+                {
+                    <span class="btn" aria-disabled="true" title="Guarda una selección con métricas para abrir el panel">Ir al panel de ejecución</span>
+                }
+                <button type="button" class="btn primary" disabled="@(guardando || (ejecucion is not null && !cambiosSinGuardar))"
+                        @onclick="GuardarAsync">
+                    @(guardando ? "Guardando…" : ejecucion is null ? "Crear ejecución y guardar selección" : "Guardar selección")
+                </button>
+            </div>
+        </KemPanel>
+    </div>
+}
+
+<KemDialog Abierto="metricasAfectadas.Count > 0" Titulo="Confirmar cambio de selección" OnCerrar="CancelarConfirmacion">
+    <ChildContent>
+        <AlertBox Tipo="AlertBox.TipoAlerta.Advertencia">
+            <p>Las siguientes métricas tienen avance registrado y quedarían excluidas:</p>
+            <ul>
+                @foreach (var m in metricasAfectadas) { <li>@m</li> }
+            </ul>
+            <p>El avance no se elimina: se conserva y volverá a mostrarse si las seleccionas de nuevo.</p>
+        </AlertBox>
+    </ChildContent>
+    <Pie>
+        <button type="button" class="btn" @onclick="CancelarConfirmacion">Cancelar</button>
+        <button type="button" class="btn primary" @onclick="ConfirmarCambioAsync">Confirmar cambio</button>
+    </Pie>
+</KemDialog>
+
+<KemDialog Abierto="indicaciones is not null || cargandoIndicaciones" Titulo="Indicaciones" OnCerrar="CerrarIndicaciones">
+    <ChildContent>
+        @if (indicaciones is not null)
+        {
+            <MetricIntroduction Metrica="indicaciones.Metrica" NombreSubcaracteristica="@indicaciones.NombreSubcaracteristica"
+                                Introduccion="indicaciones.Introduccion" MostrarFuente="false" />
+        }
+        else if (errorIndicaciones is not null)
+        {
+            <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@errorIndicaciones</p></AlertBox>
+        }
+        else
+        {
+            <p class="status" role="status">Cargando…</p>
+        }
+    </ChildContent>
+    <Pie>
+        @if (indicaciones is not null)
+        {
+            <a class="btn" href="@($"/metricas/{Uri.EscapeDataString(indicaciones.Metrica.Id)}{(ejecucion is null ? "" : $"?ejecucion={ejecucion.Id}")}")"
+               target="_blank" rel="noopener">Abrir ficha</a>
+        }
+        <button type="button" class="btn primary" @onclick="CerrarIndicaciones">
+            @(indicaciones?.Introduccion?.TextoAccion ?? "Cerrar")
+        </button>
+    </Pie>
+</KemDialog>
+
+@code {
+    [Parameter] public Guid? EjecucionId { get; set; }
+
+    private CatalogoDto? catalogo;
+    private SeleccionEjecucion? seleccion;
+    private EjecucionDto? ejecucion;
+    private readonly ModeloContexto contexto = new();
+    private Guid? cargadoPara;
+    private bool primeraCarga = true;
+    private string? errorCarga, errorGuardado, mensaje, errorIndicaciones;
+    private bool guardando, cambiosSinGuardar, cargandoIndicaciones;
+    private MetricaDetalleDto? indicaciones;
+    private IReadOnlyList<EjecucionResumenDto> recientes = [];
+    private IReadOnlyList<string> metricasAfectadas = [];
+
+    private bool PanelHabilitado => ejecucion is not null && !cambiosSinGuardar && ejecucion.Metricas.Count > 0;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!primeraCarga && cargadoPara == EjecucionId) return;
+        primeraCarga = false;
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        errorCarga = null;
+        try
+        {
+            catalogo ??= await Api.ObtenerCatalogoAsync();
+            var metricas = catalogo.Subcaracteristicas.SelectMany(s => s.Metricas)
+                .Select(m => new MetricaSeleccionable(m.Id, m.Subcaracteristica, m.Disponibilidad)).ToList();
+
+            if (EjecucionId is { } id)
+            {
+                ejecucion = await Api.ObtenerEjecucionAsync(id);
+                seleccion = SeleccionEjecucion.Restaurar(metricas, ejecucion.Subcaracteristicas, ejecucion.Metricas);
+            }
+            else
+            {
+                ejecucion = null;
+                seleccion = new SeleccionEjecucion(metricas);
+                recientes = await Api.ListarEjecucionesAsync(5);
+            }
+            cargadoPara = EjecucionId;
+            cambiosSinGuardar = false;
+        }
+        catch (ErrorApiKem ex)
+        {
+            errorCarga = ex.Message;
+        }
+    }
+
+    private void MarcarCambio()
+    {
+        cambiosSinGuardar = true;
+        mensaje = null;
+    }
+
+    private void CambiarSubcaracteristica(CodigoSubcaracteristica codigo, bool valor)
+    {
+        if (valor) seleccion!.SeleccionarSubcaracteristica(codigo);
+        else seleccion!.DeseleccionarSubcaracteristica(codigo);
+        MarcarCambio();
+    }
+
+    private void CambiarMetrica(string id, bool valor)
+    {
+        seleccion!.EstablecerMetrica(id, valor);
+        MarcarCambio();
+    }
+
+    private void SeleccionarTodas(CodigoSubcaracteristica codigo)
+    {
+        seleccion!.SeleccionarTodas(codigo);
+        MarcarCambio();
+    }
+
+    private Task GuardarAsync() => EnviarSeleccionAsync(confirmar: false);
+
+    private Task ConfirmarCambioAsync()
+    {
+        metricasAfectadas = [];
+        return EnviarSeleccionAsync(confirmar: true);
+    }
+
+    private void CancelarConfirmacion() => metricasAfectadas = [];
+
+    private async Task EnviarSeleccionAsync(bool confirmar)
+    {
+        if (seleccion is null || guardando) return;
+        errorGuardado = null;
+        mensaje = null;
+
+        if (ejecucion is null && string.IsNullOrWhiteSpace(contexto.ProductoSoftware))
+        {
+            errorGuardado = "Indica el producto software que se evaluará.";
+            return;
+        }
+
+        guardando = true;
+        try
+        {
+            var actual = ejecucion ?? await Api.CrearEjecucionAsync(
+                new CrearEjecucionSolicitud(contexto.ProductoSoftware!, contexto.Descripcion, contexto.Evaluador));
+            var solicitud = new GuardarSeleccionSolicitud(seleccion.Subcaracteristicas.ToList(), seleccion.Metricas.ToList(), confirmar);
+            ejecucion = await Api.GuardarSeleccionAsync(actual.Id, solicitud);
+            cambiosSinGuardar = false;
+            mensaje = "Selección guardada. Puedes reanudarla desde esta dirección.";
+            if (EjecucionId != ejecucion.Id)
+            {
+                cargadoPara = ejecucion.Id;
+                Nav.NavigateTo($"/ejecuciones/{ejecucion.Id}/seleccion", replace: true);
+            }
+        }
+        catch (ErrorApiKem ex) when (ex.Estado == 409 && ex.MetricasAfectadas.Count > 0)
+        {
+            metricasAfectadas = ex.MetricasAfectadas;
+        }
+        catch (ErrorApiKem ex)
+        {
+            errorGuardado = ex.Message;
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private async Task AbrirIndicacionesAsync(MetricaDto metrica)
+    {
+        indicaciones = null;
+        errorIndicaciones = null;
+        cargandoIndicaciones = true;
+        try
+        {
+            indicaciones = await Api.ObtenerMetricaAsync(metrica.Id);
+        }
+        catch (ErrorApiKem ex)
+        {
+            errorIndicaciones = ex.Message;
+        }
+    }
+
+    private void CerrarIndicaciones()
+    {
+        indicaciones = null;
+        errorIndicaciones = null;
+        cargandoIndicaciones = false;
+    }
+
+    private string NombreDe(CodigoSubcaracteristica c) =>
+        catalogo?.Subcaracteristicas.FirstOrDefault(s => s.Codigo == c)?.Nombre ?? c.ToString();
+
+    private sealed class ModeloContexto
+    {
+        [Required(ErrorMessage = "Indica el producto software que se evaluará.")]
+        [StringLength(200, ErrorMessage = "Máximo 200 caracteres.")]
+        public string? ProductoSoftware { get; set; }
+
+        [StringLength(200, ErrorMessage = "Máximo 200 caracteres.")]
+        public string? Evaluador { get; set; }
+
+        [StringLength(1000, ErrorMessage = "Máximo 1000 caracteres.")]
+        public string? Descripcion { get; set; }
+    }
+}

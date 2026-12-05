@@ -1,0 +1,108 @@
+{
+  "metrica": "UOp-6-S",
+  "etiqueta": "Ocho tareas identificadas en el índice del repositorio de Flota; procedimientos pendientes de comprobar. Criticidad y frecuencia provisionales (sin definir en T05, T07 y T08)",
+  "ilustrativo": false,
+  "sintetico": false,
+  "sistema": "SIGES – Flota Vehicular",
+  "fuente": "Repositorio de soporte de SIGES – Flota Vehicular",
+  "modulos": [
+    {
+      "id": "vehicle",
+      "nombre": "Vehículo"
+    },
+    {
+      "id": "maintenance",
+      "nombre": "Mantenimiento"
+    }
+  ],
+  "tareas": [
+    {
+      "id": "T01",
+      "modulo": "vehicle",
+      "nombre": "Dar de baja registro de vehículo",
+      "criticidad": "Alta",
+      "frecuencia": "Baja",
+      "priorizada": true,
+      "pasos": [],
+      "manualUrl": "https://soporteflota.tsolperu.com/repositorio/dar-de-baja-registro-de-vehiculo/?seq_no=2",
+      "consulta": "Dar de baja registro de vehículo"
+    },
+    {
+      "id": "T02",
+      "modulo": "vehicle",
+      "nombre": "Editar datos de registro de vehículo",
+      "criticidad": "Alta",
+      "frecuencia": "Media",
+      "priorizada": true,
+      "pasos": [],
+      "manualUrl": "https://soporteflota.tsolperu.com/repositorio/editar-datos-de-registro-de-vehiculo/?seq_no=2",
+      "consulta": "Editar datos de registro de vehículo"
+    },
+    {
+      "id": "T03",
+      "modulo": "vehicle",
+      "nombre": "Registrar avería de vehículo",
+      "criticidad": "Media",
+      "frecuencia": "Media",
+      "priorizada": true,
+      "pasos": [],
+      "manualUrl": null,
+      "consulta": "Registrar avería de vehículo"
+    },
+    {
+      "id": "T04",
+      "modulo": "vehicle",
+      "nombre": "Registrar reparación de vehículo",
+      "criticidad": "Alta",
+      "frecuencia": "Media",
+      "priorizada": true,
+      "pasos": [],
+      "manualUrl": null,
+      "consulta": "Registrar reparación de vehículo"
+    },
+    {
+      "id": "T05",
+      "modulo": "maintenance",
+      "nombre": "Editar datos de registro de mantenimiento",
+      "criticidad": "",
+      "frecuencia": "",
+      "priorizada": true,
+      "pasos": [],
+      "manualUrl": "https://soporteflota.tsolperu.com/repositorio/editar-datos-de-registro-de-mantenimiento/",
+      "consulta": "Editar datos de registro de mantenimiento"
+    },
+    {
+      "id": "T06",
+      "modulo": "maintenance",
+      "nombre": "Confirmar plan de mantenimiento preventivo",
+      "criticidad": "Alta",
+      "frecuencia": "Media",
+      "priorizada": true,
+      "pasos": [],
+      "manualUrl": "https://soporteflota.tsolperu.com/repositorio/confirmar-plan-de-mantenimiento-preventivo/",
+      "consulta": "Confirmar plan de mantenimiento preventivo"
+    },
+    {
+      "id": "T07",
+      "modulo": "maintenance",
+      "nombre": "Editar catálogo de actividades",
+      "criticidad": "",
+      "frecuencia": "",
+      "priorizada": true,
+      "pasos": [],
+      "manualUrl": null,
+      "consulta": "Editar catálogo de actividades"
+    },
+    {
+      "id": "T08",
+      "modulo": "vehicle",
+      "nombre": "Dar de baja registro de SOAT",
+      "criticidad": "",
+      "frecuencia": "",
+      "priorizada": true,
+      "pasos": [],
+      "manualUrl": null,
+      "consulta": "Dar de baja registro de SOAT"
+    }
+  ]
+}

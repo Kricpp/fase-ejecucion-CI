@@ -1,0 +1,19 @@
+@* Avisos (L_M1 .notice; variante advertencia de M4 .notice). *@
+<div class="notice @Clase" role="@(Tipo == TipoAlerta.Error ? "alert" : "status")" aria-live="polite">
+    @if (Titulo is not null) { <p><b>@Titulo</b></p> }
+    @ChildContent
+</div>
+
+@code {
+    public enum TipoAlerta { Info, Advertencia, Error, Exito }
+    [Parameter] public TipoAlerta Tipo { get; set; } = TipoAlerta.Info;
+    [Parameter] public string? Titulo { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    private string Clase => Tipo switch
+    {
+        TipoAlerta.Advertencia => "warn",
+        TipoAlerta.Error => "error",
+        TipoAlerta.Exito => "ok",
+        _ => ""
+    };
+}

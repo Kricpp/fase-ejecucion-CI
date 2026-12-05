@@ -1,0 +1,447 @@
+@*
+    UOp-3-S · Personalización funcional (prototipo UOp-3-S_Functional_Customizability). Etapas «Seleccionar funciones →
+    Revisar personalización → Resultado» con los textos literales del prototipo. El inventario propuesto del código está
+    precalculado (datos-demostracion/UOp-3-S); KEM no accede al ambiente de Flota. A, B y X llegan hechos desde el Dominio.
+*@
+@using System.Text.Json
+@using KEM.Dominio.Metricas.Comun
+@using KEM.Dominio.Metricas.RevisionPriorizada
+@inherits FlujoProcedimientoBase<EvaluacionRevisionDto, AccionRevision>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">ⓘ Indicaciones</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < 3; i++)
+        {
+            var paso = i + 1;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)" disabled="@(Dto is null || !Dto.PasosPermitidos[paso])" @onclick="() => NavegarAsync(paso, null)">
+                <span class="circle">@paso</span> @Pasos[i]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    <p class="muted">SIGES – Flota Vehicular <span class="chip">X = A / B</span></p>
+    @if (!agregando) { <p class="status error" role="alert">@Error</p> }
+    @if (Aviso is not null) { <p class="status" role="status">@Aviso</p> }
+
+    @switch (e.Paso)
+    {
+        case EvaluacionRevisionPriorizada.PasoAlcance:
+            <section class="stage" aria-labelledby="@Id("h1")">
+                <div class="notice pf-login">
+                    <div>
+                        <h3>Primero, ingresa a SIGES Flota</h3>
+                        <p style="margin:4px 0 0">Usuario: <b>ADMIN-TI</b></p>
+                        <span class="hint">Inicia sesión en la otra pestaña y vuelve aquí para revisar las funciones.</span>
+                    </div>
+                    @if (e.Acceso is { } acc) { <a class="btn primary" href="@(acc + "/public")" target="_blank" rel="noopener noreferrer">Iniciar sesión en Flota ↗</a> }
+                </div>
+                <div class="panel">
+                    <div class="proc-head"><h2 id="@Id("h1")" tabindex="-1">1. Selecciona las funciones</h2><span class="chip">@e.Seleccion.Count de @e.Items.Count seleccionadas</span></div>
+                    <p class="hint">Elige las funciones que deseas revisar.</p>
+                    <div class="tools pf-scan">
+                        <span class="chip">Inventario propuesto del código</span>
+                        <span class="hint">El usuario confirma o corrige cada propuesta.</span>
+                        <button class="btn compact" type="button" style="margin-left:auto" disabled="@Ocupado" @onclick="AbrirAgregar">+ Añadir función</button>
+                    </div>
+                    <div class="rv-cards pf-cards">
+                        @foreach (var i in e.Items)
+                        {
+                            var elegido = e.Seleccion.Contains(i.Id);
+                            <label class="rv-card @(elegido ? "chosen" : "")">
+                                <input type="checkbox" checked="@elegido" disabled="@Ocupado" @onchange="ev => SeleccionarAsync(i.Id, ev)" />
+                                <span><small class="hint">@i.Texto("module")</small><b>@i.Texto("title")</b><span class="hint">@i.Texto("short")</span></span>
+                            </label>
+                        }
+                    </div>
+                    <details class="pf-access" open="@accesoAbierto">
+                        <summary>Acceso a SIGES Flota</summary>
+                        <label for="@Id("url")">Dirección del ambiente de Flota Vehicular</label>
+                        <div class="tools">
+                            <input id="@Id("url")" type="url" placeholder="https://…" autocomplete="url" style="flex:1" @bind="direccion" />
+                            <button class="btn compact" type="button" disabled="@Ocupado" @onclick="GuardarAccesoAsync">Guardar acceso</button>
+                        </div>
+                        <p class="hint" role="status">@(estadoAcceso ?? (e.Acceso is null ? "Guarda la dirección para abrir las funciones directamente." : "Acceso configurado."))</p>
+                    </details>
+                </div>
+                <div class="actions proc-footer">
+                    <span class="hint">Avance guardado en KEM.</span>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || e.Seleccion.Count == 0)" @onclick="ComenzarAsync">Confirmar y revisar →</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionRevisionPriorizada.PasoRevision:
+            var sel = Seleccionados(e);
+            var idx = Math.Max(0, sel.FindIndex(x => x.Id == e.ItemActual));
+            var it = sel[idx];
+            var r = e.Respuestas.GetValueOrDefault(it.Id) ?? RespuestaItem.Vacia;
+            var v = r.Valor(EvaluacionUOp3.Pregunta);
+            var pendientes = sel.Count - e.Contestados.Count;
+            var parametros = Lista(it, "parameter_names");
+            var imagenes = Imagenes(it);
+            <section class="stage" aria-labelledby="@Id("h2")">
+                <h2 id="@Id("h2")" tabindex="-1">2. Revisa la personalización</h2>
+                <div class="panel" @key="it.Id">
+                    <div class="proc-head"><span class="chip">Función @(idx + 1) de @sel.Count</span><span class="hint">@e.Contestados.Count de @sel.Count respondidas</span></div>
+                    <div class="tools pf-dots" aria-label="Seleccionar función">
+                        @for (var k = 0; k < sel.Count; k++)
+                        {
+                            var x = sel[k];
+                            var n = k + 1;
+                            <button type="button" class="btn compact @(x.Id == it.Id ? "primary" : "")" aria-current="@(x.Id == it.Id ? "true" : null)"
+                                    aria-label="@($"Ver {x.Texto("title")}")" @onclick="() => IrAAsync(x.Id)">@n@(e.Contestados.Contains(x.Id) ? " ✓" : null)</button>
+                        }
+                    </div>
+                    <ProgressBar Valor="e.Contestados.Count" Maximo="sel.Count" Etiqueta="Avance de revisión" />
+                    <div class="rv-item">
+                        <span class="hint">@it.Texto("module")</span>
+                        <h3>@it.Texto("title")</h3>
+                        <p>@it.Texto("description")</p>
+                    </div>
+                    <div class="tools">
+                        @if (e.Acceso is { } acceso)
+                        {
+                            <a class="btn primary" href="@(acceso + it.Texto("path"))" target="_blank" rel="noopener noreferrer">@it.Texto("cta")</a>
+                        }
+                        else
+                        {
+                            <button class="btn primary" type="button" @onclick="ConfigurarAccesoAsync">Configurar acceso a Flota</button>
+                        }
+                        <span class="hint">@it.Texto("menu_path")</span>
+                        @if (e.Acceso is { } acc2 && it.Texto("affected_path") is { Length: > 0 } afectada)
+                        {
+                            <a class="btn compact" href="@(acc2 + afectada)" target="_blank" rel="noopener noreferrer">Ver función afectada ↗</a>
+                        }
+                    </div>
+                    <div class="notice">
+                        <b>@(it.Texto("suggested_choice") == "yes" ? "Propuesta: se puede personalizar." : "Función añadida por ti.")</b>
+                        <p style="margin:4px 0 0" role="status">@(v is null ? "Sin confirmar: prueba la función y elige una respuesta." : "Respuesta confirmada por ti.")</p>
+                    </div>
+                    <p class="hint pf-meta">@if (parametros.Count > 0) { <span>Parámetro: <code>@string.Join(", ", parametros)</code> · </span> }Acceso: @Rol(it)</p>
+                    <section class="pf-try" aria-labelledby="@Id("try")">
+                        <h3 id="@Id("try")">Cómo probarlo</h3>
+                        <ol>@foreach (var paso in Lista(it, "steps")) { <li>@paso</li> }</ol>
+                    </section>
+                    <details>
+                        <summary>Ver ayuda</summary>
+                        <p class="hint">@it.Texto("evidence_hint")</p>
+                        @if (it.Texto("manual_url") is { Length: > 0 } manual) { <a href="@manual" target="_blank" rel="noopener noreferrer">Consultar manual ↗</a> }
+                        @if (imagenes.Count == 0)
+                        {
+                            <p class="hint">Sin captura precargada. Usa el enlace y los pasos de prueba.</p>
+                        }
+                        else
+                        {
+                            <div class="ui-captures">
+                                @foreach (var im in imagenes)
+                                {
+                                    <button type="button" class="ui-capture" aria-label="@($"Ampliar {im.Titulo}")" @onclick="() => ampliar = im">
+                                        <img src="@UrlImagen(ImagenRef.DeDemostracion(im.Archivo))" alt="@im.Titulo" loading="lazy" />
+                                        <span class="hint">@im.Titulo</span>
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </details>
+                    @foreach (var q in e.Preguntas)
+                    {
+                        <fieldset class="question">
+                            <legend>@q.Texto</legend>
+                            <div class="answer-options">
+                                @foreach (var o in q.Opciones)
+                                {
+                                    <label class="choice">
+                                        <input type="radio" name="@Id($"{it.Id}-{q.Id}")" checked="@(v == o.Valor)" disabled="@Ocupado"
+                                               @onchange="() => ResponderAsync(it.Id, q.Id, o.Valor)" />
+                                        <span>@o.Texto</span>
+                                    </label>
+                                }
+                            </div>
+                        </fieldset>
+                    }
+                    <div class="proc-form">
+                        @if (v is "yes" or "should")
+                        {
+                            <label for="@Id("obs")">@(v == "yes" ? "¿Qué puedes personalizar? (opcional)" : "¿Qué te gustaría personalizar? (opcional)")</label>
+                            <textarea id="@Id("obs")" rows="2" maxlength="1500" value="@r.Observacion"
+                                      placeholder="@(v == "yes" ? "Describe la opción de personalización…" : "Describe el ajuste que sería útil…")"
+                                      @onchange="ev => EjecutarAsync(new RvAnotar(it.Id, null, Txt(ev)))"></textarea>
+                        }
+                        @if (v == "yes")
+                        {
+                            <p class="field" style="margin:12px 0 4px">Captura adicional <span class="hint">(opcional)</span></p>
+                            <div class="paste-zone" id="@Id("pegar")" tabindex="0" role="region" aria-label="Pegar una captura con Control V" aria-describedby="@Id("pegarEstado")">
+                                @if (r.Evidencia is { } ev)
+                                {
+                                    <img class="rv-evidencia" src="@UrlImagen(ImagenRef.DeEvidencia(ev.Id))" alt="Evidencia adicional de personalización" />
+                                }
+                                else
+                                {
+                                    <p style="margin:4px 0">Pega una captura con <b>Ctrl + V</b></p>
+                                }
+                            </div>
+                            <div class="tools" style="margin-top:8px">
+                                <div class="file-control">
+                                    <InputFile id="@Id("evid")" accept="image/png,image/jpeg,image/webp" disabled="@Ocupado" OnChange="ev => AdjuntarAsync(it.Id, ev)" />
+                                    <label class="btn compact file-trigger" for="@Id("evid")">Elegir imagen</label>
+                                </div>
+                                @if (r.Evidencia is not null) { <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => EjecutarAsync(new RvQuitarEvidencia(it.Id))">Quitar captura</button> }
+                                <span class="hint" role="status" id="@Id("pegarEstado")"></span>
+                            </div>
+                        }
+                    </div>
+                    <p class="status" role="status">@Decision(v)</p>
+                    <div class="actions">
+                        <button class="btn" type="button" disabled="@(idx == 0)" @onclick="() => IrAAsync(sel[idx - 1].Id)">← Anterior</button>
+                        <button class="btn" type="button" disabled="@(idx == sel.Count - 1)" @onclick="() => IrAAsync(sel[idx + 1].Id)">Siguiente →</button>
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <span class="hint">A provisional = @e.A · B provisional = @e.B · @pendientes por responder</span>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || !e.PasosPermitidos[3])" @onclick="() => NavegarAsync(3, null)">Ver resultado →</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionRevisionPriorizada.PasoResultado:
+            var res = e.Resultado;
+            var lista = Seleccionados(e);
+            <section class="stage" aria-labelledby="@Id("h3")">
+                <h2 id="@Id("h3")" class="sr-only" tabindex="-1">3. Resultado</h2>
+                <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(res?.Aplica)" Valor="@res?.Valor" EtiquetaResultado="X · Proporción" Formula="X = A / B"
+                              Sustitucion="@(res is { B: > 0 } ? $"X = {res.A} / {res.B}" : null)" Escala="0 a 1; más alto es mejor."
+                              Variables="@([new("A · Personalizables", $"{e.A}"), new("B · Se beneficiarían", $"{e.B}", $"{e.Excluidos} funciones excluidas por no necesitar personalización.")])"
+                              Resumen="@(res is { B: > 0 } ? $"{res.A} de {res.B} funciones que se beneficiarían de personalización permiten realizarla. {res.Detalle}" : null)"
+                              MotivoNoAplica="Ninguna función fue marcada como necesaria para personalización." />
+                <div class="panel">
+                    <div class="proc-head">
+                        <div><h3>Personalización de las funciones evaluadas</h3><p class="muted">Ficha y exportaciones con los campos del prototipo.</p></div>
+                        @if (res is not null)
+                        {
+                            <span class="tools">
+                                <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a>
+                                <a class="btn" href="@RutaExportar("json")" download>Descargar JSON</a>
+                                <a class="btn" href="@RutaExportar("csv")" download>Descargar CSV</a>
+                                <button class="btn" type="button" @onclick="ImprimirAsync">Imprimir / PDF</button>
+                            </span>
+                        }
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col">Función</th><th scope="col">Respuesta</th><th scope="col">A</th><th scope="col">B</th><th scope="col">Captura</th></tr></thead>
+                            <tbody>
+                                @foreach (var x in lista)
+                                {
+                                    var rx = e.Respuestas.GetValueOrDefault(x.Id) ?? RespuestaItem.Vacia;
+                                    var vx = rx.Valor(EvaluacionUOp3.Pregunta);
+                                    <tr>
+                                        <th scope="row">@x.Texto("title")@if (rx.Observacion.Length > 0) { <small class="hint" style="display:block">@rx.Observacion</small> }</th>
+                                        <td>@Etiqueta(vx)</td>
+                                        <td>@(vx == "yes" ? 1 : 0)</td>
+                                        <td>@(vx == "no" ? 0 : 1)</td>
+                                        <td>@if (rx.Evidencia is { } ev) { <a href="@UrlImagen(ImagenRef.DeEvidencia(ev.Id))" target="_blank" rel="noopener"><img class="rv-mini" src="@UrlImagen(ImagenRef.DeEvidencia(ev.Id))" alt="@($"Evidencia de {x.Texto("title")}")" /></a> } else { <span>—</span> }</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(2, null)">← Revisar respuestas</button>
+                    <button class="btn danger" type="button" @onclick="() => confirmarNueva = true">Nueva evaluación</button>
+                </div>
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Comenzar</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="agregando" OnCerrar="CerrarAgregar" Titulo="Añadir una función">
+    <ChildContent>
+        <form class="proc-form" @onsubmit="AgregarAsync" novalidate>
+            <label for="@Id("nt")">Nombre de la función</label><input id="@Id("nt")" type="text" maxlength="140" @bind="nuevoTitulo" />
+            <label for="@Id("nm")">Módulo</label><input id="@Id("nm")" type="text" maxlength="70" @bind="nuevoModulo" />
+            <label for="@Id("nd")">¿Qué se podría personalizar?</label><textarea id="@Id("nd")" rows="2" maxlength="800" @bind="nuevoSentido"></textarea>
+            <label for="@Id("np")">Parámetro <span class="hint">(opcional)</span></label><input id="@Id("np")" type="text" maxlength="120" @bind="nuevoParametro" />
+            <label for="@Id("nu")">Enlace a la función <span class="hint">(opcional)</span></label><input id="@Id("nu")" type="url" placeholder="Pega el enlace de SIGES Flota" @bind="nuevoEnlace" />
+            <p class="hint">Si no indicas un enlace, se abrirá Parámetros.</p>
+            @if (Error is not null) { <p class="status error" role="alert">@Error</p> }
+            <button class="btn primary" type="submit" disabled="@Ocupado">Añadir a la revisión</button>
+        </form>
+    </ChildContent>
+</KemDialog>
+
+<KemDialog Abierto="ampliar is not null" OnCerrar="() => ampliar = null" Titulo="@(ampliar?.Titulo ?? string.Empty)" Clase="wide-dialog">
+    <ChildContent>
+        @if (ampliar is { } a) { <img class="co-full" src="@UrlImagen(ImagenRef.DeDemostracion(a.Archivo))" alt="Captura ampliada" /> }
+    </ChildContent>
+</KemDialog>
+
+<KemDialog Abierto="confirmarNueva" OnCerrar="() => confirmarNueva = false" Titulo="¿Iniciar otra evaluación?">
+    <ChildContent><p>Se borrarán la selección y las respuestas guardadas de esta métrica.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="() => confirmarNueva = false">Cancelar</button>
+        @if (Dto?.Resultado is not null) { <a class="btn" href="@RutaFicha" download>Descargar ficha</a> }
+        <button class="btn primary" type="button" disabled="@Ocupado" @onclick="NuevaAsync">Nueva evaluación</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static class EvaluacionUOp3 { public const string Pregunta = "custom"; }
+    private sealed record ImagenContexto(string Archivo, string Titulo);
+
+    private static readonly string[] Pasos = ["Seleccionar funciones", "Revisar personalización", "Resultado"];
+
+    private bool confirmarNueva, enfocar, agregando, accesoAbierto;
+    private string? direccion, estadoAcceso;
+    private string? nuevoTitulo, nuevoModulo, nuevoSentido, nuevoParametro, nuevoEnlace;
+    private ImagenContexto? ampliar;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionRevisionDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionRevisionDto dto) => dto.IndicacionesVistas;
+    protected override AccionRevision AccionIndicacionesVistas() => new RvIndicacionesVistas();
+    protected override string? MensajeDe(EvaluacionRevisionDto dto) => dto.Mensaje;
+
+    protected override void ReiniciarEstadoLocal()
+    {
+        confirmarNueva = agregando = accesoAbierto = false;
+        estadoAcceso = null;
+        ampliar = null;
+    }
+
+    protected override void AlCargar() => direccion ??= Dto?.Acceso;
+
+    private string RutaExportar(string formato) =>
+        $"/descargas/ejecuciones/{EjecucionId}/procedimientos/{Uri.EscapeDataString(MetricaId)}/exportar/{formato}";
+
+    private static string Txt(ChangeEventArgs ev) => ev.Value?.ToString() ?? string.Empty;
+
+    private static List<ItemRevision> Seleccionados(EvaluacionRevisionDto e) => e.Items.Where(i => e.Seleccion.Contains(i.Id)).ToList();
+
+    private static List<string> Lista(ItemRevision i, string campo) =>
+        i.Datos.TryGetProperty(campo, out var a) && a.ValueKind == JsonValueKind.Array
+            ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList() : [];
+
+    private static List<ImagenContexto> Imagenes(ItemRevision i) =>
+        i.Datos.TryGetProperty("images", out var a) && a.ValueKind == JsonValueKind.Array
+            ? a.EnumerateArray().Where(x => x.TryGetProperty("file", out _))
+                .Select(x => new ImagenContexto(x.GetProperty("file").GetString()!, x.TryGetProperty("title", out var t) ? t.GetString() ?? string.Empty : string.Empty)).ToList()
+            : [];
+
+    private static string Rol(ItemRevision i) => i.Texto("role") is { Length: > 0 } r ? r : "Según tus permisos";
+
+    private static string Etiqueta(string? v) => v switch
+    {
+        "yes" => "Se puede personalizar.",
+        "should" => "No se puede personalizar, pero debería poder hacerse.",
+        "no" => "No necesita personalización.",
+        _ => "Pendiente"
+    };
+
+    private static string Decision(string? v) => v switch
+    {
+        "yes" => "Cuenta en A y B.",
+        "should" => "Cuenta solo en B.",
+        "no" => "Queda fuera de A y B.",
+        _ => "Elige una de las tres respuestas."
+    };
+
+    private Task SeleccionarAsync(string id, ChangeEventArgs ev) => EjecutarAsync(new RvSeleccionar(id, ev.Value is true));
+
+    private async Task ComenzarAsync() { if (await EjecutarAsync(new RvComenzar())) enfocar = true; }
+
+    private async Task NavegarAsync(int paso, string? itemId)
+    {
+        if (Dto is null || !Dto.PasosPermitidos[paso]) return;
+        if (await EjecutarAsync(new RvNavegar(paso, itemId))) enfocar = true;
+    }
+
+    private Task IrAAsync(string id) => NavegarAsync(2, id);
+
+    private Task ResponderAsync(string id, string pregunta, string valor) => EjecutarAsync(new RvResponder(id, pregunta, valor));
+
+    private async Task GuardarAccesoAsync()
+    {
+        estadoAcceso = null;
+        if (await EjecutarAsync(new RvGuardarAcceso(direccion ?? string.Empty)))
+        {
+            direccion = Dto?.Acceso;
+            estadoAcceso = "Acceso guardado.";
+        }
+    }
+
+    private async Task ConfigurarAccesoAsync()
+    {
+        accesoAbierto = true;
+        await NavegarAsync(1, null);
+    }
+
+    private void AbrirAgregar()
+    {
+        nuevoTitulo = nuevoModulo = nuevoSentido = nuevoParametro = nuevoEnlace = null;
+        Error = null;
+        agregando = true;
+    }
+
+    private void CerrarAgregar() { agregando = false; Error = null; }
+
+    private async Task AgregarAsync()
+    {
+        if (await EjecutarAsync(new RvAgregar(nuevoTitulo ?? string.Empty, nuevoModulo ?? string.Empty, nuevoSentido ?? string.Empty, nuevoParametro, nuevoEnlace)))
+            agregando = false;
+    }
+
+    private async Task AdjuntarAsync(string id, InputFileChangeEventArgs ev)
+    {
+        var leido = await LeerImagenAsync(ev.File);
+        if (leido is { } l)
+        {
+            if (l.Contenido.LongLength > 5 * 1024 * 1024) { Error = "Usa PNG, JPG o WEBP de hasta 5 MB."; return; }
+            await EjecutarConImagenAsync(new RvAdjuntarEvidencia(id, l.Nombre), l.Contenido, l.Nombre);
+        }
+    }
+
+    private async Task NuevaAsync()
+    {
+        if (!await EjecutarAsync(new RvReiniciar())) return;
+        ReiniciarEstadoLocal();
+        IndicacionesAbiertas = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (Dto?.Paso == EvaluacionRevisionPriorizada.PasoRevision)
+                await JS.InvokeVoidAsync("kemPegado", Id("pegar"), Id("evid"), Id("pegarEstado"));
+            if (enfocar && Dto is not null)
+            {
+                enfocar = false;
+                await JS.InvokeVoidAsync("kemEnfocar", Id($"h{Dto.Paso}"));
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+}

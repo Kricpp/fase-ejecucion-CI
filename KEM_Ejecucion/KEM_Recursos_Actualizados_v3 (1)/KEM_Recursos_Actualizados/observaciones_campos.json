@@ -1,0 +1,324 @@
+[
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Código barra",
+    "seccion": "Productos",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Concepto",
+    "seccion": "Productos",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Det. unif.",
+    "seccion": "Facturación",
+    "valorVisible": "Desmarcado",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Cliente",
+    "seccion": "Facturación",
+    "valorVisible": "00000000",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Alias",
+    "seccion": "Facturación",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Doc.",
+    "seccion": "Facturación",
+    "valorVisible": "BOLETA DE VENTA ELECTRONICA",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Observación",
+    "seccion": "Facturación",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Entrega",
+    "seccion": "Entrega",
+    "valorVisible": "Inmediata",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Tipo de pago",
+    "seccion": "Pago",
+    "valorVisible": "CO",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Medio de pago",
+    "seccion": "Pago",
+    "valorVisible": "EF",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Recibido S/",
+    "seccion": "Efectivo",
+    "valorVisible": "0.00",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva venta",
+    "campo": "Observación",
+    "seccion": "Efectivo",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Proveedor",
+    "seccion": "Datos generales",
+    "valorVisible": "00000000",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Fecha",
+    "seccion": "Datos generales",
+    "valorVisible": "5/12/2026 02:45:55",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Documento",
+    "seccion": "Datos generales",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Observación",
+    "seccion": "Datos generales",
+    "valorVisible": "NINGUNA",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Entrega",
+    "seccion": "Entrega",
+    "valorVisible": "Inmediata",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Almacenes destino",
+    "seccion": "Almacenes destino",
+    "valorVisible": "Uno",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Rol",
+    "seccion": "Almacenes destino",
+    "valorVisible": "Mercadería",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Almacén",
+    "seccion": "Almacenes destino",
+    "valorVisible": "CA PRINCIPAL",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Tipo de pago",
+    "seccion": "Pago",
+    "valorVisible": "CO",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Medio de pago",
+    "seccion": "Pago",
+    "valorVisible": "EF",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Observación",
+    "seccion": "Efectivo",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Tipo de compra",
+    "seccion": "Tipo de compra",
+    "valorVisible": "Exoneradas IGV",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Destino de compras gravadas",
+    "seccion": "Tipo de compra",
+    "valorVisible": null,
+    "nota": "Control aparentemente deshabilitado; confirmar aplicabilidad"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Código barra",
+    "seccion": "Productos",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Concepto",
+    "seccion": "Productos",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva compra",
+    "campo": "Flete",
+    "seccion": "Productos",
+    "valorVisible": "0",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Destinatario",
+    "seccion": "Datos generales",
+    "valorVisible": "00000000",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Documento",
+    "seccion": "Datos generales",
+    "valorVisible": "GUIA DE REMISIÓN REMITENTE",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Fecha inicio traslado",
+    "seccion": "Datos generales",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Peso bruto total (KGM)",
+    "seccion": "Datos generales",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Número de bultos",
+    "seccion": "Datos generales",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Tipo de documento relacionado",
+    "seccion": "Documentos de referencia / relacionados",
+    "valorVisible": "FACTURA ELECTRONICA",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Documento relacionado",
+    "seccion": "Documentos de referencia / relacionados",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Observación",
+    "seccion": "Datos generales",
+    "valorVisible": "NINGUNO",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Transportista",
+    "seccion": "Datos de transporte",
+    "valorVisible": "00000000",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Modalidad de transporte",
+    "seccion": "Traslado",
+    "valorVisible": "TRANSPORTE PÚBLICO",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Motivo de traslado",
+    "seccion": "Traslado",
+    "valorVisible": "VENTA",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Detalle",
+    "seccion": "Traslado",
+    "valorVisible": null,
+    "nota": "Control aparentemente deshabilitado; confirmar aplicabilidad"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Ubigeo",
+    "seccion": "Dirección origen",
+    "valorVisible": "HUANUCO – LEONCIO PRADO – RUPA RUPA",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Detalle",
+    "seccion": "Dirección origen",
+    "valorVisible": "Dirección visible precargada",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Ubigeo",
+    "seccion": "Dirección destino",
+    "valorVisible": "HUANUCO – LEONCIO PRADO – RUPA RUPA",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Detalle",
+    "seccion": "Dirección destino",
+    "valorVisible": "-",
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Código barra",
+    "seccion": "Productos",
+    "valorVisible": null,
+    "nota": "No equivale a respuesta de evaluación"
+  },
+  {
+    "pantalla": "Nueva guía de remisión",
+    "campo": "Concepto",
+    "seccion": "Productos",
+    "valorVisible": null,
+    "nota": "Control aparentemente deshabilitado; confirmar aplicabilidad"
+  }
+]

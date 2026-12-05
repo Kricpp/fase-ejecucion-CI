@@ -1,0 +1,15 @@
+{
+  "ULe-4-S": {
+    "sistema": "https://plazafer-qa.sigesonline.com//Compra/Compras?idSucursal=0&area=",
+    "soporte": "https://soportesiges.tsolperu.com/soporte/registrar-venta-con-boleta/",
+    "T01": "https://soportesiges.tsolperu.com/soporte/registrar-una-venta-con-factura/",
+    "T02": "https://soportesiges.tsolperu.com/soporte/registrar-una-venta-al-credito-rapido/?seq_no=3",
+    "T03": "https://soportesiges.tsolperu.com/soporte/registrar-compra-con-factura/",
+    "T04": "https://soportesiges.tsolperu.com/soporte/registrar-compra-con-factura/",
+    "nota": "T03 y T04: manual general de compra; no verifica el procedimiento específico de entrega. Las capturas incluidas son de formularios iniciales, no ayudas por paso."
+  },
+  "UOp-6-S": {
+    "soporte": "https://soporteflota.tsolperu.com/repositorio/",
+    "nota": "Consultar las tareas existentes del alcance M6 en el manual; no se han obtenido capturas por tarea."
+  }
+}

@@ -1,0 +1,239 @@
+@*
+    UIn-1-S · Estética de la interfaz (prototipo Aesthetics/A1_Estetica_CALISTA_Flota), migrado a Blazor.
+    Etapas: 1 Seleccionar pantallas · 2 Revisar estética · 3 Resultado. Puntajes CALISTA precalculados en
+    datos-demostracion/UIn-1-S: «Consultar resultados CALISTA» los muestra tras la espera del prototipo (2,1 s); no
+    ejecuta ningún modelo. X = A / B (cálculo en el Dominio).
+*@
+@using KEM.Dominio.Metricas.Comun
+@using KEM.Dominio.Metricas.EsteticaInterfaz
+@inherits FlujoProcedimientoBase<EvaluacionEsteticaInterfazDto, AccionEsteticaInterfaz>
+
+<SectionContent SectionName="@Secciones.Herramientas">
+    <button class="btn" type="button" @onclick="AbrirIndicaciones">ⓘ Indicaciones</button>
+    <a class="btn" href="@RutaPanel">Volver al panel</a>
+</SectionContent>
+<SectionContent SectionName="@Secciones.NavegacionMetrica">
+    <div class="nav-label">PROCESO DE EVALUACIÓN</div>
+    <nav class="nav" aria-label="Etapas de la evaluación">
+        @for (var i = 0; i < Pasos.Length; i++)
+        {
+            var paso = i + 1;
+            <button type="button" class="nav-item" aria-current="@(Dto?.Paso == paso ? "step" : null)" disabled="@(Dto is null || consultando || !Dto.PasosPermitidos[paso])" @onclick="() => NavegarAsync(paso, null)">
+                <span class="circle">@paso</span> @Pasos[i]
+            </button>
+        }
+    </nav>
+</SectionContent>
+
+@if (Dto is null)
+{
+    @if (Error is not null) { <AlertBox Tipo="AlertBox.TipoAlerta.Error"><p>@Error</p></AlertBox> }
+    else { <p class="status" role="status">Cargando evaluación…</p> }
+}
+else
+{
+    var e = Dto;
+    var sel = e.Pantallas.Where(p => e.Seleccion.Contains(p.Id)).ToList();
+    var criterio = $"Rigor {e.Rigor} · mínimo {Puntaje(e.Umbral)} / 7";
+    <p class="muted">@e.Sistema · CALISTA <span class="chip">X = A / B</span></p>
+    <p class="status error" role="alert">@Error</p>
+    @if (Aviso is not null) { <p class="status" role="status">@Aviso</p> }
+
+    @switch (e.Paso)
+    {
+        case EvaluacionEsteticaInterfaz.PasoSeleccion:
+            <section class="stage" aria-labelledby="@Id("h1")">
+                <div class="panel">
+                    <div class="proc-head">
+                        <div><h2 id="@Id("h1")" tabindex="-1">1. Selecciona las pantallas</h2><p class="hint">Elige las capturas que deseas evaluar.</p></div>
+                        <span class="chip">@sel.Count de @e.Pantallas.Count seleccionadas</span>
+                    </div>
+                    <div class="tools">
+                        <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => EjecutarAsync(new EiSeleccionarTodas())">Seleccionar todas</button>
+                        <button class="btn compact" type="button" disabled="@Ocupado" @onclick="() => EjecutarAsync(new EiQuitarSeleccion())">Quitar selección</button>
+                    </div>
+                    <div class="ui-captures">
+                        @foreach (var p in e.Pantallas)
+                        {
+                            <article class="ui-capture @(e.Seleccion.Contains(p.Id) ? "chosen" : "")" @key="p.Id">
+                                <label class="choice"><input type="checkbox" checked="@e.Seleccion.Contains(p.Id)" disabled="@Ocupado" @onchange="ev => EjecutarAsync(new EiSeleccionar(p.Id, ev.Value is true))" /><span>@p.Titulo</span></label>
+                                <button type="button" class="co-capture" @onclick="() => ampliar = p"><img src="@Url(p)" alt="@p.Titulo" loading="lazy" /><span class="hint">Ampliar ↗</span></button>
+                                <span class="hint">@p.Id · @p.Ancho × @p.Alto</span>
+                            </article>
+                        }
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <span class="hint">Selección guardada en KEM.</span>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || sel.Count == 0)" @onclick="ConfirmarAsync">Confirmar y continuar →</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionEsteticaInterfaz.PasoRevision:
+            <section class="stage" aria-labelledby="@Id("h2")">
+                <h2 id="@Id("h2")" tabindex="-1">2. Revisa la estética</h2>
+                <div class="panel">
+                    <div class="tools"><span class="chip">@sel.Count pantallas</span><span class="chip">@criterio</span><button class="btn compact" type="button" disabled="@consultando" @onclick="() => NavegarAsync(1, null)">Cambiar selección</button></div>
+                    @if (!e.Consultada)
+                    {
+                        <div class="rv-stage" style="text-align:center;margin-top:14px" aria-busy="@(consultando ? "true" : "false")">
+                            <span aria-hidden="true" style="font-size:1.6rem">✧</span>
+                            <h3>Evaluación con CALISTA</h3>
+                            <p class="hint">Consulta el puntaje de las capturas seleccionadas.</p>
+                            <button class="btn primary" type="button" disabled="@(consultando || Ocupado)" @onclick="ConsultarAsync">Consultar resultados CALISTA</button>
+                            @if (consultando) { <p class="status" role="status">Preparando resultados CALISTA…</p> }
+                        </div>
+                    }
+                    else
+                    {
+                        var idx = Math.Clamp(e.Actual, 0, sel.Count - 1);
+                        var p = sel[idx];
+                        var cumple = e.Cumplen.Contains(p.Id);
+                        <div class="proc-head" style="margin-top:12px"><span class="chip">Pantalla @(idx + 1) de @sel.Count</span><span class="hint">Análisis CALISTA disponible</span></div>
+                        <h3>@p.Titulo</h3>
+                        <button type="button" class="co-capture ui-review" @onclick="() => ampliar = p"><img src="@Url(p)" alt="@p.Titulo" /><span class="hint">Ampliar ↗</span></button>
+                        <div class="metrics">
+                            <div class="metric result"><span>Puntaje CALISTA</span><strong>@Puntaje(p.Puntaje) / 7</strong></div>
+                            <div class="metric"><span>Criterio</span><strong>≥ @Puntaje(e.Umbral)</strong></div>
+                            <div class="metric"><span>Clasificación</span><strong><span class="badge @(cumple ? "ok" : "bad")">@(cumple ? "✓ Cumple" : "No cumple")</span></strong></div>
+                        </div>
+                        <div class="actions">
+                            <button class="btn" type="button" disabled="@(idx == 0)" @onclick="() => NavegarAsync(2, idx - 1)">← Anterior</button>
+                            <span class="tools">
+                                @for (var i = 0; i < sel.Count; i++)
+                                {
+                                    var k = i;
+                                    <button type="button" class="btn compact @(k == idx ? "primary" : "")" aria-current="@(k == idx ? "true" : null)" @onclick="() => NavegarAsync(2, k)">@(k + 1)</button>
+                                }
+                            </span>
+                            <button class="btn" type="button" disabled="@(idx == sel.Count - 1)" @onclick="() => NavegarAsync(2, idx + 1)">Siguiente →</button>
+                        </div>
+                    }
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" disabled="@consultando" @onclick="() => NavegarAsync(1, null)">← Selección</button>
+                    <button class="btn primary" type="button" disabled="@(Ocupado || consultando || !e.PasosPermitidos[3])" @onclick="() => NavegarAsync(3, null)">Ver resultado →</button>
+                </div>
+            </section>
+            break;
+
+        case EvaluacionEsteticaInterfaz.PasoResultado:
+            var r = e.Resultado;
+            <section class="stage" aria-labelledby="@Id("h3")">
+                <h2 id="@Id("h3")" class="sr-only" tabindex="-1">3. Resultado</h2>
+                <p class="muted"><span class="chip">Rigor @e.Rigor · ≥ @Puntaje(e.Umbral)</span> @e.EstadoUmbral</p>
+                <MetricResult Metrica="Navegacion.Detalle.Metrica" Estado="MetricResult.EstadoDe(r?.Aplica)" Valor="@r?.Valor" EtiquetaResultado="X · Proporción" Formula="X = A / B"
+                              Sustitucion="@(r is { B: > 0 } ? $"X = {r.A} / {r.B}" : null)" Escala="0 a 1; más alto es mejor."
+                              Variables="@([new("A · Cumplen el criterio", $"{e.A}"), new("B · Pantallas evaluadas", $"{e.B}")])"
+                              Resumen="@(r is { B: > 0 } ? $"{r.A} de {r.B} pantallas alcanzan el puntaje mínimo de {Puntaje(e.Umbral)}. {r.Detalle}" : null)" />
+                <div class="panel">
+                    <div class="proc-head">
+                        <div><h3>Ficha y exportaciones</h3><p class="muted">El resultado corresponde a las pantallas seleccionadas.</p></div>
+                        @if (r is not null)
+                        {
+                            <span class="tools">
+                                <a class="btn primary" href="@RutaFicha" download><Icono Nombre="descargar" />Descargar ficha</a>
+                                <a class="btn" href="@RutaExportar("csv")" download>Descargar CSV</a>
+                                <a class="btn" href="@RutaExportar("json")" download>Descargar JSON</a>
+                                <button class="btn" type="button" @onclick="ImprimirAsync">Imprimir / PDF</button>
+                            </span>
+                        }
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th scope="col">Pantalla</th><th scope="col">Puntaje / 7</th><th scope="col">Clasificación</th></tr></thead>
+                            <tbody>
+                                @foreach (var p in sel)
+                                {
+                                    var ok = e.Cumplen.Contains(p.Id);
+                                    <tr><th scope="row">@p.Titulo</th><td>@Puntaje(p.Puntaje)</td><td><span class="badge @(ok ? "ok" : "bad")">@(ok ? "Cumple" : "No cumple")</span></td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="actions proc-footer">
+                    <button class="btn" type="button" @onclick="() => NavegarAsync(2, null)">← Revisar capturas</button>
+                    <button class="btn danger" type="button" @onclick="() => confirmarNueva = true">Nueva evaluación</button>
+                </div>
+            </section>
+            break;
+    }
+}
+
+<KemDialog Abierto="IndicacionesAbiertas" OnCerrar="CerrarIndicacionesAsync" Titulo="Indicaciones">
+    <ChildContent>
+        <MetricIntroduction Metrica="Navegacion.Detalle.Metrica" NombreSubcaracteristica="@Navegacion.Detalle.NombreSubcaracteristica"
+                            Introduccion="Navegacion.Detalle.Introduccion" MostrarFuente="false" />
+    </ChildContent>
+    <Pie><button class="btn primary" type="button" @onclick="CerrarIndicacionesAsync">Comenzar</button></Pie>
+</KemDialog>
+
+<KemDialog Abierto="ampliar is not null" OnCerrar="() => ampliar = null" Titulo="@(ampliar?.Titulo ?? "")" Clase="wide-dialog">
+    @if (ampliar is { } a) { <img class="co-full" src="@Url(a)" alt="@a.Titulo" /> }
+</KemDialog>
+
+<KemDialog Abierto="confirmarNueva" OnCerrar="() => confirmarNueva = false" Titulo="¿Iniciar otra evaluación?">
+    <ChildContent><p>Se borrará esta selección guardada.</p></ChildContent>
+    <Pie>
+        <button class="btn" type="button" @onclick="() => confirmarNueva = false">Cancelar</button>
+        @if (Dto?.Resultado is not null) { <a class="btn" href="@RutaFicha" download>Descargar ficha</a> }
+        <button class="btn danger" type="button" disabled="@Ocupado" @onclick="NuevaAsync">Nueva evaluación</button>
+    </Pie>
+</KemDialog>
+
+@code {
+    private static readonly string[] Pasos = ["Seleccionar pantallas", "Revisar estética", "Resultado"];
+    private static readonly System.Globalization.CultureInfo Peru = System.Globalization.CultureInfo.GetCultureInfo("es-PE");
+
+    private bool confirmarNueva, enfocar, consultando;
+    private PantallaCalista? ampliar;
+
+    protected override EncabezadoProcedimientoDto Encabezado(EvaluacionEsteticaInterfazDto dto) => dto.Encabezado;
+    protected override bool IndicacionesVistas(EvaluacionEsteticaInterfazDto dto) => dto.IndicacionesVistas;
+    protected override AccionEsteticaInterfaz AccionIndicacionesVistas() => new EiIndicacionesVistas();
+    protected override string? MensajeDe(EvaluacionEsteticaInterfazDto dto) => dto.Mensaje;
+    protected override void ReiniciarEstadoLocal() { confirmarNueva = consultando = false; ampliar = null; }
+
+    private static string Puntaje(double x) => x.ToString("#,##0.00", Peru);
+    private string Url(PantallaCalista p) => UrlImagen(ImagenRef.DeDemostracion(p.Archivo));
+
+    private string RutaExportar(string formato) =>
+        $"/descargas/ejecuciones/{EjecucionId}/procedimientos/{Uri.EscapeDataString(MetricaId)}/exportar/{formato}";
+
+    private async Task ConfirmarAsync() { if (await EjecutarAsync(new EiConfirmar())) enfocar = true; }
+
+    /// <summary>Espera del prototipo (setTimeout 2100 ms) antes de mostrar los puntajes precalculados.</summary>
+    private async Task ConsultarAsync()
+    {
+        consultando = true;
+        StateHasChanged();
+        await Task.Delay(2100);
+        consultando = false;
+        await EjecutarAsync(new EiConsultar());
+    }
+
+    private async Task NavegarAsync(int paso, int? actual)
+    {
+        if (Dto is null || consultando || !Dto.PasosPermitidos[paso]) return;
+        if (await EjecutarAsync(new EiNavegar(paso, actual)) && actual is null) enfocar = true;
+    }
+
+    private async Task NuevaAsync()
+    {
+        if (!await EjecutarAsync(new EiReiniciar())) return;
+        ReiniciarEstadoLocal();
+        IndicacionesAbiertas = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (enfocar && Dto is not null) { enfocar = false; await JS.InvokeVoidAsync("kemEnfocar", Id($"h{Dto.Paso}")); }
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+}

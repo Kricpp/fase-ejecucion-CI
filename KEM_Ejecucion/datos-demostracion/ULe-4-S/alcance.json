@@ -1,0 +1,86 @@
+{
+  "metrica": "ULe-4-S",
+  "etiqueta": "Tareas priorizadas y ayudas por paso; validar recorrido en Plazafer QA",
+  "ilustrativo": false,
+  "sintetico": false,
+  "sistema": "SIGES – Gestión Comercial",
+  "fuente": "Tareas de la autora, capturas reales y manuales de soporte",
+  "modulos": [
+    {
+      "id": "ventas",
+      "nombre": "Ventas"
+    },
+    {
+      "id": "compras",
+      "nombre": "Compras"
+    }
+  ],
+  "tareas": [
+    {
+      "id": "T01",
+      "modulo": "ventas",
+      "nombre": "Registrar una venta con factura",
+      "criticidad": "Media",
+      "frecuencia": "Media",
+      "priorizada": true,
+      "pasos": [
+        "Abrir Nueva venta",
+        "Seleccionar producto y cantidad",
+        "Identificar cliente",
+        "Elegir factura electrónica",
+        "Completar pago y guardar"
+      ],
+      "captura": "venta.png"
+    },
+    {
+      "id": "T02",
+      "modulo": "ventas",
+      "nombre": "Registrar una venta a crédito",
+      "criticidad": "Media",
+      "frecuencia": "Media",
+      "priorizada": true,
+      "pasos": [
+        "Abrir Nueva venta",
+        "Seleccionar producto y cantidad",
+        "Identificar cliente y comprobante",
+        "Configurar crédito rápido",
+        "Guardar y comprobar el registro"
+      ],
+      "captura": "venta.png"
+    },
+    {
+      "id": "T03",
+      "modulo": "compras",
+      "nombre": "Registrar una compra con entrega inmediata",
+      "criticidad": "Media",
+      "frecuencia": "Media",
+      "priorizada": true,
+      "pasos": [
+        "Abrir Nueva compra",
+        "Completar proveedor y comprobante",
+        "Seleccionar entrega inmediata",
+        "Agregar el producto",
+        "Completar pago y tipo de compra",
+        "Guardar y comprobar el registro"
+      ],
+      "captura": "compra.png"
+    },
+    {
+      "id": "T04",
+      "modulo": "compras",
+      "nombre": "Registrar una compra con entrega diferida",
+      "criticidad": "Media",
+      "frecuencia": "Media",
+      "priorizada": true,
+      "pasos": [
+        "Abrir Nueva compra",
+        "Completar proveedor y comprobante",
+        "Seleccionar entrega diferida",
+        "Agregar el producto",
+        "Completar pago y tipo de compra",
+        "Guardar y comprobar el registro"
+      ],
+      "captura": "compra.png"
+    }
+  ]
+}

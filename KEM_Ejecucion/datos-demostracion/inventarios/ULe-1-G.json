@@ -1,0 +1,31 @@
+{
+  "metrica": "ULe-1-G",
+  "etiqueta": "Inventario preconfigurado de SIGES – Gestión Comercial, conciliado con el SRS de referencia (borrador no validado) y el alcance; no es extracción automática. Las variantes de entrega y la consulta de ventas no figuran literalmente en el SRS",
+  "sintetico": false,
+  "funciones": [
+    {
+      "nombre": "Registrar una venta con factura",
+      "referencia": "GC-F01"
+    },
+    {
+      "nombre": "Registrar una venta a crédito",
+      "referencia": "GC-F02"
+    },
+    {
+      "nombre": "Registrar una compra con entrega inmediata",
+      "referencia": "GC-F03"
+    },
+    {
+      "nombre": "Registrar una compra con entrega diferida",
+      "referencia": "GC-F04"
+    },
+    {
+      "nombre": "Registrar una guía de remisión",
+      "referencia": "GC-F05"
+    },
+    {
+      "nombre": "Consultar ventas registradas",
+      "referencia": "GC-F06"
+    }
+  ]
+}
