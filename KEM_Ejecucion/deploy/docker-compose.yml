@@ -55,7 +55,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
     networks:
-      kem: {}
+      kem: { aliases: [kem-api] }
       interna: {}
       proxy: { aliases: [kem-api] }
     logging: *logging
@@ -69,7 +69,7 @@ services:
     init: true
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      KemApi__BaseUrl: http://api:8080/
+      KemApi__BaseUrl: http://kem-api:8080/   # nombre único: en la red de Caddy también está la API del Framework
       Modulos__Accesibilidad__Url: https://${KEM_ACC_HOST}/
       Modulos__ProteccionErrores__Url: https://${KEM_PE_HOST}/
     volumes:
