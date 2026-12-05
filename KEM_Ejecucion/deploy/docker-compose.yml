@@ -46,6 +46,7 @@ services:
       ConnectionStrings__Kem: "Host=db;Port=5432;Database=kem_ejecucion;Username=kem;Password=${POSTGRES_PASSWORD}"
       Kem__DatosDemostracion__Ruta: datos-demostracion
       Kem__Integracion__UrlWeb: https://${KEM_WEB_HOST:?Define KEM_WEB_HOST en .env}
+      Kem__Integracion__UrlRetornoPredeterminada: https://${FRAMEWORK_HOST:-ismaq.tech}
       Kem__Integracion__Clave: ${KEM_INTEGRACION_CLAVE:-}
       Modulos__Accesibilidad__UrlApi: http://acc-api:8080
       Modulos__Accesibilidad__UrlWeb: https://${KEM_ACC_HOST:?Define KEM_ACC_HOST en .env}
