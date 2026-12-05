@@ -46,6 +46,7 @@ services:
       ConnectionStrings__Kem: "Host=db;Port=5432;Database=kem_ejecucion;Username=kem;Password=${POSTGRES_PASSWORD}"
       Kem__DatosDemostracion__Ruta: datos-demostracion
       Kem__Integracion__UrlWeb: https://${KEM_WEB_HOST:?Define KEM_WEB_HOST en .env}
+      Kem__Integracion__Clave: ${KEM_INTEGRACION_CLAVE:-}
       Modulos__Accesibilidad__UrlApi: http://acc-api:8080
       Modulos__Accesibilidad__UrlWeb: https://${KEM_ACC_HOST:?Define KEM_ACC_HOST en .env}
       Modulos__ProteccionErrores__Url: https://${KEM_PE_HOST:?Define KEM_PE_HOST en .env}
@@ -53,7 +54,10 @@ services:
       - keys_api:/home/app/.aspnet/DataProtection-Keys
     depends_on:
       db: { condition: service_healthy }
-    networks: [kem, interna]
+    networks:
+      kem: {}
+      interna: {}
+      proxy: { aliases: [kem-api] }
     logging: *logging
 
   web:
@@ -88,7 +92,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       BaseDatos__Proveedor: PostgreSql
       ConnectionStrings__Accesibilidad: "Host=db;Port=5432;Database=accesibilidad;Username=kem;Password=${POSTGRES_PASSWORD}"
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY_ACCESIBILIDAD:-}
     volumes:
       - keys_acc_api:/home/app/.aspnet/DataProtection-Keys   # cifra las credenciales del ambiente de prueba
     depends_on:
@@ -126,7 +130,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       BaseDatos__Proveedor: PostgreSql
       ConnectionStrings__ProteccionErrores: "Host=db;Port=5432;Database=proteccion_errores;Username=kem;Password=${POSTGRES_PASSWORD}"
-      Groq__ApiKey: ${GROQ_API_KEY:-}
+      Groq__ApiKey: ${GROQ_API_KEY_PROTECCION:-}
     volumes:
       - keys_pe:/home/app/.aspnet/DataProtection-Keys
     depends_on:
